@@ -13,7 +13,7 @@ Catatan harian pengerjaan: [DOKUMENTATION.md](DOKUMENTATION.md).
 RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah rekaman kamera CCTV biasa menjadi data statistik ruangan, tanpa mengenali identitas orang.
 
 - **Kamera:** BARDI PTZ 360, dibaca lewat RTSP (port `8554`).
-- **Otak:** YOLO11s (deteksi orang dan laptop) + ByteTrack (memberi ID sementara ke tiap orang), berjalan di Mac Apple Silicon (`mps`).
+- **Otak:** YOLO11s (deteksi orang dan laptop) + ByteTrack (memberi ID sementara ke tiap orang), berjalan di Mac Apple Silicon (CoreML, Neural Engine).
 - **Penyimpanan:** MySQL (XAMPP, database `rcis`) yang dipakai bersama dashboard, + backup `.sql` otomatis per jam di `data/backups/`.
 - **Tampilan:** dashboard Laravel + MySQL multi-akun (admin/bos dan petugas) di [dashboard/](dashboard/README.md), dan notifikasi Telegram. Program Python hanya menyediakan video live, heatmap, dan foto alert untuk dashboard itu.
 - **Semua berjalan lokal di Mac.** Tidak ada hosting, video tidak dikirim ke internet, dan training model tidak pernah dijalankan di Mac (hanya di Google Colab).
@@ -74,34 +74,38 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 
 ---
 
-## 2. Progres Saat Ini (per 9 November 2026)
+## 2. Progres Saat Ini (per 10 November 2026)
 
 ### Sudah selesai dan sudah diuji dengan kamera asli di kantor
 
 | Fitur | Status |
 |---|---|
 | Koneksi kamera BARDI via RTSP (ONVIF di app BARDI, stream utama `/Streaming/Channels/101`, 1920x1080, ~20 FPS) | Jalan, auto-reconnect jika putus |
-| Deteksi + tracking orang (YOLO11n + ByteTrack, `mps`, `input_size 960`) | Jalan, orang terdeteksi di 100% frame uji (confidence rata-rata 0.87), ~26 FPS |
+| Deteksi + tracking orang (`input_size 960`) | Jalan. Pada uji kamera, orang terdeteksi di 100% frame uji (confidence rata-rata 0.87) |
 | Durasi pakai laptop | Jalan, laptop terdeteksi di 89% frame uji setelah kamera dipindah serong dari atas |
 | Jumlah orang saat ini (live) | Jalan |
-| Dashboard web (video live, statistik, rentang hari ini/kemarin/7 hari/30 hari) | Jalan |
-| Dashboard Laravel + MySQL multi-user (admin/bos, petugas) di `dashboard/` | Sudah dibuat dan diuji dengan MariaDB sementara; belum dipasang di XAMPP. Panduan: [dashboard/README.md](dashboard/README.md) |
-| Alert Telegram (zona terlarang, berlama-lama/loitering, di luar jam kerja) + blur kepala | Jalan, pesan tes masuk ke Telegram |
-| Database MySQL + backup `.sql` per jam ke `data/backups/` | Sudah diuji dengan MariaDB sementara |
+| Alert Telegram (zona terlarang, di luar jam kerja) + blur kepala | Jalan, pesan tes masuk ke Telegram. Alert berlama-lama (loitering) dimatikan untuk kantor |
 | Rotasi gambar untuk kamera yang dipasang terbalik (`RCIS_CAMERA_ROTATE`) | Jalan |
 
-### Sudah ditulis, masih perlu diuji lebih lama
+### Sudah selesai, belum diuji ulang dengan kamera
 
 | Fitur | Catatan |
 |---|---|
-| Lama di ruangan dan jumlah pengunjung | ID orang sempat sering berganti; sudah diperbaiki dengan penyambungan ID (`relink_max_distance`), perlu uji ulang dengan beberapa orang |
+| Model YOLO11s versi CoreML (`models/yolo11s.mlpackage`, Neural Engine) | Di video contoh: beban GPU ~92% → ~16%, 26.9 FPS. Belum diuji seharian dengan kamera. Cadangan `models/yolo11s.pt` tetap ada |
+| Dashboard Laravel + MySQL multi-user (admin/bos, petugas) di `dashboard/` | Terpasang di MySQL XAMPP, mode produksi. Panduan: [dashboard/README.md](dashboard/README.md) |
+| Video live di dashboard, unduh rekap CSV | Video hanya diproses saat ada yang menonton. Akses dari HP belum dicoba (perlu izin firewall macOS) |
+| Python menulis langsung ke MySQL + backup `.sql` per jam | Jika MySQL mati, data ditahan di memori lalu dikirim saat MySQL hidup lagi |
+| Batas umur data (retensi) | Event dan foto alert 30 hari, kunjungan 365 hari, dihapus otomatis. Diuji dengan MariaDB sementara |
+| Auto-start saat Mac login (`scripts/autostart.sh`) + rotasi log | Belum dipasang; file launchd sudah divalidasi |
+| Lama di ruangan dan jumlah kunjungan | ID orang sempat sering berganti; sudah diperbaiki dengan penyambungan ID (`relink_max_distance`), perlu uji ulang dengan beberapa orang |
+| Waktu di sisi kiri / kanan meja | Zona `sisi_kiri` dan `sisi_kanan` belum digambar di kamera yang sudah terpasang tetap |
 | Arah datang | Tanpa garis pintu, arah = sisi gambar tempat orang pertama terlihat |
 | Gender (estimasi agregat) | Model dilatih di Colab (akurasi validasi 81%); di kamera sebagian besar masih `unknown` |
 | Waktu tunggu makanan, pelayan vs pelanggan | Ditunda ke tahap restoran |
 
 ### Kualitas kode
 
-- 43 unit/integration test lulus (`pytest`).
+- 46 test Python (`pytest`) dan 10 test Laravel (`php artisan test`) lulus.
 - Notebook gender sudah dijalankan; notebook detector restoran belum.
 
 ---
@@ -112,8 +116,10 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 
 - Uji ulang hitungan pengunjung dan lama di ruangan dengan 3–4 orang yang keluar-masuk; cocokkan dengan hitungan manual.
 - Uji gender di kamera. Jika banyak `unknown`, pertimbangkan menurunkan `gender_min_height_ratio`.
-- Opsional: gambar zona/garis pintu (`python scripts/draw_zones.py --source rtsp`) jika butuh statistik per meja atau hitung masuk/keluar lewat pintu.
-- Commit dan push perubahan yang belum di-commit.
+- Pasang kamera di posisi tetap, lalu gambar zona `sisi_kiri` dan `sisi_kanan` (`python scripts/draw_zones.py --source rtsp`). Garis pintu opsional.
+- Uji laptop, suhu Mac, dan FPS dengan model CoreML selama satu hari kerja.
+- Pasang auto-start (`bash scripts/autostart.sh install`) dan izinkan `php` / `python` di firewall macOS supaya dashboard bisa dibuka dari HP.
+- Push commit lokal ke GitHub.
 - Tentukan cara backup ke Google Drive: kirim manual lewat AirDrop ke iPhone, atau pasang Google Drive for desktop lalu isi `RCIS_BACKUP_DIR` (otomatis).
 
 ### Tahap restoran (nanti)
@@ -132,24 +138,27 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 - **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, foto alert diburamkan.
 - **Gratis dan lokal:** tidak perlu server, cloud, atau langganan.
 - **Fitur kantor tanpa training:** orang dan laptop memakai model COCO bawaan YOLO11.
-- **Real time di Mac:** memakai GPU Apple (`mps`), sekitar 50 FPS pada uji awal dengan file video di MacBook Air M4.
+- **Real time dan ringan di Mac:** model berjalan di Neural Engine (CoreML), 26.9 FPS pada video contoh di MacBook Air M4.
 - **Satu file pengaturan:** semua threshold di `configs/detection.yaml`; pindah kantor ↔ restoran cukup ubah config.
-- **Tahan gangguan:** kamera putus akan tersambung ulang otomatis; database di-backup setiap jam dan saat program berhenti.
-- **Bisa dipantau dari HP:** dashboard lewat Wi-Fi yang sama (dengan password) dan notifikasi Telegram.
-- **Teruji:** 40 test otomatis.
+- **Tahan gangguan:** kamera putus akan tersambung ulang otomatis; database di-backup setiap jam dan saat program berhenti; data lama dihapus otomatis sesuai batas umur data.
+- **Bisa dipantau banyak orang:** dashboard dengan akun admin dan petugas lewat Wi-Fi yang sama, dan notifikasi Telegram.
+- **Teruji:** 56 test otomatis (46 Python, 10 Laravel).
 
 ### Kekurangan
 
 - **Kamera PTZ:** jika kamera diputar (manual atau auto-tracking), zona (jika dipakai) jadi salah dan arah datang bergeser; matikan auto-tracking/patrol.
 - **ID tracker bisa berganti:** orang yang tertutup benda/orang lain bisa dihitung dua kali.
-- **"Pakai laptop" hanya perkiraan:** artinya ada laptop di depan orang yang diam ≥ 5 detik. Sistem tidak tahu laptop benar-benar dipakai.
-- **Resolusi sub-stream rendah (640x360):** laptop dan orang yang jauh sulit terdeteksi.
+- **"Pakai laptop" hanya perkiraan:** artinya ada laptop di dekat orang selama ≥ 5 detik. Sistem tidak tahu laptop benar-benar dipakai.
+- **Model CoreML belum diuji lama:** suhu Mac dan kestabilan selama satu hari kerja dengan kamera belum diukur.
 - **Gender hanya estimasi kasar:** akurasi validasi 81%, dan orang yang tingginya kurang dari 25% tinggi gambar tercatat `unknown`.
 - **Blur hanya untuk orang yang terdeteksi:** orang yang tidak terdeteksi tidak ikut diburamkan.
 - **Mac harus menyala terus** dan hanya mendukung satu kamera per proses.
 - **IP kamera bisa berubah** setiap pindah Wi-Fi atau restart router (sebaiknya IP dikunci di router).
 - **Backup masih di Mac:** belum otomatis ke Google Drive.
-- **Dashboard tanpa HTTPS:** aman hanya di jaringan lokal, jangan dibuka ke internet.
+- **Dashboard tanpa HTTPS:** password login terkirim tanpa enkripsi, jadi hanya untuk jaringan kantor; jangan dibuka ke internet.
+- **Data bisa hilang jika MySQL mati:** data ditahan di memori; jika program dimatikan sebelum MySQL hidup lagi, data yang tertahan hilang.
+- **Lisensi jika dijual:** detector dan tracker memakai kode Ultralytics (AGPL-3.0); penjualan butuh lisensi Enterprise atau penggantian keduanya.
+- **Log auto-start:** hanya dirapikan (di atas 50 MB) saat program dinyalakan ulang.
 - **Lisensi dataset restoran** (Roboflow) belum terverifikasi penuh.
 
 ---
@@ -185,7 +194,8 @@ python scripts/draw_zones.py --source rtsp
 python -m rcis.cli --rtsp --web
 ```
 
-- Dashboard: jalankan Laravel di Terminal lain (`cd dashboard && php artisan serve --port=8080`), lalu buka `http://127.0.0.1:8080`. Panduan: [dashboard/README.md](dashboard/README.md).
+- Dashboard: jalankan Laravel di Terminal lain (`bash scripts/run_dashboard.sh`), lalu buka `http://127.0.0.1:8080`. Dari HP: `http://<IP-Mac>:8080`.
+- Menyala otomatis setiap login dan setelah crash: `bash scripts/autostart.sh install`. Panduan lengkap: [dashboard/README.md](dashboard/README.md).
 - `--web` menyalakan video live di port 8000 untuk dashboard Laravel (`RCIS_ENGINE_URL`).
 - Dari file video: `python -m rcis.cli --video data/videos/sample.mp4 --display --stride 2`.
 - Dari webcam Mac: `python -m rcis.cli --webcam 0 --display`.

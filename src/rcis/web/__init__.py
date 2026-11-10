@@ -5,11 +5,15 @@ face-blurred alert photos. Statistics are served by Laravel from MySQL.
 Run together with the pipeline:  python -m rcis.cli --rtsp --web
 
 Security: without RCIS_WEB_PASSWORD the server only listens on 127.0.0.1 (this Mac).
-With a password it listens on the local network so other devices on the same Wi-Fi can open the video.
+With a password it listens on the local network. Access then needs either the password (HTTP Basic)
+or a short-lived link signed by the Laravel dashboard with the same secret (?exp=...&sig=...), so
+logged-in bosses/petugas see the video on their phones without a second password prompt.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
 import os
 from pathlib import Path
@@ -19,11 +23,17 @@ import threading
 import time
 from typing import Optional
 
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 logger = logging.getLogger("rcis.web")
+VIEWER_GRACE_SECONDS = 3.0  # keep encoding this long after the last viewer read a frame
+
+
+def sign(secret: str, exp: int) -> str:
+    """Same as Laravel: hash_hmac('sha256', (string) $exp, $secret)."""
+    return hmac.new(secret.encode(), str(exp).encode(), hashlib.sha256).hexdigest()
 
 
 class LiveState:
@@ -34,6 +44,7 @@ class LiveState:
         self._jpeg: Optional[bytes] = None
         self._seq = 0
         self._stats: dict = {}
+        self._last_view = 0.0
 
     def set(self, jpeg: bytes, stats: dict) -> None:
         with self._lock:
@@ -44,6 +55,13 @@ class LiveState:
         with self._lock:
             return self._seq, self._jpeg
 
+    def viewed(self) -> None:
+        self._last_view = time.time()
+
+    def watched(self) -> bool:
+        """Someone has the live video open: only then the pipeline spends CPU on JPEG encoding."""
+        return time.time() - self._last_view < VIEWER_GRACE_SECONDS
+
     def stats(self) -> dict:
         with self._lock:
             return dict(self._stats)
@@ -52,13 +70,17 @@ class LiveState:
 def create_app(live: Optional[LiveState] = None, exports_dir: str | Path = "data/exports",
                password: Optional[str] = None, alerts_dir: str | Path = "data/alerts") -> FastAPI:
     app = FastAPI(title="RCIS Video", docs_url=None, redoc_url=None)
-    basic = HTTPBasic(auto_error=password is not None)
+    basic = HTTPBasic(auto_error=False)
 
-    def auth(creds: Optional[HTTPBasicCredentials] = Depends(basic)) -> None:
+    def auth(request: Request, creds: Optional[HTTPBasicCredentials] = Depends(basic)) -> None:
         if password is None:
             return  # localhost-only mode
-        if not secrets.compare_digest(creds.password.encode(), password.encode()):
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, headers={"WWW-Authenticate": "Basic"})
+        exp, sig = request.query_params.get("exp", ""), request.query_params.get("sig", "")
+        if exp.isdigit() and int(exp) >= time.time() and hmac.compare_digest(sig, sign(password, int(exp))):
+            return  # link signed by the Laravel dashboard for a logged-in user
+        if creds is not None and secrets.compare_digest(creds.password.encode(), password.encode()):
+            return
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, headers={"WWW-Authenticate": "Basic"})
 
     @app.get("/heatmap.png", dependencies=[Depends(auth)])
     def heatmap() -> FileResponse:
@@ -81,8 +103,10 @@ def create_app(live: Optional[LiveState] = None, exports_dir: str | Path = "data
             raise HTTPException(404, "Video live hanya ada saat pipeline berjalan dengan --web")
 
         def mjpeg():
-            last = -1
+            live.viewed()
+            last, _ = live.frame()  # wait for a fresh frame, not one left from an earlier viewer
             while True:
+                live.viewed()
                 seq, jpeg = live.frame()
                 if jpeg is not None and seq != last:
                     last = seq

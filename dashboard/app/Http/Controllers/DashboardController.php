@@ -38,6 +38,19 @@ class DashboardController extends Controller
             'count_in' => $row?->count_in,
             'count_out' => $row?->count_out,
             'fps' => $row?->fps,
+            'engine_query' => $this->engineQuery(),
         ]);
+    }
+
+    /** Signed, expiring query for the Python video server (see sign() in src/rcis/web/__init__.py). */
+    private function engineQuery(): string
+    {
+        $secret = config('rcis.engine_secret');
+        if ($secret === '') {
+            return '';
+        }
+        $exp = time() + config('rcis.engine_link_seconds');
+
+        return http_build_query(['exp' => $exp, 'sig' => hash_hmac('sha256', (string) $exp, $secret)]);
     }
 }

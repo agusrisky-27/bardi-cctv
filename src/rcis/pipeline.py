@@ -19,7 +19,7 @@ from rcis.detection.base import BaseDetector
 from rcis.detection.yolo_detector import YOLODetector
 from rcis.gender import GenderVoter
 from rcis.restaurant import RestaurantDetector
-from rcis.security import Security
+from rcis.security import Security, purge_snapshots
 from rcis.storage import Storage
 from rcis.tracking.base import BaseTracker
 from rcis.tracking.byte_tracker import ByteTrackTracker
@@ -27,6 +27,8 @@ from rcis.utils.profiler import PipelineProfiler
 from rcis.utils.visualizer import PipelineVisualizer
 from rcis.video.base import BaseVideoSource, FrameData
 from rcis.video.factory import create_video_source
+
+LIVE_MAX_WIDTH = 1280  # live video JPEG width: lighter for phones on Wi-Fi; analytics use the full frame
 
 if TYPE_CHECKING:
     from rcis.web import LiveState
@@ -75,6 +77,7 @@ class VideoAnalyticsPipeline:
         self.security: Optional[Security] = None  # created with analytics (needs the DB)
         self._last_backup = time.time()
         self._last_live = 0.0
+        self._last_purge = 0.0  # 0 = the first frame triggers the retention cleanup
         self.backup_dir = os.environ.get("RCIS_BACKUP_DIR") or "data/backups"
         self.live = live  # web dashboard state (latest JPEG + counters), None = no web
         self._t0 = time.time()  # wall clock at start; frame timestamps are offsets from it
@@ -88,6 +91,19 @@ class VideoAnalyticsPipeline:
             logger.info("DB backup: %s", self.analytics.storage.backup(self.backup_dir))
         except Exception as e:  # e.g. synced folder missing / disk full
             logger.warning("DB backup to %s failed: %s", self.backup_dir, e)
+
+    def _purge_old(self) -> None:
+        """Delete data past its retention limit (docs/PRIVACY.md); never let a cleanup error stop analytics."""
+        self._last_purge = time.time()
+        cfg = self.config.analytics
+        try:
+            if self.analytics is not None and self.analytics.storage is not None:
+                self.analytics.storage.purge_old(cfg.retention_event_days, cfg.retention_visit_days)
+            removed = purge_snapshots(self.config.security.alerts_dir, cfg.retention_event_days)
+            logger.info("Retensi: event > %d hari dan kunjungan > %d hari dihapus (0 = tidak dihapus); %d foto alert lama dihapus.",
+                        cfg.retention_event_days, cfg.retention_visit_days, removed)
+        except Exception as e:
+            logger.warning("Retention cleanup failed: %s", e)
 
     def _build_analytics(self) -> Optional[RestaurantAnalytics]:
         """Create zone analytics once the frame size is known (after the source opens)."""
@@ -216,8 +232,12 @@ class VideoAnalyticsPipeline:
                 if writer is not None:
                     writer.write(annotated_frame)
 
-                if self.live is not None:
-                    ok, jpeg = cv2.imencode(".jpg", annotated_frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                if self.live is not None and self.live.watched():  # nobody watching = no JPEG work
+                    view = annotated_frame
+                    if view.shape[1] > LIVE_MAX_WIDTH:
+                        view = cv2.resize(view, (LIVE_MAX_WIDTH, round(view.shape[0] * LIVE_MAX_WIDTH / view.shape[1])),
+                                          interpolation=cv2.INTER_AREA)
+                    ok, jpeg = cv2.imencode(".jpg", view, [cv2.IMWRITE_JPEG_QUALITY, 75])
                     if ok:
                         stats = self.analytics.live_summary() if self.analytics else {}
                         stats["fps"] = self.profiler.get_summary().get("fps", 0.0)
@@ -240,6 +260,8 @@ class VideoAnalyticsPipeline:
                 every = self.config.analytics.backup_every_hours * 3600
                 if every and time.time() - self._last_backup >= every:
                     self._backup()
+                if time.time() - self._last_purge >= 86400:  # at start, then once a day
+                    self._purge_old()
 
                 if frame_callback is not None:
                     frame_callback(frame_data, tracked_detections)

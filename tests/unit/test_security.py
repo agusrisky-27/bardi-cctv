@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from rcis.analytics import RestaurantAnalytics, load_zones
 from rcis.config.settings import AnalyticsConfig, SecurityConfig
-from rcis.security import Security, blur_faces
+from rcis.security import Security, blur_faces, purge_snapshots
 from memdb import memory_storage
 from rcis.web import create_app
 
@@ -130,3 +130,18 @@ def test_loitering_off_when_zero(tmp_path):
     for i in range(0, 60, 2):
         _step(a, sec, _det(1, 450 + (i % 4) * 50, 300 + (i % 6) * 20), t + i)
     assert storage.conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0] == 0
+
+
+def test_purge_snapshots_deletes_only_old_jpgs(tmp_path):
+    import os
+    now = 1_800_000_000.0
+    old, new, other = tmp_path / "old.jpg", tmp_path / "new.jpg", tmp_path / "old.txt"
+    for f, age_days in ((old, 31), (new, 29), (other, 31)):
+        f.write_bytes(b"x")
+        os.utime(f, (now - age_days * 86400,) * 2)
+
+    assert purge_snapshots(tmp_path, 0, now) == 0  # 0 = keep forever
+    assert old.exists()
+    assert purge_snapshots(tmp_path, 30, now) == 1
+    assert not old.exists() and new.exists() and other.exists()
+    assert purge_snapshots(tmp_path / "missing", 30, now) == 0  # folder not created yet

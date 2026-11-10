@@ -80,7 +80,7 @@ Isi kolom "manual" saat kejadian berlangsung, lalu bandingkan dengan program.
 |---|---|---|---|---|
 | 1 | 10 orang masuk lewat pintu, lalu 10 orang keluar | IN 10 / OUT 10 | | |
 | 2 | Orang datang dari sisi kiri / kanan / depan (3 orang tiap sisi) | | | Lihat grafik "Arah datang" |
-| 3 | 3 orang duduk diam di meja selama 1 menit | 60 dtk | | Tabel `zone_events`, kolom `is_sitting` |
+| 3 | 1 orang di sisi kiri meja 1 menit, lalu pindah ke sisi kanan 1 menit | 60 dtk / 60 dtk | | Panel sisi kiri/kanan di dashboard, tabel `zone_events` |
 | 4 | 2 orang memakai laptop selama 2 menit (stopwatch) | 120 dtk | | Tabel durasi laptop di dashboard |
 | 5 | Orang berjalan lewat di belakang orang lain (terhalang) | ID tetap? | | Lihat apakah ID (#) berganti |
 | 6 | 1 orang keluar-masuk 3 kali | 3 | | Bisa terhitung lebih jika ID berganti |

@@ -106,6 +106,9 @@ class AnalyticsConfig(BaseModel):
     laptop_near_margin: float = Field(default=0.3, ge=0.0)  # expand person box by this fraction to find "their" laptop
     # DB backup to a cloud-synced folder (RCIS_BACKUP_DIR in .env, default data/backups). 0 = only at shutdown.
     backup_every_hours: float = Field(default=1.0, ge=0.0)
+    # Retention promised in docs/PRIVACY.md: older rows (and alert snapshots) are deleted daily. 0 = keep forever.
+    retention_event_days: int = Field(default=30, ge=0)  # zone/line/activity events, alerts, table sessions
+    retention_visit_days: int = Field(default=365, ge=0)  # visits
 
 
 class ModelsConfig(BaseModel):

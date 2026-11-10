@@ -153,10 +153,34 @@ Belum ada catatan.
 - Konversi gagal di venv project (torch 2.15 terlalu baru untuk coremltools 9.0); berhasil di venv sementara dengan torch 2.7 + numpy < 2.
 - Hasil di video contoh: GPU ~92% → ~16%, CPU ~25% → ~53% satu inti, 25.2 → 33.6 ms/gambar, deteksi orang sama. Pipeline 26.9 FPS (cukup; kamera 20 FPS, dianalisis tiap gambar kedua).
 
+**Stabil dan multi-perangkat (malam):**
+- Video live hanya dibuat saat ada yang membuka dashboard (sebelum ada penonton: 0 JPEG; setelah dibuka langsung mengalir), dan diperkecil ke lebar 1280 supaya ringan di HP.
+- Video dari HP tanpa password kedua: Laravel membuat link bertanda tangan (HMAC, berlaku 1 jam) dengan `RCIS_ENGINE_SECRET` = `RCIS_WEB_PASSWORD` Python. Alamat 127.0.0.1 otomatis diganti alamat Mac saat dibuka dari perangkat lain.
+- Tombol "Unduh rekap (CSV)" per rentang waktu (ringkasan, per jam/hari, sisi kiri/kanan, laptop, daftar kunjungan).
+- `scripts/run_engine.sh`, `scripts/run_dashboard.sh`, dan `scripts/autostart.sh` (launchd: menyala saat login, nyala ulang jika crash, Mac tidak tidur via caffeinate). Belum dipasang; plist sudah divalidasi.
+- Firewall macOS aktif: akses dari HP perlu klik "Izinkan" untuk php dan python saat pertama kali.
+- Test: 44 Python + 10 Laravel lulus. Nomor 10 (setel ulang dari hasil uji) menunggu uji kamera.
+
 ### Selasa, 10 November 2026
 
 **Dikerjakan:**
--
+- Dashboard diubah ke mode produksi (`APP_ENV=production`, `APP_DEBUG=false`), karena dashboard dibuka ke seluruh Wi-Fi kantor.
+- Batas umur data (retensi): event zona/garis/laptop, alert, dan foto alert dihapus setelah 30 hari; kunjungan setelah 365 hari. Diatur di `configs/detection.yaml` (`retention_event_days`, `retention_visit_days`, 0 = tidak dihapus). Dijalankan saat mesin analitik mulai, lalu sekali sehari.
+- Log auto-start (`~/Library/Logs/rcis-engine.log`, `rcis-dashboard.log`): di atas 50 MB dipindah ke `.log.1` saat program dinyalakan (`scripts/rotate_log.sh`).
+- Dokumen `docs/` disesuaikan dengan kondisi sekarang: `ARCHITECTURE`, `ROADMAP`, `PRIVACY`, `TECH_STACK`, `DECISIONS`, `CHECKLIST_SENIN`.
+
+**Hasil:**
+- Halaman error dashboard sekarang hanya "Server Error" (HTTP 500), tanpa detail server. Dicek dengan server sementara yang sengaja diarahkan ke port database yang salah.
+- Retensi diuji di MariaDB sementara (port 3307, bukan database asli): dari 3 baris per tabel berumur 400, 40, dan 1 hari, tersisa 2 kunjungan dan 1 baris di tiap tabel event. Nilai 0 tidak menghapus apa pun.
+- Rotasi log diuji di folder sementara: log 51 MB pindah ke `.log.1` dan tulisan baru masuk ke log baru; log kecil dan program yang dijalankan manual di Terminal tidak disentuh.
+- Test: 46 Python + 10 Laravel lulus.
+
+**Kendala:**
+- Di macOS, perintah bash `-ef` pada `/dev/fd/1` tidak mengenali file log yang sama. Diganti dengan `stat` pada file descriptor.
+- `docs/TECH_STACK.md` salah menulis lisensi tracker. Tracker yang dipakai adalah milik Ultralytics (AGPL-3.0), bukan `supervision` (MIT). Artinya jika sistem ini dijual, detector dan tracker sama-sama butuh lisensi Enterprise Ultralytics atau harus diganti.
+- `docs/PRIVACY.md` masih menulis "tidak mengklasifikasi gender", padahal sistem membuat estimasi gender. Sudah diperbaiki supaya dokumen jujur.
+- Rotasi log hanya dicek saat program dinyalakan. Jika Mac menyala berbulan-bulan tanpa restart, log bisa melewati 50 MB.
+- Uji kamera (hitungan orang, laptop, gender, suhu Mac dengan CoreML) belum dilakukan hari ini.
 
 ### Rabu, 11 November 2026
 

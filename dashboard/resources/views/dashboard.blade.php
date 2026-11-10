@@ -8,6 +8,8 @@
   .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; object-fit: contain; display: block; }
   .novideo { aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 16px;
              border: 1px dashed var(--border); border-radius: 8px; color: var(--text-muted); }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .toolbar .btn { text-decoration: none; }
   .tabs { display: flex; gap: 4px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 3px; width: fit-content; }
   .tabs button { border: 0; background: none; color: var(--text-secondary); padding: 6px 12px; border-radius: 6px; font: inherit; cursor: pointer; }
   .tabs button[aria-pressed="true"] { background: var(--accent); color: #fff; }
@@ -19,10 +21,13 @@
 @endpush
 @section('content')
 <main>
-  <div class="tabs" role="group" aria-label="Rentang waktu">
-    @foreach ($ranges as $key => $label)
-      <button data-range="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
-    @endforeach
+  <div class="toolbar">
+    <div class="tabs" role="group" aria-label="Rentang waktu">
+      @foreach ($ranges as $key => $label)
+        <button data-range="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
+      @endforeach
+    </div>
+    <a class="btn" id="export_link" href="{{ route('export', ['range' => 'today']) }}">Unduh rekap (CSV)</a>
   </div>
 
   <section class="live">
@@ -85,7 +90,15 @@
 @endsection
 @push('scripts')
 <script>
-const ENGINE = @json($engineUrl);
+// 127.0.0.1 only works on this Mac; from a phone/laptop the engine is on the same host as this page.
+const ENGINE = (raw => {
+  if (!raw) return '';
+  const u = new URL(raw), local = ['127.0.0.1', 'localhost'];
+  if (local.includes(u.hostname) && !local.includes(location.hostname)) u.hostname = location.hostname;
+  return u.origin;
+})(@json($engineUrl));
+let ENGINE_Q = '';  // signed ?exp=&sig= from /live, so logged-in users need no second password
+const engine = path => `${ENGINE}${path}${ENGINE_Q ? (path.includes('?') ? '&' : '?') + ENGINE_Q : ''}`;
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmtDur = s => s == null ? '-' : s < 60 ? `${Math.round(s)} dtk` : s < 3600 ? `${(s / 60).toFixed(1)} mnt` : `${(s / 3600).toFixed(1)} jam`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -167,9 +180,9 @@ async function loadStats() {
       || '<tr><td colspan="4">Belum ada data</td></tr>';
     document.getElementById('alert_rows').innerHTML = s.alerts.map(a =>
       `<tr><td>${when(a.at)}</td><td>${esc(ALERT[a.type] || a.type)}</td><td>${esc(a.zone || '-')}</td>` +
-      `<td>${a.snapshot && ENGINE ? `<a href="${esc(ENGINE)}/alert-snapshot/${encodeURIComponent(a.snapshot)}" target="_blank" rel="noopener">lihat</a>` : '-'}</td></tr>`).join('')
+      `<td>${a.snapshot && ENGINE ? `<a href="${esc(engine(`/alert-snapshot/${encodeURIComponent(a.snapshot)}`))}" target="_blank" rel="noopener">lihat</a>` : '-'}</td></tr>`).join('')
       || '<tr><td colspan="4">Tidak ada alert</td></tr>';
-    if (ENGINE) showImage('heat_box', `${ENGINE}/heatmap.png?t=${Date.now()}`, 'heat', 'Heatmap area yang paling sering ditempati', 'Heatmap belum ada.');
+    if (ENGINE) showImage('heat_box', engine(`/heatmap.png?t=${Date.now()}`), 'heat', 'Heatmap area yang paling sering ditempati', 'Heatmap belum ada.');
   } catch (e) {
     err.textContent = `Gagal memuat statistik: ${e.message}`;
     err.hidden = false;
@@ -179,6 +192,7 @@ async function loadStats() {
 async function loadLive() {
   try {
     const l = await getJSON(`{{ route('live') }}`);
+    ENGINE_Q = l.engine_query || '';
     document.getElementById('live_dot').classList.toggle('on', l.available);
     document.getElementById('live_note').textContent = l.available
       ? (l.fps ? `Kecepatan analisis: ${l.fps.toFixed(1)} FPS` : 'Mesin analitik aktif.')
@@ -187,13 +201,14 @@ async function loadLive() {
     document.getElementById('door_live').textContent = l.available ? `${l.count_in ?? 0} / ${l.count_out ?? 0}` : '-';
     if (l.available && ENGINE && !document.querySelector('#video_box img')) {
       document.getElementById('video_box').className = '';
-      showImage('video_box', `${ENGINE}/video`, 'video', 'Video live dengan kotak deteksi', 'Video live tidak bisa dibuka dari perangkat ini.', true);
+      showImage('video_box', engine('/video'), 'video', 'Video live dengan kotak deteksi', 'Video live tidak bisa dibuka dari perangkat ini.', true);
     }
   } catch (e) { /* engine or server restarting: try again next tick */ }
 }
 
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
   range = b.dataset.range;
+  document.getElementById('export_link').href = `{{ route('export') }}?range=${range}`;
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-pressed', x === b));
   loadStats();
 }));

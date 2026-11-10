@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import threading
+import time
 from typing import Callable, Dict, Optional, Set, Tuple
 
 import cv2
@@ -59,6 +60,17 @@ def telegram_sender_from_env() -> Optional[Sender]:
         r.raise_for_status()
 
     return send
+
+
+def purge_snapshots(folder: str | Path, days: int, now: Optional[float] = None) -> int:
+    """Delete alert snapshots (*.jpg) older than `days`; 0 = keep forever. Returns how many were deleted."""
+    if days <= 0:
+        return 0
+    cutoff = (time.time() if now is None else now) - days * 86400
+    old = [p for p in Path(folder).glob("*.jpg") if p.stat().st_mtime < cutoff]
+    for p in old:
+        p.unlink()
+    return len(old)
 
 
 class Security:

@@ -24,6 +24,10 @@ ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_c
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of office traffic)
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
+# table -> time column used for the retention limit (docs/PRIVACY.md)
+EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "activity_events": "start_at",
+                "alerts": "created_at", "table_sessions": "seated_at"}
+VISIT_TABLES = {"visits": "entered_at"}
 
 
 def _dt(ts: Optional[float]) -> Optional[str]:
@@ -166,6 +170,17 @@ class Storage:
             (stats.get("people_now", 0), stats.get("laptop_now", 0), stats.get("count_in", 0), stats.get("count_out", 0),
              stats.get("fps"), _dt(time.time())),
         )
+
+    # ------------------------------------------------------------------ retention
+    def purge_old(self, event_days: int, visit_days: int, now: Optional[float] = None) -> None:
+        """Delete rows older than the retention limits. 0 days = keep that group forever."""
+        now = time.time() if now is None else now
+        for days, tables in ((event_days, EVENT_TABLES), (visit_days, VISIT_TABLES)):
+            if days <= 0:
+                continue
+            cutoff = _dt(now - days * 86400)  # computed here, not with SQL INTERVAL, so tests can run on SQLite
+            for table, column in tables.items():
+                self._write(f"DELETE FROM {table} WHERE {column} < %s", (cutoff,))
 
     # ------------------------------------------------------------------ backup
     def backup(self, dest_dir: str | Path, keep_days: int = 14) -> Path:

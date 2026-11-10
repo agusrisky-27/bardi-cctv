@@ -11,9 +11,13 @@ This document outlines the software stack selected for the **Restaurant CCTV Int
 | **Runtime** | Python | 3.12.10 | PSF License | Core application runtime |
 | **Compute Framework** | PyTorch (`torch`) | 2.15.0 | Modified BSD | Tensor operations & Apple Silicon MPS backend |
 | **Vision Utilities** | OpenCV (`opencv-python`) | 5.0.0 | Apache 2.0 | Video I/O, image decoding, frame operations |
-| **Object Detection** | Ultralytics YOLO (`ultralytics`) | 8.4.203 | AGPL-3.0 / Enterprise | Real-time person detection |
-| **Object Tracking** | ByteTrack via `supervision` | 0.31.5 | MIT License | Temporary track ID association across frames |
-| **Vision Analytics** | Roboflow Supervision | 0.31.5 | MIT License | Polygon zones, line crossing, clean visual annotation |
+| **Object Detection** | Ultralytics YOLO (`ultralytics`) | 8.4.203 | AGPL-3.0 / Enterprise | Real-time person and laptop detection |
+| **Model Runtime** | CoreML (`coremltools`) | 9.0 | BSD-3-Clause | Runs `yolo11s.mlpackage` on the Apple Neural Engine |
+| **Object Tracking** | `ultralytics.trackers.byte_tracker.BYTETracker` | 8.4.203 | AGPL-3.0 / Enterprise | Temporary track ID association across frames |
+| **Vision Utilities** | Roboflow Supervision | 0.31.5 | MIT License | `sv.Detections` data structure, annotators |
+| **Database** | MariaDB (XAMPP) + `PyMySQL` | 10.4.28 / 1.1.1 | GPL-2.0 / MIT | Analytics rows, shared with the dashboard |
+| **Dashboard** | Laravel on PHP (Homebrew) | 13.40 / 8.5 | MIT / PHP License | Multi-user web dashboard (admin, petugas) |
+| **Video Server** | FastAPI | 0.162.0 | MIT License | Live video, heatmap and alert photo for the dashboard |
 | **Config & Schema** | Pydantic & PyYAML | 2.14 / 6.0 | MIT License | Strict type validation, YAML configuration parsing |
 | **Benchmarking** | `psutil` | 7.2.2 | BSD-3-Clause | Memory, CPU, and execution latency telemetry |
 | **Testing** | `pytest` | 9.2.0 | MIT License | Automated unit and integration testing |
@@ -29,18 +33,20 @@ This document outlines the software stack selected for the **Restaurant CCTV Int
   - Native support for Apple Silicon MPS (Metal Performance Shaders) device targets.
   - Standard COCO class `0` corresponds to `person`, allowing zero-shot pretrained deployment for pedestrian monitoring without custom dataset annotation.
   - Lightweight model (`yolo11n.pt` ~5.4 MB, ~2.6M parameters) enables 60+ FPS on Apple M4 hardware.
+- **Model in use**: `models/yolo11s.mlpackage` (CoreML export of `yolo11s.pt`). The `.pt` file stays as a fallback: delete the `.mlpackage` and the detector uses the `.pt` again.
+- **Commercial use**: AGPL-3.0 covers both the detector and the tracker (section C). Selling this system needs an Ultralytics Enterprise license, or both parts replaced.
 - **Architectural Boundary**: Detection is encapsulated behind an abstract `BaseDetector` protocol. If AGPL-3.0 licensing constraints necessitate an MIT/Apache alternative in commercial deployment, the engine can be swapped with ONNX Runtime, RT-DETR, or a CoreML model without rewriting upstream analytics.
 
 ### B. Roboflow Supervision (`supervision`)
 - **License**: MIT License.
 - **Technical Justification**:
   - Decouples raw model outputs from analytics structures (`sv.Detections`).
-  - Standardized tracker implementations including ByteTrack (`sv.ByteTrack`).
-  - Native geometry algorithms for polygon zones (`sv.PolygonZone`) and line crossing (`sv.LineZone`).
+  - Not used for tracking: the tracker comes from Ultralytics (section C).
   - Clean modular annotators (`sv.BoxAnnotator`, `sv.LabelAnnotator`, `sv.TraceAnnotator`).
 
 ### C. ByteTrack Tracker
-- **License**: MIT License.
+- **Implementation**: `ultralytics.trackers.byte_tracker.BYTETracker`, wrapped in `src/rcis/tracking/byte_tracker.py`.
+- **License**: AGPL-3.0 (Ultralytics code). The original ByteTrack paper code is MIT, but that is not the code used here.
 - **Technical Justification**:
   - High association accuracy by retaining both high-score and low-score detection candidates through two-stage association.
   - Does not require a heavy ReID appearance feature extractor (which would significantly degrade FPS on edge devices).
@@ -58,7 +64,7 @@ This document outlines the software stack selected for the **Restaurant CCTV Int
 
 - **Architecture**: Apple Silicon arm64 (MacBook Air M4, 16 GB Unified Memory).
 - **Acceleration**:
-  - Apple Metal Performance Shaders (`torch.device("mps")`) is verified active (`torch.backends.mps.is_available() == True`).
-  - Unified memory architecture eliminates PCIe transfer bottlenecks between host CPU and GPU/NPU.
+  - Default: CoreML model on the Apple Neural Engine. Measured on this Mac with `yolo11s` at input size 960: GPU load 92% with the `.pt` on MPS, 16% with CoreML; the full pipeline ran at 26.9 FPS.
+  - Fallback: the `.pt` model on Apple Metal (`torch.device("mps")`).
 - **Thermal & Power Footprint**:
-  - MacBook Air is fanless. `yolo11n` operates at low TDP (< 10W), preventing thermal throttling during continuous CCTV ingestion.
+  - MacBook Air is fanless. Temperature during a full working day with the camera has not been measured yet.

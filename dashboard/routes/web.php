@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\ExportController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,6 +16,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/stats', [DashboardController::class, 'stats'])->name('stats');
     Route::get('/live', [DashboardController::class, 'live'])->name('live');
+    Route::get('/export', ExportController::class)->name('export');
 
     Route::middleware('can:admin')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');

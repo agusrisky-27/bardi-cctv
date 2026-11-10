@@ -110,4 +110,35 @@ class DashboardTest extends TestCase
         }
         $this->assertTrue(User::where('email', 'bos@kantor.test')->firstOrFail()->isAdmin());
     }
+
+    public function test_export_csv_has_summary_and_visits(): void
+    {
+        $user = User::factory()->create();
+        $this->visit(now()->startOfDay()->addHours(8)->format('Y-m-d H:i:s'), now()->startOfDay()->addHours(9)->format('Y-m-d H:i:s'), 'male');
+        DB::table('zone_events')->insert([
+            'track_id' => 1, 'zone_name' => '=sisi_kiri', 'enter_at' => now()->startOfDay()->addHours(8), 'exit_at' => now()->startOfDay()->addHours(9), 'seconds' => 3600,
+        ]);
+
+        $res = $this->actingAs($user)->get('/export?range=today');
+        $res->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $csv = $res->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $this->assertStringContainsString('"Kunjungan (orang masuk)";1', $csv);
+        $this->assertStringContainsString('"Rata-rata lama di ruangan (menit)";60,0', $csv);
+        $this->assertStringContainsString("'=sisi_kiri;1;60,0", $csv); // formula injection neutralised
+        $this->assertStringContainsString(';Laki-laki', $csv);
+        $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
+    }
+
+    public function test_live_gives_signed_engine_link_only_with_secret(): void
+    {
+        $user = User::factory()->create();
+        config(['rcis.engine_secret' => '']);
+        $this->assertSame('', $this->actingAs($user)->getJson('/live')->json('engine_query'));
+
+        config(['rcis.engine_secret' => 'rahasia']);
+        parse_str($this->actingAs($user)->getJson('/live')->json('engine_query'), $q);
+        $this->assertGreaterThan(time(), (int) $q['exp']);
+        $this->assertSame(hash_hmac('sha256', $q['exp'], 'rahasia'), $q['sig']); // checked by sign() in src/rcis/web
+    }
 }

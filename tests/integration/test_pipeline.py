@@ -53,6 +53,7 @@ def test_end_to_end_pipeline(tmp_path: Path, monkeypatch):
     config.camera.file.path = str(video_path)
     config.detection.device = "mps" if pytest.importorskip("torch").backends.mps.is_available() else "cpu"
     config.detection.confidence_threshold = 0.25
+    config.security.alerts_dir = str(tmp_path / "alerts")  # the daily cleanup must not look at the real data/alerts
 
     pipeline = VideoAnalyticsPipeline(config=config)
     summary = pipeline.run(

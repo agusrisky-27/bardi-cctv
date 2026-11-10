@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from rcis.analytics import RestaurantAnalytics
 from rcis.config.settings import AnalyticsConfig
 from memdb import memory_storage
+from rcis.storage import _dt
 from rcis.web import LiveState, create_app
 
 
@@ -119,3 +120,55 @@ def test_live_count_ignores_people_who_just_left(tmp_path):
     a.update(sv.Detections.empty(), t + 3.0)  # #1 walked out 1.5 s ago: still kept for the visit log
     a.update(_person(2, x=100), t + 3.5)  # someone else walks in far away: a new track, not a relink
     assert 1 in a.tracks and a.live_summary()["people_now"] == 1
+
+
+def test_signed_link_from_dashboard_opens_video_server(tmp_path):
+    import time as _time
+
+    from rcis.web import sign
+
+    (tmp_path / "heatmap.png").write_bytes(b"png")
+    client = TestClient(create_app(None, tmp_path, password="rahasia"))
+    exp = int(_time.time()) + 60
+    assert client.get(f"/heatmap.png?exp={exp}&sig={sign('rahasia', exp)}").status_code == 200
+    assert client.get(f"/heatmap.png?exp={exp}&sig={sign('salah', exp)}").status_code == 401
+    old = int(_time.time()) - 1
+    assert client.get(f"/heatmap.png?exp={old}&sig={sign('rahasia', old)}").status_code == 401  # expired
+
+
+def test_live_jpeg_only_while_someone_watches():
+    live = LiveState()
+    assert not live.watched()
+    live.viewed()
+    assert live.watched()
+
+
+def _fill(storage, age_days: float, now: float) -> None:
+    t = now - age_days * 86400
+    storage.add_visit(1, t, t + 60, None)
+    storage.add_zone_event(1, "sisi_kiri", t, t + 60, False)
+    storage.add_line_crossing(1, "in", None, t)
+    storage.add_activity(1, "laptop", t, t + 60)
+    storage.add_alert("restricted", "gudang", t, None)
+    storage.open_table_session("meja", t)
+
+
+def _counts(storage) -> dict:
+    tables = ("visits", "zone_events", "line_crossings", "activity_events", "alerts", "table_sessions")
+    return {name: storage.conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0] for name in tables}
+
+
+def test_purge_old_deletes_rows_past_the_retention_limit():
+    storage, now = memory_storage(), 1_800_000_000.0
+    for age in (400, 40, 1):  # days old
+        _fill(storage, age, now)
+
+    storage.purge_old(0, 0, now)  # 0 = keep forever
+    assert set(_counts(storage).values()) == {3}
+
+    storage.purge_old(30, 365, now)
+    counts = _counts(storage)
+    assert counts.pop("visits") == 2  # only the 400-day-old visit is past 365 days
+    assert set(counts.values()) == {1}  # events: only the 1-day-old row is within 30 days
+    assert storage.conn.execute("SELECT COUNT(*) FROM visits WHERE entered_at < ?",
+                                (_dt(now - 365 * 86400),)).fetchone()[0] == 0

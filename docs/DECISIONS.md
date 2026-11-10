@@ -23,6 +23,7 @@ This document tracks significant design choices made during the development of R
 - **Consequences**:
   - Positive: Significantly reduces identity switches (ID switch) during pedestrian crossing events without requiring expensive ReID neural network feature extractors.
   - Positive: Native integration via `supervision.ByteTrack` operates at minimal CPU overhead (< 2ms per frame).
+- **Update 2026-11-10**: the code uses `ultralytics.trackers.byte_tracker.BYTETracker` (AGPL-3.0), not `supervision.ByteTrack` (MIT). See `TECH_STACK.md` section C.
 
 ---
 

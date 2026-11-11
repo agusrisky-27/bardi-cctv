@@ -86,6 +86,6 @@ security:
   restricted_cooldown_seconds: 60      # re-alert for the same restricted zone at most once per minute
   loiter_seconds: 0                    # OFFICE: 0 = off (no sitting status, people stay for hours). Restaurant: 600
   after_hours_cooldown_seconds: 600
-  open_hour: null                      # e.g. 8  -> alert when people are seen outside 08:00-22:00
-  close_hour: null                     # e.g. 22    (null = after-hours alert off)
+  open_hour: 8                         # office hours 08:00-17:00: people seen outside them trigger an alert
+  close_hour: 17                       # set both to null = after-hours alert off
   head_blur_fraction: 0.25             # top 25% of each person box is blurred in snapshots

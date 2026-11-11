@@ -185,7 +185,20 @@ Belum ada catatan.
 ### Rabu, 11 November 2026
 
 **Dikerjakan:**
--
+- Alert di luar jam kerja dinyalakan: `open_hour: 8`, `close_hour: 17` di `configs/detection.yaml`.
+- Hak akses akun MySQL yang dipakai aplikasi dicek (hanya membaca).
+- `docs/PROMPT_FABLE.md` ditulis ulang untuk tahap pemasangan dan uji di kantor.
+
+**Hasil:**
+- Dengan config asli: 07.30, 17.30, dan 23.30 memicu alert; 08.30, 12.30, dan 16.30 tidak.
+- Akun MySQL aplikasi ternyata punya hak penuh ke **semua** database di XAMPP (setara `root`), bukan hanya `rcis`.
+- SQL pembatasan diuji di MariaDB sementara (port 3307): setelah akun dibatasi ke `rcis`, mesin analitik tetap bisa menulis, menghapus data lama, dan membuat backup; Laravel tetap bisa migrasi, membuat akun, login, membuka dashboard, dan unduh CSV; database lain ditolak. SQL-nya belum dijalankan di MySQL asli (menunggu keputusan user).
+- Test: 46 Python + 10 Laravel lulus.
+
+**Kendala:**
+- Mac sedang di jaringan hotspot, jadi kamera kantor tidak terjangkau. Tugas kamera ditunda: gambar zona, pasang auto-start, buka dashboard dari HP, uji akurasi, ukur performa, dan penyetelan angka.
+- Telegram aktif, jadi orang yang lembur setelah 17.00 akan memicu pesan alert setiap 10 menit (`after_hours_cooldown_seconds: 600`).
+- Belum di-push ke GitHub (keputusan user).
 
 ### Kamis, 12 November 2026
 

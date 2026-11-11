@@ -74,7 +74,7 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 
 ---
 
-## 2. Progres Saat Ini (per 10 November 2026)
+## 2. Progres Saat Ini (per 11 November 2026)
 
 ### Sudah selesai dan sudah diuji dengan kamera asli di kantor
 
@@ -84,7 +84,7 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 | Deteksi + tracking orang (`input_size 960`) | Jalan. Pada uji kamera, orang terdeteksi di 100% frame uji (confidence rata-rata 0.87) |
 | Durasi pakai laptop | Jalan, laptop terdeteksi di 89% frame uji setelah kamera dipindah serong dari atas |
 | Jumlah orang saat ini (live) | Jalan |
-| Alert Telegram (zona terlarang, di luar jam kerja) + blur kepala | Jalan, pesan tes masuk ke Telegram. Alert berlama-lama (loitering) dimatikan untuk kantor |
+| Alert Telegram (zona terlarang, di luar jam kerja) + blur kepala | Jalan, pesan tes masuk ke Telegram. Jam kerja diatur 08.00–17.00. Alert berlama-lama (loitering) dimatikan untuk kantor |
 | Rotasi gambar untuk kamera yang dipasang terbalik (`RCIS_CAMERA_ROTATE`) | Jalan |
 
 ### Sudah selesai, belum diuji ulang dengan kamera
@@ -155,6 +155,8 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 - **Mac harus menyala terus** dan hanya mendukung satu kamera per proses.
 - **IP kamera bisa berubah** setiap pindah Wi-Fi atau restart router (sebaiknya IP dikunci di router).
 - **Backup masih di Mac:** belum otomatis ke Google Drive.
+- **Akun MySQL aplikasi terlalu luas:** masih punya hak ke semua database di XAMPP; SQL pembatasan ke `rcis` sudah diuji, belum dijalankan.
+- **Alert di luar jam kerja tidak mengenal lembur atau hari libur:** siapa pun yang terlihat di luar 08.00–17.00 memicu alert tiap 10 menit.
 - **Dashboard tanpa HTTPS:** password login terkirim tanpa enkripsi, jadi hanya untuk jaringan kantor; jangan dibuka ke internet.
 - **Data bisa hilang jika MySQL mati:** data ditahan di memori; jika program dimatikan sebelum MySQL hidup lagi, data yang tertahan hilang.
 - **Lisensi jika dijual:** detector dan tracker memakai kode Ultralytics (AGPL-3.0); penjualan butuh lisensi Enterprise atau penggantian keduanya.

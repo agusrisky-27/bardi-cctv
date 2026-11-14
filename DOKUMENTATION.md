@@ -209,3 +209,18 @@ Belum ada catatan.
 
 **Dikerjakan:**
 -
+
+### Sabtu, 14 November 2026
+
+**Dikerjakan:**
+- Kondisi project dicek ulang dan `docs/PROMPT_FABLE.md` ditulis ulang untuk tahap pemasangan dan uji di kantor (kamera, zona, auto-start, uji akurasi, performa, penyetelan, akun MySQL).
+- SQL pembatasan akun MySQL aplikasi ke database `rcis` diberikan ke user untuk dijalankan di phpMyAdmin.
+
+**Hasil:**
+- Test: 46 Python + 10 Laravel lulus.
+- User memastikan tidak ada project lain yang memakai akun MySQL aplikasi, jadi akun itu boleh dibatasi.
+
+**Kendala:**
+- Mac di jaringan hotspot dan kamera tidak ditemukan di jaringan itu, jadi semua tugas kamera masih tertunda: gambar zona, pasang auto-start, buka dashboard dari HP, uji akurasi, ukur performa, dan penyetelan angka.
+- MySQL XAMPP sedang mati, jadi hasil SQL pembatasan belum bisa dicek.
+- Belum di-push ke GitHub (keputusan user).

@@ -62,7 +62,7 @@ Pakai tabel `docs/CHECKLIST_SENIN.md` bagian F. Untuk setiap skenario: catat jam
 
 | Skenario | Angka program dari |
 |---|---|
-| 3–4 orang masuk, diam 1 menit, keluar | `visits` (jumlah baris, `total_seconds`) |
+| Semua peserta (rencana: 2 orang) masuk, diam 1 menit, keluar | `visits` (jumlah baris, `total_seconds`) |
 | 1 orang keluar-masuk 3 kali | `visits` (harus 3) |
 | 1 orang di sisi kiri 1 menit, lalu sisi kanan 1 menit | `zone_events` (`zone_name`, `seconds`) |
 | 2 orang memakai laptop 2 menit (stopwatch) | `activity_events` (`activity = 'laptop'`) |

@@ -1,110 +1,135 @@
 # Checklist Uji Coba di Kantor
 
-Tujuan: memasang kamera BARDI di ruang meeting, menggambar zona, lalu membuktikan bahwa hitungan program cocok dengan hitungan manual.
+Tujuan: memasang kamera BARDI di ruang kantor, menggambar zona sisi kiri dan kanan meja, lalu membuktikan bahwa hitungan program cocok dengan hitungan manual.
+
+Langkah C sampai H bisa dipandu Fable: jalankan prompt di `docs/PROMPT_FABLE.md`.
 
 ## A. Dibawa dari rumah
 
 - [ ] MacBook + charger
 - [ ] Kamera BARDI + adaptor listrik + kabel (colokan 5V, bukan port USB laptop)
-- [ ] HP (untuk app BARDI, dan sebagai **hotspot cadangan**)
+- [ ] HP (untuk app BARDI, membuka dashboard, dan sebagai **hotspot cadangan**)
 - [ ] Jarum SIM atau tusuk gigi (tombol reset kamera)
-- [ ] Kain lensa atau tisu kacamata (lensa kemarin kotor)
+- [ ] Kain lensa atau tisu kacamata
 - [ ] Penyangga kamera: tripod kecil, tumpukan buku, atau lakban (kamera perlu **tinggi**, sekitar 2 m)
 - [ ] Stopwatch (bisa dari HP) dan kertas/HP untuk mencatat hasil uji
+- [ ] 1 teman untuk uji (total 2 orang)
 
 Sebelum berangkat, di rumah:
-- [ ] `git pull` sudah terbaru dan `pip install -r requirements.txt` sudah dijalankan
-- [ ] File `.env` ada (password kamera sudah diisi)
-- [ ] Mac punya internet di kantor, karena grafik dashboard dimuat dari CDN
+- [ ] File `.env` ada dan password kamera sudah diisi
+- [ ] Tes cepat: `PYTHONPATH=src .venv/bin/python -m pytest -q` lulus
+- [ ] Mac punya internet di kantor, karena grafik dashboard (Chart.js) dimuat dari CDN
 
 ## B. Menyambungkan kamera di kantor
 
-1. [ ] Sambungkan Mac ke Wi-Fi kantor.
-2. [ ] Cek band Wi-Fi: tahan **Option (⌥)** lalu klik ikon Wi-Fi. Baris **Channel** harus 1–13 (2.4 GHz). Kamera tidak bisa memakai 5 GHz.
-3. [ ] Colok kamera. Tunggu sampai berputar dan lampu menyala.
-4. [ ] Kamera masih mengenal Wi-Fi rumah, jadi **pairing ulang**:
+1. [ ] Nyalakan **MySQL Database** di XAMPP.
+2. [ ] Sambungkan Mac ke Wi-Fi kantor.
+3. [ ] Cek band Wi-Fi: tahan **Option (⌥)** lalu klik ikon Wi-Fi. Baris **Channel** harus 1–13 (2.4 GHz). Kamera tidak bisa memakai 5 GHz.
+4. [ ] Colok kamera. Tunggu sampai berputar dan lampu menyala.
+5. [ ] Jika kamera masih mengenal Wi-Fi lain, **pairing ulang**:
    - tahan tombol reset sekitar 5–10 detik (di bawah lensa, dekat slot microSD) sampai lampu **biru berkedip**
    - app BARDI → **+** → IP Camera → pilih Wi-Fi kantor → scan QR dari jarak 20–30 cm
-5. [ ] Lampu biru **diam** = tersambung.
-6. [ ] Di app: kamera → ⚙️ → **Onvif** → pastikan switch **menyala**, lalu catat **IP address**-nya.
-7. [ ] Ganti IP di `.env` (hanya bagian angka `192.168.1.11`):
+6. [ ] Lampu biru **diam** = tersambung.
+7. [ ] Di app: kamera → ⚙️ → **Onvif** → pastikan switch **menyala**, lalu catat **IP address**-nya.
+8. [ ] Jika IP berbeda dari yang di `.env`, ganti **hanya bagian IP**. Stream yang dipakai adalah stream utama `101`:
    ```
-   RCIS_RTSP_URL=rtsp://admin:PASSWORD@IP_BARU:8554/Streaming/Channels/102
+   RCIS_RTSP_URL=rtsp://admin:PASSWORD@IP_KAMERA:8554/Streaming/Channels/101
    ```
-8. [ ] Tes: `nc -zv IP_BARU 8554` harus menjawab `succeeded`.
+9. [ ] Tes: `nc -zv IP_KAMERA 8554` harus menjawab `succeeded`.
 
-Kalau `Connection refused` atau ping gagal padahal kamera online di app, Wi-Fi kantor mungkin memblokir antar-perangkat (client isolation). Pakai **hotspot HP**:
+Kalau `Connection refused` padahal kamera online di app, Wi-Fi kantor mungkin memblokir antar-perangkat (client isolation). Pakai **hotspot HP**:
 - iPhone: Pengaturan → Hotspot Pribadi → nyalakan **Maksimalkan Kompatibilitas**
 - Android: Hotspot → Band AP → **2.4 GHz**
-- Pairing ulang kamera ke hotspot itu, sambungkan Mac ke hotspot yang sama, lalu ulangi langkah 6–8.
+- Pairing ulang kamera ke hotspot itu, sambungkan Mac ke hotspot yang sama, lalu ulangi langkah 7–9.
 
 ## C. Memasang kamera (lakukan sekali, jangan digeser lagi)
 
 - [ ] Lap lensa.
-- [ ] Letakkan **tinggi** (sekitar 2 m), miring ke bawah, supaya seluruh lantai dan **kaki orang** terlihat. Zona dan heatmap dihitung dari titik kaki.
+- [ ] Letakkan **tinggi** (sekitar 2 m), serong dari atas, supaya meja, kursi, dan laptop terlihat jelas.
 - [ ] Hindari jendela atau lampu terang di belakang area yang dipantau (siluet gelap membuat deteksi turun).
 - [ ] Di app BARDI matikan **auto-tracking / patroli** kalau ada.
+- [ ] Jika gambar terbalik, isi `RCIS_CAMERA_ROTATE=180` di `.env`.
 - [ ] Tandai posisi kamera (foto atau lakban). Kalau bergeser, zona harus digambar ulang.
 
-## D. Menggambar zona
+## D. Menggambar zona sisi kiri dan kanan meja
+
+Mesin analitik harus berhenti dulu.
 
 ```bash
-source .venv/bin/activate && export PYTHONPATH=src
+cd ~/Documents/cctv
+source .venv/bin/activate
 python scripts/draw_zones.py --source rtsp
 ```
 
-- klik titik-titik di sekeliling area, tekan **n**, lalu ketik nama (misalnya `meja_1`) dan jenis (`table`)
-- tekan **l** lalu klik 2 titik untuk **garis pintu** (tempat orang masuk/keluar ruangan)
-- tekan **s** untuk menyimpan ke `configs/zones.yaml`
-- tidak perlu zona terlarang atau kasir kalau tidak ada di ruangan
+- [ ] Klik titik-titik mengelilingi **separuh meja sisi kiri beserta kursinya** (minimal 4 titik). Batas kanannya = garis tengah meja. Tekan **n**, ketik nama `sisi_kiri`, lalu jenis `area`.
+- [ ] Lakukan hal yang sama untuk separuh kanan dengan nama `sisi_kanan`, jenis `area`.
+- [ ] Tekan **s** untuk menyimpan ke `configs/zones.yaml`. Salah klik: **u** (hapus titik terakhir), **q** (keluar tanpa menyimpan).
 
-Hitungan IN/OUT terbalik? Tukar titik awal dan akhir garis pintu (gambar ulang garisnya).
+Zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai, karena kaki orang yang duduk tertutup meja. Garis pintu (**l**) opsional: hanya jika ingin hitungan masuk/keluar lewat pintu.
 
 ## E. Menjalankan
 
+Disarankan otomatis (menyala sendiri saat Mac login, nyala ulang jika crash):
+
 ```bash
-python -m rcis.cli --rtsp --web
+bash scripts/autostart.sh install
+bash scripts/autostart.sh status
 ```
 
-Jalankan dashboard Laravel (`cd dashboard && php artisan serve --port=8080`) lalu buka **127.0.0.1:8080**. Panduan: `dashboard/README.md`.
+- [ ] Kedua layanan (`com.rcis.engine`, `com.rcis.dashboard`) berjalan.
+- [ ] Di log engine (`~/Library/Logs/rcis-engine.log`) ada baris `Analytics: 2 zones`.
+- [ ] Klik **Izinkan** saat macOS bertanya untuk `php` dan `python`.
+- [ ] Buka `http://127.0.0.1:8080` di Mac, login, video live tampil.
+- [ ] Buka `http://<IP-Mac>:8080` di HP (IP Mac: `ipconfig getifaddr en0`), login, video live tampil.
+
+Untuk mencoba manual tanpa auto-start: `bash scripts/run_engine.sh` dan `bash scripts/run_dashboard.sh` di dua Terminal. Jangan menjalankan manual saat auto-start terpasang.
 
 Catatan membaca hasil:
 - Kotak "Saat ini" langsung bergerak. Angka ringkasan dan grafik baru bertambah sekitar 5 detik setelah orang **keluar dari pandangan kamera** (kunjungan dicatat saat selesai).
-- Hentikan dengan **Ctrl+C**. Data tersimpan dan backup dibuat otomatis.
+- Orang yang keluar lalu masuk lagi dihitung sebagai kunjungan baru.
 
-## F. Uji akurasi (bukti untuk laporan)
+## F. Uji akurasi dengan 2 orang (bukti untuk laporan)
 
-Isi kolom "manual" saat kejadian berlangsung, lalu bandingkan dengan program.
+Catat jam mulai dan selesai tiap skenario, isi kolom "manual" saat kejadian berlangsung, lalu bandingkan dengan program.
 
 | # | Skenario | Manual | Program | Catatan |
 |---|---|---|---|---|
-| 1 | 10 orang masuk lewat pintu, lalu 10 orang keluar | IN 10 / OUT 10 | | |
-| 2 | Orang datang dari sisi kiri / kanan / depan (3 orang tiap sisi) | | | Lihat grafik "Arah datang" |
+| 1 | 2 orang masuk, diam 1 menit, lalu keluar | 2 kunjungan | | Tabel `visits` |
+| 2 | 1 orang keluar-masuk 3 kali | 3 kunjungan | | Bisa terhitung lebih jika ID berganti |
 | 3 | 1 orang di sisi kiri meja 1 menit, lalu pindah ke sisi kanan 1 menit | 60 dtk / 60 dtk | | Panel sisi kiri/kanan di dashboard, tabel `zone_events` |
-| 4 | 2 orang memakai laptop selama 2 menit (stopwatch) | 120 dtk | | Tabel durasi laptop di dashboard |
-| 5 | Orang berjalan lewat di belakang orang lain (terhalang) | ID tetap? | | Lihat apakah ID (#) berganti |
-| 6 | 1 orang keluar-masuk 3 kali | 3 | | Bisa terhitung lebih jika ID berganti |
+| 4 | 2 orang memakai laptop selama 2 menit (stopwatch) | 120 dtk / orang | | Tabel durasi laptop di dashboard, tabel `activity_events` |
+| 5 | 1 orang berjalan lewat di belakang orang lain (terhalang) | ID tetap? | | Apakah kunjungan bertambah karena ID (#) berganti |
+| 6 | Gender kedua orang | | | Berapa yang tercatat `unknown` |
+| 7 | Jumlah maksimal orang bersamaan | 2 | | Kotak "Maks. orang bersamaan" di dashboard |
 
-Melihat data mentah: buka phpMyAdmin → database `rcis` → tabel `visits`, `zone_events`, `activity_events`, `line_crossings` → tab **Browse**.
+Melihat data mentah: phpMyAdmin → database `rcis` → tabel `visits`, `zone_events`, `activity_events` → tab **Browse**.
 
-Hitung selisihnya: `akurasi = 1 - |program - manual| / manual`. Catat juga kasus yang meleset (orang berkerumun, terhalang, cahaya buruk), karena itu bahan pembahasan di laporan.
+Hitung selisihnya: `akurasi = 1 - |program - manual| / manual`. Catat juga kasus yang meleset (terhalang, cahaya buruk, orang di tepi gambar), karena itu bahan pembahasan di laporan.
+
+Setelah uji, biarkan program jalan **minimal 1 jam**:
+- [ ] FPS di log engine tetap ≥ 8
+- [ ] `pmset -g therm` tidak menunjukkan peringatan suhu
+- [ ] Ada file backup baru di `data/backups/`
 
 ## G. Masalah yang sering muncul
 
 | Gejala | Kemungkinan penyebab | Tindakan |
 |---|---|---|
-| `Connection refused` ke kamera | Kamera offline, IP berubah, atau client isolation | Cek status di app, cek IP di menu Onvif, coba hotspot HP |
+| `Connection refused` ke kamera | Kamera offline, IP berubah, ONVIF mati, atau client isolation | Cek status di app, cek IP dan switch di menu Onvif, coba hotspot HP |
+| Login kamera ditolak (401/406) | Password ONVIF berubah | Isi password baru di `.env` |
 | Lampu biru berkedip terus | Belum tersambung ke Wi-Fi | Reset 5–10 detik, pairing ulang, pastikan Wi-Fi 2.4 GHz |
+| `MySQL tidak bisa dihubungi` | MySQL XAMPP mati | Nyalakan MySQL Database di XAMPP |
 | Orang tidak terdeteksi | Gelap, backlight, atau lensa kotor | Ubah posisi, lap lensa, hindari jendela |
-| Orang terdeteksi tapi zona 0 | Kaki tidak terlihat di kamera | Naikkan kamera, geser sudut ke bawah |
-| IN/OUT terbalik | Arah garis pintu | Gambar ulang garis dengan titik awal dan akhir ditukar |
+| Orang terdeteksi tapi sisi kiri/kanan 0 | Zona tidak mencakup permukaan meja | Gambar ulang zona sampai menutupi meja di depan kursi |
+| Laptop jarang tercatat | Laptop terlihat dari belakang atau terlalu kecil | Ubah sudut kamera; atau turunkan `laptop_min_confidence` |
 | Zona meleset setelah beberapa waktu | Kamera bergeser atau berputar | Matikan auto-tracking, gambar ulang zona |
-| Gender selalu "Tidak diketahui" | Model belum dilatih | Normal sampai `gender_classifier.pt` ada di `models/` |
+| Gender sering "Tidak diketahui" | Orang terlihat terlalu kecil di gambar (kurang dari 25% tinggi gambar) | Dekatkan kamera; atau turunkan `gender_min_height_ratio` |
+| Dashboard tidak terbuka dari HP | Firewall macOS atau beda Wi-Fi | Izinkan `php`/`python` di Firewall, pastikan HP di Wi-Fi yang sama |
+| Autostart: `Operation not permitted` di log | macOS melindungi folder Documents | System Settings → Privacy & Security → Full Disk Access → tambahkan `/bin/bash` |
 | Grafik kosong, video ada | Mac tidak punya internet (grafik dari CDN) | Sambungkan internet |
 
 ## H. Selesai
 
-- [ ] Ctrl+C, pastikan ada baris `DB backup:`
-- [ ] Screenshot dashboard (video + grafik) dan hasil tabel uji untuk laporan
-- [ ] Kalau memakai OneDrive atau Drive untuk backup, isi `RCIS_BACKUP_DIR` di `.env`
+- [ ] Screenshot dashboard (video + grafik) dan tabel uji untuk laporan
+- [ ] Isi hasil uji di `DOKUMENTATION.md`
 - [ ] Beri tahu orang di ruangan bahwa ada kamera dan analitik anonim (contoh teks papan ada di README)

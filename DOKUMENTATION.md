@@ -215,6 +215,7 @@ Belum ada catatan.
 **Dikerjakan:**
 - Kondisi project dicek ulang dan `docs/PROMPT_FABLE.md` ditulis ulang untuk tahap pemasangan dan uji di kantor (kamera, zona, auto-start, uji akurasi, performa, penyetelan, akun MySQL).
 - SQL pembatasan akun MySQL aplikasi ke database `rcis` diberikan ke user untuk dijalankan di phpMyAdmin.
+- `docs/CHECKLIST_SENIN.md` diperbarui supaya sesuai kondisi sekarang: stream `101`, zona `sisi_kiri`/`sisi_kanan` jenis `area`, auto-start, akses dari HP, uji akurasi untuk 2 orang, cek performa 1 jam, dan tabel masalah baru (MySQL mati, ONVIF ditolak, firewall, Full Disk Access).
 
 **Hasil:**
 - Test: 46 Python + 10 Laravel lulus.

@@ -54,7 +54,15 @@ class DashboardTest extends TestCase
         $this->actingAs($admin)->delete("/users/{$admin->id}")->assertStatus(422);
     }
 
-    public function test_stats_count_visits_peak_gender_and_laptop(): void
+    private function tableSession(string $seated, ?string $left, int $party, string $area, ?float $wait): void
+    {
+        DB::table('table_sessions')->insert([
+            'table_zone' => 'meja_1', 'seated_at' => $seated, 'left_at' => $left, 'party_size' => $party,
+            'area' => $area, 'wait_seconds' => $wait,
+        ]);
+    }
+
+    public function test_stats_count_visits_peak_gender_and_in_out(): void
     {
         $now = CarbonImmutable::parse('2026-11-09 15:00:00');
         $this->visit('2026-11-09 08:00:00', '2026-11-09 09:00:00', 'male');
@@ -62,34 +70,67 @@ class DashboardTest extends TestCase
         $this->visit('2026-11-09 10:00:00', '2026-11-09 11:00:00', 'male'); // same person back: new visit
         $this->visit('2026-11-09 08:00:00', '2026-11-09 12:00:00', role: 'staff'); // never counted
         $this->visit('2026-11-08 10:00:00', '2026-11-08 10:05:00');
-        DB::table('activity_events')->insert([
-            ['track_id' => 7, 'activity' => 'laptop', 'start_at' => '2026-11-09 08:05:00', 'end_at' => '2026-11-09 08:15:00', 'seconds' => 600],
-            ['track_id' => 7, 'activity' => 'laptop', 'start_at' => '2026-11-09 08:20:00', 'end_at' => '2026-11-09 08:25:00', 'seconds' => 300],
-        ]);
-        DB::table('zone_events')->insert([
-            'track_id' => 1, 'zone_name' => 'sisi_kiri', 'enter_at' => '2026-11-09 08:00:00', 'exit_at' => '2026-11-09 08:30:00', 'seconds' => 1800,
-        ]);
 
         $s = app(StatsService::class)->stats('today', $now);
 
         $this->assertSame(3, $s['visitors']);
         $this->assertSame(2, $s['peak_people']); // 08:30-08:40 two people at once
         $this->assertSame(['male' => 2, 'female' => 1, 'unknown' => 0], $s['gender']);
-        $this->assertSame(2, $s['series']['values'][8]);
+        $this->assertSame(2, $s['series']['in'][8]);
+        $this->assertSame([1, 1, 0, 1], array_slice($s['series']['out'], 8, 4)); // 08:40, 09:00, -, 11:00
         $this->assertSame(['kiri' => 2, 'depan' => 1], $s['entry_sides']->all());
-        $this->assertEqualsWithDelta(900.0, $s['laptop']['total_seconds'], 0.01);
-        $this->assertSame(2, $s['laptop']['per_person'][0]['sessions']);
-        $this->assertSame('sisi_kiri', $s['zones'][0]['zone']);
+        $this->assertArrayNotHasKey('laptop', $s);
         $this->assertSame(1, app(StatsService::class)->stats('yesterday', $now)['visitors']);
         $this->assertSame(4, app(StatsService::class)->stats('7d', $now)['visitors']);
+    }
+
+    public function test_stats_groups_areas_doors_and_waits(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-09 15:00:00');
+        $this->tableSession('2026-11-09 12:00:00', '2026-11-09 12:30:00', 1, 'depan-kiri', 600);
+        $this->tableSession('2026-11-09 12:10:00', '2026-11-09 13:10:00', 2, 'depan-kiri', 900);
+        $this->tableSession('2026-11-09 12:20:00', '2026-11-09 13:00:00', 4, 'ruangan', null);
+        $this->tableSession('2026-11-09 13:00:00', null, 6, 'ruangan', null); // still seated: no duration yet
+        $this->tableSession('2026-11-08 12:00:00', '2026-11-08 13:00:00', 3, 'ruangan', 300); // yesterday
+        DB::table('line_crossings')->insert([
+            ['track_id' => 1, 'direction' => 'in', 'door' => 'pintu_depan', 'crossed_at' => '2026-11-09 12:00:00'],
+            ['track_id' => 1, 'direction' => 'out', 'door' => 'pintu_depan', 'crossed_at' => '2026-11-09 12:30:00'],
+            ['track_id' => 2, 'direction' => 'in', 'door' => 'pintu_samping', 'crossed_at' => '2026-11-09 12:05:00'],
+        ]);
+
+        $s = app(StatsService::class)->stats('today', $now);
+
+        $this->assertSame(['sendiri' => 1, 'berdua' => 1, 'kelompok' => 1, 'rombongan' => 1, 'total' => 4], $s['groups']);
+        $this->assertSame('depan-kiri', $s['areas'][0]['area']);
+        $this->assertSame(2, $s['areas'][0]['sessions']);
+        $this->assertEqualsWithDelta(2700.0, $s['areas'][0]['avg_seated_seconds'], 0.01);
+        $this->assertEqualsWithDelta(750.0, $s['areas'][0]['avg_wait_seconds'], 0.01);
+        $this->assertNull($s['areas'][1]['avg_wait_seconds']);
+        $this->assertEqualsWithDelta(600.0, $s['wait_by_group']['sendiri'], 0.01);
+        $this->assertNull($s['wait_by_group']['rombongan']);
+        $this->assertSame([['door' => 'pintu_depan', 'in' => 1, 'out' => 1], ['door' => 'pintu_samping', 'in' => 1, 'out' => 0]],
+            $s['doors']->all());
+        $this->assertEqualsWithDelta(750.0, $s['avg_food_wait_seconds'], 0.01);
+    }
+
+    public function test_stats_without_table_sessions(): void
+    {
+        $s = app(StatsService::class)->stats('today');
+        $this->assertSame(0, $s['groups']['total']);
+        $this->assertSame([], $s['areas']->all());
+        $this->assertSame([], $s['doors']->all());
+        $this->actingAs(User::factory()->create())->getJson('/stats?range=30d')->assertOk();
     }
 
     public function test_live_is_unavailable_when_engine_is_stale(): void
     {
         $user = User::factory()->create();
         $this->actingAs($user)->getJson('/live')->assertJson(['available' => false]);
-        DB::table('live_status')->insert(['id' => 1, 'people_now' => 3, 'laptop_now' => 1, 'updated_at' => now()]);
-        $this->actingAs($user)->getJson('/live')->assertJson(['available' => true, 'people_now' => 3]);
+        DB::table('live_status')->insert(['id' => 1, 'people_now' => 3, 'tables_occupied' => 2, 'tables_waiting_food' => 1,
+            'updated_at' => now()]);
+        $this->actingAs($user)->getJson('/live')->assertJson([
+            'available' => true, 'people_now' => 3, 'tables_occupied' => 2, 'tables_waiting_food' => 1,
+        ]);
         DB::table('live_status')->update(['updated_at' => now()->subMinutes(5)]);
         $this->actingAs($user)->getJson('/live')->assertJson(['available' => false]);
     }
@@ -115,17 +156,20 @@ class DashboardTest extends TestCase
     {
         $user = User::factory()->create();
         $this->visit(now()->startOfDay()->addHours(8)->format('Y-m-d H:i:s'), now()->startOfDay()->addHours(9)->format('Y-m-d H:i:s'), 'male');
-        DB::table('zone_events')->insert([
-            'track_id' => 1, 'zone_name' => '=sisi_kiri', 'enter_at' => now()->startOfDay()->addHours(8), 'exit_at' => now()->startOfDay()->addHours(9), 'seconds' => 3600,
+        DB::table('line_crossings')->insert([
+            'track_id' => 1, 'direction' => 'in', 'door' => '=pintu', 'crossed_at' => now()->startOfDay()->addHours(8),
         ]);
+        $this->tableSession(now()->startOfDay()->addHours(8)->format('Y-m-d H:i:s'), null, 2, 'ruangan', 600);
 
         $res = $this->actingAs($user)->get('/export?range=today');
         $res->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $csv = $res->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertStringContainsString('"Kunjungan (orang masuk)";1', $csv);
-        $this->assertStringContainsString('"Rata-rata lama di ruangan (menit)";60,0', $csv);
-        $this->assertStringContainsString("'=sisi_kiri;1;60,0", $csv); // formula injection neutralised
+        $this->assertStringContainsString('"Rata-rata lama tinggal (menit)";60,0', $csv);
+        $this->assertStringContainsString("'=pintu;1;0", $csv); // formula injection neutralised
+        $this->assertStringContainsString('"Jenis rombongan";Rombongan', $csv);
+        $this->assertStringContainsString('Berdua;1', $csv);
         $this->assertStringContainsString(';Laki-laki', $csv);
         $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
     }

@@ -1,5 +1,5 @@
 @extends('layout')
-@section('title', 'Dashboard · CCTV Analitik')
+@section('title', 'Dashboard · CCTV Restoran')
 @push('head')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
@@ -34,15 +34,15 @@
     <div class="card">
       <h2><span class="dot" id="live_dot"></span>Live CCTV</h2>
       <div id="video_box" class="novideo">
-        {{ $engineUrl ? 'Menunggu mesin analitik (python -m rcis.cli --rtsp --web)…' : 'Video live belum diatur: isi RCIS_ENGINE_URL di .env Laravel.' }}
+        {{ $engineUrl ? 'Menunggu mesin analitik (bash scripts/run_engine.sh)…' : 'Video live belum diatur: isi RCIS_ENGINE_URL di .env Laravel.' }}
       </div>
     </div>
     <div class="card">
       <h2>Saat ini</h2>
       <div class="tiles">
-        <div class="tile"><div class="v" id="people_now">-</div><div class="l">Orang di ruangan</div></div>
-        <div class="tile"><div class="v" id="laptop_now">-</div><div class="l">Pakai laptop</div></div>
-        <div class="tile"><div class="v" id="door_live">-</div><div class="l">Masuk / keluar (sesi ini)</div></div>
+        <div class="tile"><div class="v" id="people_now">-</div><div class="l">Orang di dalam</div></div>
+        <div class="tile"><div class="v" id="tables_occupied">-</div><div class="l">Meja terisi</div></div>
+        <div class="tile"><div class="v" id="tables_waiting_food">-</div><div class="l">Meja menunggu makanan</div></div>
       </div>
       <p class="note" id="live_note">Mesin analitik belum mengirim data.</p>
     </div>
@@ -51,31 +51,43 @@
   <section class="card">
     <h2 id="range_title">Ringkasan</h2>
     <div class="tiles">
-      <div class="tile"><div class="v" id="visitors">-</div><div class="l">Kunjungan (orang masuk)</div></div>
+      <div class="tile"><div class="v" id="visitors">-</div><div class="l">Pengunjung (orang masuk)</div></div>
+      <div class="tile"><div class="v" id="groups_total">-</div><div class="l">Rombongan (meja terisi)</div></div>
+      <div class="tile"><div class="v" id="avg_dwell">-</div><div class="l">Rata-rata lama tinggal</div></div>
+      <div class="tile"><div class="v" id="food_wait">-</div><div class="l">Rata-rata tunggu makanan</div></div>
       <div class="tile"><div class="v" id="peak_people">-</div><div class="l">Maks. orang bersamaan</div></div>
-      <div class="tile"><div class="v" id="avg_dwell">-</div><div class="l">Rata-rata lama di ruangan</div></div>
-      <div class="tile"><div class="v" id="door_in">-</div><div class="l">Lewat pintu (masuk / keluar)</div></div>
-      <div class="tile"><div class="v" id="laptop_total">-</div><div class="l">Total pakai laptop</div></div>
-      <div class="tile" id="food_tile" hidden><div class="v" id="food_wait">-</div><div class="l">Rata-rata tunggu makanan</div></div>
     </div>
-    <p class="note">Orang yang keluar lalu masuk lagi dihitung sebagai kunjungan baru, karena sistem tidak mengenali identitas.</p>
+    <p class="note">Orang yang keluar lalu masuk lagi dihitung sebagai kunjungan baru, karena sistem tidak mengenali identitas.
+      Meja, rombongan, dan tunggu makanan muncul setelah model restoran (<code>models/restaurant_detector.pt</code>) dipasang.</p>
     <p class="note err" id="error" hidden></p>
   </section>
 
   <section class="grid">
-    <div class="card"><h2 id="series_title">Kunjungan per jam</h2><div class="chart"><canvas id="c_series"></canvas></div></div>
+    <div class="card"><h2 id="series_title">Masuk / keluar per jam</h2><div class="chart"><canvas id="c_series"></canvas></div></div>
+    <div class="card">
+      <h2 id="doors_title">Pintu paling ramai</h2>
+      <div class="chart" style="height:200px"><canvas id="c_doors"></canvas></div>
+      <p class="note" id="doors_note"></p>
+    </div>
+    <div class="card">
+      <h2>Jenis rombongan</h2>
+      <div class="chart" style="height:200px"><canvas id="c_groups"></canvas></div>
+      <p class="note">Dari jumlah orang yang duduk bersama di satu meja. Tidak menebak usia atau hubungan.</p>
+    </div>
+    <div class="card">
+      <h2>Tunggu makanan per jenis rombongan (menit)</h2>
+      <div class="chart" style="height:200px"><canvas id="c_wait"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Area ruangan</h2>
+      <table><thead><tr><th>Area</th><th>Rombongan</th><th>Lama duduk</th><th>Tunggu makanan</th></tr></thead>
+        <tbody id="area_rows"><tr><td colspan="4">-</td></tr></tbody></table>
+      <p class="note">Area dibagi otomatis dari posisi meja di gambar (atur <code>area_grid</code>). "Depan" = paling dekat kamera.</p>
+    </div>
     <div class="card">
       <h2>Laki-laki / perempuan</h2>
       <div class="chart" style="height:160px"><canvas id="c_gender"></canvas></div>
       <p class="note">Estimasi statistik dari model, akurasi terbatas. Tidak mengidentifikasi siapa pun.</p>
-    </div>
-    <div class="card"><h2>Arah datang</h2><div class="chart" style="height:200px"><canvas id="c_sides"></canvas></div></div>
-    <div class="card"><h2>Area paling lama ditempati (menit)</h2><div class="chart"><canvas id="c_zones"></canvas></div></div>
-    <div class="card">
-      <h2>Durasi pakai laptop per orang</h2>
-      <table><thead><tr><th>ID sementara</th><th>Mulai</th><th>Sesi</th><th>Durasi</th></tr></thead>
-        <tbody id="laptop_rows"><tr><td colspan="4">-</td></tr></tbody></table>
-      <p class="note">ID hanya nomor tracking sementara, tidak terhubung ke identitas.</p>
     </div>
     <div class="card">
       <h2>Log alert keamanan</h2>
@@ -105,17 +117,20 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 const SIDE = {kiri: 'Kiri', kanan: 'Kanan', depan: 'Depan', belakang: 'Belakang'};
 const ALERT = {restricted_zone: 'Zona terlarang', loitering: 'Berdiam terlalu lama', after_hours: 'Di luar jam operasional'};
 const TITLES = @json($ranges);
+const GROUPS = @json(\App\Services\StatsService::GROUPS);
 let range = 'today';
 const charts = {};
 
-function barChart(id, labels, values, opts = {}) {
+function barChart(id, labels, datasets, opts = {}) {
+  if (!Array.isArray(datasets[0]?.data)) datasets = [{data: datasets}];  // plain values = one series
+  const colors = [css('--series-1'), css('--series-2')];
   const cfg = {
     type: 'bar',
-    data: {labels, datasets: [{data: values, backgroundColor: opts.colors || css('--series-1'), borderRadius: 4,
-                               borderSkipped: 'start', maxBarThickness: 28}]},
+    data: {labels, datasets: datasets.map((d, i) => ({label: d.label, data: d.data, borderRadius: 4, borderSkipped: 'start',
+                                                      maxBarThickness: 28, backgroundColor: opts.colors || colors[i]}))},
     options: {
       indexAxis: opts.horizontal ? 'y' : 'x', maintainAspectRatio: false, animation: false,
-      plugins: {legend: {display: false},
+      plugins: {legend: {display: datasets.length > 1, labels: {color: css('--text-secondary')}},
                 tooltip: {callbacks: {label: c => opts.fmt ? opts.fmt(c.parsed[opts.horizontal ? 'x' : 'y']) : `${c.formattedValue}`}}},
       scales: {
         x: {grid: {display: !!opts.horizontal, color: css('--grid')}, ticks: {color: css('--text-secondary')}, beginAtZero: true},
@@ -153,31 +168,43 @@ async function loadStats() {
     err.hidden = true;
     document.getElementById('range_title').textContent = `Ringkasan · ${TITLES[range]}`;
     document.getElementById('visitors').textContent = s.visitors;
+    document.getElementById('groups_total').textContent = s.groups.total;
     document.getElementById('peak_people').textContent = s.peak_people;
     document.getElementById('avg_dwell').textContent = fmtDur(s.visitors ? s.avg_dwell_seconds : null);
-    document.getElementById('door_in').textContent = `${s.door.in || 0} / ${s.door.out || 0}`;
-    document.getElementById('laptop_total').textContent = fmtDur(s.laptop.total_seconds);
     document.getElementById('food_wait').textContent = fmtDur(s.avg_food_wait_seconds);
-    document.getElementById('food_tile').hidden = s.avg_food_wait_seconds == null;  // office: no food data
 
     const hourly = s.bucket === 'hour';
-    document.getElementById('series_title').textContent = hourly ? 'Kunjungan per jam' : 'Kunjungan per hari';
-    barChart('c_series', s.series.labels.map(l => hourly ? `${l}:00` : l.slice(5)), s.series.values);
+    document.getElementById('series_title').textContent = hourly ? 'Masuk / keluar per jam' : 'Masuk / keluar per hari';
+    barChart('c_series', s.series.labels.map(l => hourly ? `${l}:00` : l.slice(5)),
+             [{label: 'Masuk', data: s.series.in}, {label: 'Keluar', data: s.series.out}]);
+
+    // Named doors when drawn; otherwise the side of the image where people first appeared
+    if (s.doors.length) {
+      document.getElementById('doors_title').textContent = 'Pintu paling ramai';
+      document.getElementById('doors_note').textContent = 'Jumlah orang melintasi garis pintu.';
+      barChart('c_doors', s.doors.map(d => d.door), [{label: 'Masuk', data: s.doors.map(d => d.in)},
+                                                     {label: 'Keluar', data: s.doors.map(d => d.out)}], {horizontal: true});
+    } else {
+      const sides = Object.keys(SIDE);
+      document.getElementById('doors_title').textContent = 'Arah datang';
+      document.getElementById('doors_note').textContent = 'Belum ada garis pintu: arah = sisi gambar tempat orang pertama terlihat.';
+      barChart('c_doors', sides.map(k => SIDE[k]), sides.map(k => s.entry_sides[k] || 0), {horizontal: true});
+    }
+
+    const keys = Object.keys(GROUPS);
+    barChart('c_groups', keys.map(k => GROUPS[k]), keys.map(k => s.groups[k]), {horizontal: true});
+    barChart('c_wait', keys.map(k => GROUPS[k]), keys.map(k => s.wait_by_group[k] == null ? 0 : +(s.wait_by_group[k] / 60).toFixed(1)),
+             {horizontal: true, fmt: v => `${v} menit`});
+    document.getElementById('area_rows').innerHTML = s.areas.map(a =>
+      `<tr><td>${esc(a.area)}</td><td>${esc(a.sessions)}</td><td>${fmtDur(a.avg_seated_seconds)}</td><td>${fmtDur(a.avg_wait_seconds)}</td></tr>`).join('')
+      || '<tr><td colspan="4">Belum ada data meja</td></tr>';
 
     const g = s.gender, total = g.male + g.female + g.unknown;
     const pct = n => total ? ` (${Math.round(100 * n / total)}%)` : '';
     barChart('c_gender', [`Laki-laki${pct(g.male)}`, `Perempuan${pct(g.female)}`, `Tidak diketahui${pct(g.unknown)}`],
              [g.male, g.female, g.unknown], {horizontal: true, colors: [css('--series-1'), css('--series-2'), css('--neutral')]});
 
-    const sides = Object.keys(SIDE);
-    barChart('c_sides', sides.map(k => SIDE[k]), sides.map(k => s.entry_sides[k] || 0), {horizontal: true});
-    barChart('c_zones', s.zones.map(z => z.zone), s.zones.map(z => +(z.total_seconds / 60).toFixed(1)),
-             {horizontal: true, fmt: v => `${v} menit`});
-
     const when = t => esc(String(t).slice(5, 16).replace('T', ' '));
-    document.getElementById('laptop_rows').innerHTML = s.laptop.per_person.map(p =>
-      `<tr><td>#${esc(p.track_id)}</td><td>${when(p.first_at)}</td><td>${esc(p.sessions)}</td><td>${fmtDur(p.seconds)}</td></tr>`).join('')
-      || '<tr><td colspan="4">Belum ada data</td></tr>';
     document.getElementById('alert_rows').innerHTML = s.alerts.map(a =>
       `<tr><td>${when(a.at)}</td><td>${esc(ALERT[a.type] || a.type)}</td><td>${esc(a.zone || '-')}</td>` +
       `<td>${a.snapshot && ENGINE ? `<a href="${esc(engine(`/alert-snapshot/${encodeURIComponent(a.snapshot)}`))}" target="_blank" rel="noopener">lihat</a>` : '-'}</td></tr>`).join('')
@@ -197,8 +224,7 @@ async function loadLive() {
     document.getElementById('live_note').textContent = l.available
       ? (l.fps ? `Kecepatan analisis: ${l.fps.toFixed(1)} FPS` : 'Mesin analitik aktif.')
       : (l.updated_at ? `Mesin analitik mati sejak ${String(l.updated_at).slice(0, 16).replace('T', ' ')}.` : 'Mesin analitik belum mengirim data.');
-    for (const k of ['people_now', 'laptop_now']) document.getElementById(k).textContent = l.available ? l[k] : '-';
-    document.getElementById('door_live').textContent = l.available ? `${l.count_in ?? 0} / ${l.count_out ?? 0}` : '-';
+    for (const k of ['people_now', 'tables_occupied', 'tables_waiting_food']) document.getElementById(k).textContent = l.available ? (l[k] ?? 0) : '-';
     if (l.available && ENGINE && !document.querySelector('#video_box img')) {
       document.getElementById('video_box').className = '';
       showImage('video_box', engine('/video'), 'video', 'Video live dengan kotak deteksi', 'Video live tidak bisa dibuka dari perangkat ini.', true);

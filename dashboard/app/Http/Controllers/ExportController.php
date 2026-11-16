@@ -9,7 +9,7 @@ use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * "Unduh rekap": one CSV per time range (summary, per hour/day, sides, laptop, every visit).
+ * "Unduh rekap": one CSV per time range (summary, in/out per hour/day, doors, groups, areas, every visit).
  * Semicolon separator + decimal comma + UTF-8 BOM so it opens in columns in Excel/Numbers with Indonesian settings.
  */
 class ExportController extends Controller
@@ -31,31 +31,38 @@ class ExportController extends Controller
             $row = fn (array $cells) => fputcsv($out, array_map([$this, 'cell'], $cells), ';', '"', '');
             $min = fn ($sec) => number_format(((float) $sec) / 60, 1, ',', '');
 
-            $row(['Rekap CCTV Analitik', StatsService::RANGES[$range], $s['start'].' s.d. '.$s['end']]);
+            $row(['Rekap CCTV Restoran', StatsService::RANGES[$range], $s['start'].' s.d. '.$s['end']]);
             $row([]);
             $row(['Ringkasan', 'Nilai']);
             $row(['Kunjungan (orang masuk)', $s['visitors']]);
             $row(['Maks. orang bersamaan', $s['peak_people']]);
-            $row(['Rata-rata lama di ruangan (menit)', $min($s['avg_dwell_seconds'])]);
-            $row(['Total pakai laptop (menit)', $min($s['laptop']['total_seconds'])]);
-            $row(['Orang yang pakai laptop', $s['laptop']['people']]);
+            $row(['Rata-rata lama tinggal (menit)', $min($s['avg_dwell_seconds'])]);
+            $row(['Rombongan (sesi meja)', $s['groups']['total']]);
+            $row(['Rata-rata tunggu makanan (menit)', $s['avg_food_wait_seconds'] === null ? '-' : $min($s['avg_food_wait_seconds'])]);
             $row(['Laki-laki', $s['gender']['male']]);
             $row(['Perempuan', $s['gender']['female']]);
             $row(['Tidak diketahui', $s['gender']['unknown']]);
             $row([]);
-            $row([$s['bucket'] === 'hour' ? 'Jam' : 'Tanggal', 'Kunjungan']);
+            $row([$s['bucket'] === 'hour' ? 'Jam' : 'Tanggal', 'Masuk', 'Keluar']);
             foreach ($s['series']['labels'] as $i => $label) {
-                $row([$s['bucket'] === 'hour' ? "$label:00" : $label, $s['series']['values'][$i]]);
+                $row([$s['bucket'] === 'hour' ? "$label:00" : $label, $s['series']['in'][$i], $s['series']['out'][$i]]);
             }
             $row([]);
-            $row(['Area', 'Orang', 'Menit']);
-            foreach ($s['zones'] as $z) {
-                $row([$z['zone'], $z['people'], $min($z['total_seconds'])]);
+            $row(['Pintu', 'Masuk', 'Keluar']);
+            foreach ($s['doors'] as $d) {
+                $row([$d['door'], $d['in'], $d['out']]);
             }
             $row([]);
-            $row(['Pakai laptop: ID sementara', 'Mulai', 'Sesi', 'Menit']);
-            foreach ($s['laptop']['per_person'] as $p) {
-                $row(['#'.$p['track_id'], $p['first_at'], $p['sessions'], $min($p['seconds'])]);
+            $row(['Jenis rombongan', 'Rombongan', 'Rata-rata tunggu makanan (menit)']);
+            foreach (StatsService::GROUPS as $key => $label) {
+                $wait = $s['wait_by_group'][$key];
+                $row([explode(' ', $label)[0], $s['groups'][$key], $wait === null ? '-' : $min($wait)]);
+            }
+            $row([]);
+            $row(['Area', 'Rombongan', 'Rata-rata lama duduk (menit)', 'Rata-rata tunggu makanan (menit)']);
+            foreach ($s['areas'] as $a) {
+                $row([$a['area'], $a['sessions'], $a['avg_seated_seconds'] === null ? '-' : $min($a['avg_seated_seconds']),
+                    $a['avg_wait_seconds'] === null ? '-' : $min($a['avg_wait_seconds'])]);
             }
             $row([]);
             $row(['Daftar kunjungan: masuk', 'Keluar', 'Lama (menit)', 'Arah datang', 'Gender (estimasi)']);

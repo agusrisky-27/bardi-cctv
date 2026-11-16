@@ -1,23 +1,11 @@
--- RCIS: database dashboard CCTV (Laravel + data analitik dari mesin Python).
+-- RCIS: database dashboard CCTV restoran (Laravel + data analitik dari mesin Python).
 -- Import lewat phpMyAdmin: tab Import, pilih file ini, klik Go. Membuat database `rcis` beserta semua tabel.
 -- Dibuat dari migration Laravel (dashboard/database/migrations) di MariaDB 10.4. Akun admin dibuat dengan: php artisan db:seed
+-- Database lama (versi kantor) cukup diperbarui dengan: php artisan migrate
 
 CREATE DATABASE IF NOT EXISTS `rcis` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `rcis`;
 
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8 */;
-CREATE TABLE IF NOT EXISTS `activity_events` (
-  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
-  `track_id` int(11) NOT NULL,
-  `activity` varchar(30) NOT NULL,
-  `start_at` datetime NOT NULL,
-  `end_at` datetime NOT NULL,
-  `seconds` double NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `activity_events_start_at_index` (`start_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `alerts` (
@@ -103,6 +91,7 @@ CREATE TABLE IF NOT EXISTS `line_crossings` (
   `direction` varchar(5) NOT NULL,
   `entry_side` varchar(20) DEFAULT NULL,
   `crossed_at` datetime NOT NULL,
+  `door` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `line_crossings_crossed_at_index` (`crossed_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -112,11 +101,12 @@ CREATE TABLE IF NOT EXISTS `line_crossings` (
 CREATE TABLE IF NOT EXISTS `live_status` (
   `id` tinyint(3) unsigned NOT NULL,
   `people_now` int(11) NOT NULL DEFAULT 0,
-  `laptop_now` int(11) NOT NULL DEFAULT 0,
   `count_in` int(11) NOT NULL DEFAULT 0,
   `count_out` int(11) NOT NULL DEFAULT 0,
   `fps` double DEFAULT NULL,
   `updated_at` datetime NOT NULL,
+  `tables_occupied` int(11) NOT NULL DEFAULT 0,
+  `tables_waiting_food` int(11) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -161,6 +151,8 @@ CREATE TABLE IF NOT EXISTS `table_sessions` (
   `food_arrived_at` datetime DEFAULT NULL,
   `wait_seconds` double DEFAULT NULL,
   `left_at` datetime DEFAULT NULL,
+  `area` varchar(50) DEFAULT NULL,
+  `party_size` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `table_sessions_seated_at_index` (`seated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -214,4 +206,4 @@ CREATE TABLE IF NOT EXISTS `zone_events` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 -- Tandai migration sudah jalan, supaya `php artisan migrate` tidak membuat ulang tabel.
-INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1);
+INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1);

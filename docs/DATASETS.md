@@ -8,8 +8,8 @@ Status "terverifikasi" berarti saya membaca sendiri metadata resminya; selain it
 | Dataset | Dipakai untuk | Lisensi | Status |
 |---|---|---|---|
 | [PA-100K gender split](https://data.4tu.nl/datasets/a6c8b6dd-0df6-4de8-806b-e745074d10a8) (4TU.ResearchData; mirror [Figshare](https://figshare.com/articles/dataset/Gender_classification_of_PA-100K_dataset_a_Pedestrian_Attribute_dataset/12763712)) | `colab/train_gender_classifier.ipynb` | Figshare mencantumkan **CC0**. Data asalnya PA-100K (Liu dkk., HydraPlus-Net); syarat penggunaan penulis asli belum saya cek | Lisensi Figshare terverifikasi (API, 2026-11-07). Gambar 75x75 px, 1 file `data.zip` 89,7 MB. Figshare HTTP 504 (2026-11-07), mirror 4TU berhasil: MD5 `cc2f2550…c81` cocok, 49.302 gambar, split bawaan train 39.797 / validation 5.009 / test 4.496 (folder `male`/`female`). Notebook memakai 4TU dulu, Figshare sebagai cadangan |
-| [Ramada (waiter, food)](https://universe.roboflow.com/akash-tt3fk/ramada-bytez) | `colab/train_restaurant_detector.ipynb` | **CC BY 4.0** (wajib mencantumkan sumber) | Terverifikasi via API (2026-11-07): 470 gambar (410/40/20), Food 3766, Waiter 934 |
-| [Restaurant Tables](https://universe.roboflow.com/insper-erh3j/restaurant-tables-ymr9k) | idem | **CC BY 4.0** | Terverifikasi via API: 1544 gambar (1082/310/152); dipakai: plate/bowl/tray of food (~2050), waiter 1001; class lain (table, people, QR code, cup, dll) dibuang |
+| [Ramada (waiter, food)](https://universe.roboflow.com/akash-tt3fk/ramada-bytez) | **tidak dipakai sejak 2026-11-16** (hanya jika `USE_TABLE = False`): meja ada di gambar tapi tidak dilabeli, merusak deteksi meja | **CC BY 4.0** (wajib mencantumkan sumber) | Terverifikasi via API (2026-11-07): 470 gambar (410/40/20), Food 3766, Waiter 934 |
+| [Restaurant Tables](https://universe.roboflow.com/insper-erh3j/restaurant-tables-ymr9k) | `colab/train_restaurant_detector.ipynb` | **CC BY 4.0** | Terverifikasi via API (dicek ulang 2026-11-16): 1544 gambar (1082/310/152); dipakai: table 6550, plate/bowl/tray of food (~2049), waiter 1001; class lain (people, QR code, cup, dll) dibuang |
 | ~~[Plate & food](https://universe.roboflow.com/ktu/plate-food)~~ | **tidak dipakai** | CC BY 4.0 | Hanya 37 gambar segmentasi; piring dan makanan dilabel terpisah (dobel) |
 | ~~[Food detection](https://universe.roboflow.com/restaurant-monitoring-system/food_detection-kuscy)~~ | **tidak dipakai** | - | HTTP 404 (dihapus atau privat) |
 
@@ -25,6 +25,7 @@ Class dataset dipetakan otomatis (lewat kata kunci, dicetak di notebook supaya b
 | Class | Isi |
 |---|---|
 | `waiter` | waiter, waitress, staff, server |
+| `table` | table (meja dikenali otomatis, tidak perlu digambar) |
 | `plate_food` | plate, food, dish, bowl, tray, meal |
 
 Tidak ada class `customer`: dataset Ramada tidak melabeli pengunjung (akan merusak class itu), dan orang sudah dideteksi model COCO di Mac.

@@ -81,3 +81,4 @@ data/alerts/
 .claude/settings.local.json
 *.mlpackage/
 *.mlpackage
+.superpowers/

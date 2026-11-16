@@ -1,12 +1,16 @@
 # Dokumentasi Pengerjaan Project RCIS
 
-Catatan harian pengerjaan project CCTV analitik, dari awal sampai akhir. Setiap hari kerja ditulis di bawah minggunya.
+Catatan harian pengerjaan project CCTV analitik, dari awal sampai akhir. Setiap minggu diawali ringkasan, lalu catatan per hari.
 
 Format setiap hari: **apa yang dikerjakan**, **hasil**, dan **kendala** (jika ada).
+
+Catatan lama menyebut file dokumen yang sejak 16 November digabung ke empat file: `README.md`, `CLAUDE.md`, `FABLE.md`, dan file ini.
 
 ---
 
 ## Minggu 1 — 2 s.d. 8 November 2026
+
+> **Ringkasan minggu:** kerangka pipeline (video, YOLO, ByteTrack, GPU Mac), kamera BARDI tersambung lewat RTSP/ONVIF, analitik dasar (pintu, zona, heatmap, lama tinggal), notebook Colab, model gender dilatih (akurasi 81%), dashboard web pertama, backup otomatis, dan alert Telegram dengan blur kepala. Diputuskan mulai dari kasus kantor.
 
 ### Senin, 2 November – Kamis, 5 November
 
@@ -75,6 +79,8 @@ Belum ada catatan.
 ---
 
 ## Minggu 2 — 9 s.d. 15 November 2026
+
+> **Ringkasan minggu:** uji kamera di kantor (stream utama 101, orang 100% terdeteksi), perbaikan ID berganti, dashboard pindah ke Laravel + MySQL multi-akun (SQLite dihapus), model CoreML di Neural Engine, video live hanya saat ditonton, unduh CSV, auto-start, retensi data, mode produksi dashboard, dan alert jam kerja. Akhir minggu: user memutuskan pindah ke kasus restoran.
 
 ### Senin, 9 November 2026
 
@@ -230,6 +236,8 @@ Belum ada catatan.
 
 ## Minggu 3 — 16 s.d. 22 November 2026
 
+> **Ringkasan minggu (sementara):** perombakan ke kasus restoran (meja otomatis, area, rombongan, pintu bernama, dashboard satu halaman), notebook Colab untuk meja, database asli dibackup lalu dikosongkan, dokumen diringkas jadi empat file. Menunggu training model dan uji coba.
+
 ### Senin, 16 November 2026
 
 **Dikerjakan:**
@@ -243,6 +251,8 @@ Belum ada catatan.
 - Database: migrasi `2026_11_16_000000_restaurant_columns` (kolom `area`, `party_size`, `door`, penghitung meja; tabel laptop dihapus), `dashboard/database/rcis.sql` dibuat ulang.
 - Notebook Colab melatih `table`, `plate_food`, `waiter` dari dataset Restaurant Tables (CC BY 4.0). Dataset Ramada tidak dipakai karena mejanya tidak dilabeli.
 - Catatan penjelasan project: `docs/PENJELASAN_PROJECT.md`.
+- Database `rcis` asli: dibackup ke `data/backups/rcis_sebelum_restoran_2026-11-16.sql` (diuji bisa dipulihkan: 36 kunjungan, 5 data laptop, 1 akun), dimigrasi ke versi restoran, lalu tabel analitik dikosongkan. Akun login tidak disentuh.
+- Dokumen diringkas menjadi empat file: `README.md` (untuk user), `CLAUDE.md` (konteks untuk Claude), `FABLE.md` (tugas agen Fable berikutnya), dan `DOKUMENTATION.md` (catatan harian). Isi `docs/*.md`, `dashboard/README.md`, dan `models/README.md` dipindahkan ke file-file itu.
 - Pembersihan sisa kasus kantor: prompt Fable kantor dihapus, `docs/CHECKLIST_SENIN.md` diganti nama menjadi `docs/CHECKLIST_UJI.md`, komentar dan nama test kantor diganti. Project sekarang khusus restoran. Branch `restoran` digabung ke `main`.
 
 **Hasil:**

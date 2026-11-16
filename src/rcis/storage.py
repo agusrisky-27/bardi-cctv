@@ -24,7 +24,7 @@ ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_c
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
-# table -> time column used for the retention limit (docs/PRIVACY.md)
+# table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
                 "table_sessions": "seated_at"}
 VISIT_TABLES = {"visits": "entered_at"}

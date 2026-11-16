@@ -84,7 +84,7 @@ class VideoAnalyticsPipeline:
             logger.warning("DB backup to %s failed: %s", self.backup_dir, e)
 
     def _purge_old(self) -> None:
-        """Delete data past its retention limit (docs/PRIVACY.md); never let a cleanup error stop analytics."""
+        """Delete data past its retention limit (README.md, Prinsip privasi); never let a cleanup error stop analytics."""
         self._last_purge = time.time()
         cfg = self.config.analytics
         try:

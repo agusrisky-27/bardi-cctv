@@ -1,0 +1,122 @@
+# CLAUDE.md: konteks project untuk Claude
+
+Dibaca otomatis oleh Claude Code. Untuk user: `README.md`. Tugas berikutnya untuk agen: `FABLE.md`. Catatan harian: `DOKUMENTATION.md`. Jangan membuat file `.md` lain; ringkas ke salah satu dari empat file ini.
+
+## Project
+
+RCIS (*Restaurant CCTV Intelligence System*), project magang **khusus restoran** (kasus kantor dihapus 2026-11-16; jangan dihidupkan lagi). Satu CCTV BARDI PTZ 360 (RTSP) → mesin analitik Python di MacBook Air M4 → MySQL XAMPP `rcis` → dashboard Laravel satu halaman. Semua lokal, tanpa biaya cloud. User: mahasiswa TI, pemula soal CCTV; balas dalam **Bahasa Indonesia sederhana**.
+
+Yang diukur: masuk/keluar per pintu, duduk di area mana, lama tinggal, waktu tunggu makanan, jenis rombongan (sendiri / berdua / kelompok 3–4 / rombongan 5+), pelayan vs tamu, gender agregat, alert keamanan.
+
+## Aturan wajib
+
+1. **Dilarang training model apa pun di Mac**, walau 1 epoch. Training hanya lewat notebook `colab/` yang dijalankan user. Konversi/ekspor model boleh (venv sementara, lihat Perintah).
+2. **Privasi:** tanpa face recognition, tanpa identifikasi individu, crop orang tidak disimpan ke disk, DB hanya data anonim, foto alert wajib diburamkan (`blur_faces`). Jenis rombongan hanya dari jumlah orang di meja: **jangan menebak usia, keluarga, pasangan, atau teman.**
+3. **Rahasia:** jangan pernah menampilkan isi `.env` / `dashboard/.env` (password kamera/ONVIF, MySQL, admin, `RCIS_WEB_PASSWORD` = `RCIS_ENGINE_SECRET`, token Telegram, `ROBOFLOW_API_KEY`). `RCIS_RTSP_URL` berisi password: cetak host:port saja. Cek nilai dengan `(terisi)` / `(KOSONG)`. Password ke `mysqldump` lewat env `MYSQL_PWD`.
+4. **Data user:** test tidak boleh menulis ke MySQL `rcis` asli, `data/backups/`, `data/alerts/`, atau `data/exports/`. Unit test: `tests/memdb.py` (`memory_storage()`). Uji nyata: MariaDB sementara (Perintah). **Uji coba dengan user selalu memakai database sementara**; data uji tidak boleh masuk `rcis`.
+5. **Git:** commit tanpa trailer `Co-Authored-By` dan tanpa `--no-verify`. **Push hanya jika user minta.** Tanpa `--force`.
+6. Sebelum menghapus, mematikan, atau memasang sesuatu: jelaskan fungsi dan dampaknya, tunggu konfirmasi untuk yang berisiko.
+7. Kode minimal: pakai yang sudah ada; logika baru yang tidak sepele wajib punya test (TDD). Pisahkan yang terverifikasi (sebut perintah/output) dari dugaan. Hitung ulang angka test dari output.
+
+## Struktur
+
+| Path | Isi |
+|---|---|
+| `src/rcis/cli.py` | Masuk program: `--rtsp` / `--webcam N` / `--video PATH [--loop]`, `--web` (port 8000), `--zones`, `--detection-config`, `--stride` |
+| `src/rcis/pipeline.py` | Per frame: deteksi → tracking → detector restoran (tiap `restaurant_every_n`) → gender → analitik → alert. Jadwal backup (1 jam), retensi (24 jam), `set_live` (5 dtk) |
+| `src/rcis/analytics.py` | `RestaurantAnalytics`: kunjungan, relink ID, pintu bernama, zona, meja otomatis (`_collect_tables`/`_refresh_tables`), `area_name()`, duduk, sesi meja + `party`, makanan, staf, heatmap, `draw()` |
+| `src/rcis/restaurant.py` | `RestaurantDetector.detect(frame) -> (food, waiters, tables)`; mati jika `models/restaurant_detector.pt` tidak ada |
+| `src/rcis/storage.py` | MySQL (PyMySQL): antrian memori jika MySQL putus (`PENDING_MAX` 50k), `backup()` mysqldump 14 hari, `purge_old()` |
+| `src/rcis/security.py` | Alert zona terlarang / loitering / di luar jam; blur kepala; Telegram; `purge_snapshots()` |
+| `src/rcis/gender.py` | Voting gender per track (`models/gender_classifier.pt`) |
+| `src/rcis/web/` | FastAPI kecil: `/video` (MJPEG, hanya di-encode saat ditonton), `/heatmap.png`, `/alert-snapshot`. Auth: link HMAC `sign(secret, exp)` dari Laravel atau HTTP Basic |
+| `src/rcis/config/settings.py` | Pydantic: `AnalyticsConfig`, `ModelsConfig`, `SecurityConfig`, dll.; `load_dotenv` (env asli menang) |
+| `configs/detection.yaml` | Semua angka batas (lihat Logika). `configs/zones.yaml` (gitignored) = pintu + zona opsional |
+| `scripts/` | `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `rotate_log.sh` (50 MB), `draw_zones.py` (pintu bernama; tanpa jenis `table`), `inspect_camera.py`, `telegram_test.py`, `check_datasets.py` |
+| `dashboard/` | Laravel 13 (PHP 8.5 Homebrew; PHP XAMPP 8.0 terlalu lama). `StatsService` (agregasi di PHP supaya jalan di SQLite test), `DashboardController` (`/`, `/stats`, `/live`), `ExportController` (CSV `;`, BOM, desimal koma, pelindung rumus), `UserController` (gate `admin`), role `admin`/`petugas` |
+| `colab/` | `train_restaurant_detector.ipynb` (`table`, `plate_food`, `waiter`), `train_gender_classifier.ipynb` (PA-100K) |
+| `tests/` | `unit/`, `integration/`, `memdb.py`. `dashboard/tests/Feature/DashboardTest.php` |
+
+## Logika (nilai di `configs/detection.yaml`)
+
+- **Orang:** YOLO11s `models/yolo11s.mlpackage` (CoreML, Neural Engine, 960 px FP16; fallback otomatis ke `yolo11s.pt`), class 0, `confidence_threshold` 0.35, `input_size` 960, `frame_stride` 2. Tracker: `ultralytics.trackers.byte_tracker.BYTETracker` (AGPL-3.0).
+- **Kunjungan:** dari pertama terlihat sampai hilang > `visit_timeout_seconds` (5); < `min_visit_seconds` (2) dibuang. `relink_max_distance` 0.2: ID baru dekat ID yang baru hilang = orang sama.
+- **Pintu:** `zones.yaml` `doors: [{name, start, end}]`; `door_line` lama = pintu `pintu`. Melintas → `line_crossings` (+ `door`). Tanpa pintu: `entry_side` = sisi gambar (kiri/kanan/depan/belakang).
+- **Meja:** tidak digambar. Kotak `table` dari detector dikumpulkan per putaran; refresh jika `table_refresh_seconds` (300) lewat, atau belum ada meja dan ≥ 5 putaran. Kelompok IoU ≥ 0.5 (rata-rata berjalan; median di akhir), muncul di ≥ `table_min_presence` (0.5) putaran = meja. Nama lama dipertahankan jika IoU ≥ 0.3; **meja dengan sesi terbuka tidak dihapus**. Tiap meja jadi `Zone` jenis `table` (kotak diperlebar `table_margin` 0.25), jadi logika duduk/sesi/makanan/staf lama dipakai ulang. Zona `table` gambar tangan di `zones.yaml` lama masih didukung.
+- **Area:** `area_name(cx, cy, w, h, area_grid)`; baris atas→bawah `belakang/tengah/depan`, kolom `kiri/tengah/kanan`, dimensi 1 dihilangkan, `[1, 1]` = `ruangan`. Config sekarang `[1, 1]` (ruang uji); restoran `[3, 3]`.
+- **Duduk:** titik kaki di zona meja dan diam (`sitting_max_speed` 0.03 tinggi-frame/dtk) ≥ `sitting_min_seconds` (30), bukan staf.
+- **Sesi meja:** buka saat orang pertama duduk; tutup setelah kosong ≥ `table_merge_gap_seconds` (120); `party_size` = maks. orang duduk bersamaan, ditulis saat ditutup.
+- **Makanan:** piring di poligon meja ≥ `food_confirm_seconds` (3) → `wait_seconds`; piring yang sudah ada sebelum duduk tidak dihitung.
+- **Staf:** overlap kotak `waiter` ≥ `staff_waiter_hits` (2), zona `staff`, atau ≥ `staff_min_tables` (3) meja berbeda.
+- **Alert:** zona `restricted`; di luar `open_hour` 8 – `close_hour` 17 (cooldown 600 dtk); loitering mati (`loiter_seconds` 0).
+- **Retensi:** event/sesi/alert/foto alert 30 hari, kunjungan 365 hari (`purge_old`, saat mulai lalu tiap 24 jam).
+- **Dashboard:** kelompok/area/tunggu per rombongan hanya dari sesi yang sudah ditutup (`party_size` terisi); rata-rata tunggu makanan dari semua sesi.
+
+## Database
+
+Tabel analitik: `visits`, `zone_events`, `table_sessions` (`table_zone`, `area`, `party_size`, `wait_seconds`, ...), `alerts`, `line_crossings` (`door`), `live_status` (id 1: `people_now`, `tables_occupied`, `tables_waiting_food`, `count_in`, `count_out`, `fps`). Plus tabel Laravel (`users` dengan `role`, `sessions`, `cache`, `jobs`, `migrations`).
+
+Ubah skema = ubah **tiga tempat sekaligus**: migrasi baru di `dashboard/database/migrations/`, `dashboard/database/rcis.sql` (buat ulang: MariaDB sementara → `php artisan migrate` → `mysqldump --no-data --skip-comments`, `CREATE TABLE IF NOT EXISTS`, plus `INSERT IGNORE INTO migrations`), dan `tests/memdb.py`.
+
+Database asli per 2026-11-16: sudah dimigrasi ke versi restoran dan dikosongkan (users tidak disentuh). Backup sebelum dikosongkan: `data/backups/rcis_sebelum_restoran_2026-11-16.sql`. Akun MySQL aplikasi (`guestpro`) masih punya hak ke semua database XAMPP; SQL pembatasan ke `rcis` sudah diuji, belum dijalankan.
+
+## Perintah
+
+```bash
+PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q   # test Python
+cd dashboard && php artisan test                                                # test Laravel (SQLite memori)
+bash scripts/run_engine.sh        # engine: --rtsp --web, caffeinate
+bash scripts/run_dashboard.sh     # Laravel 0.0.0.0:8080
+bash scripts/autostart.sh install|uninstall|status
+python scripts/draw_zones.py --source rtsp   # gambar pintu (engine harus mati)
+```
+
+**MariaDB sementara (port 3307), untuk test dan uji coba dengan user:**
+
+```bash
+X=/Applications/XAMPP/xamppfiles; T=<scratchpad>/mdb; mkdir -p "$T/data" && cd "$T"   # path socket > 103 karakter gagal: jalankan dari $T
+$X/bin/mysql_install_db --no-defaults --basedir=$X --datadir="$T/data" --auth-root-authentication-method=normal
+$X/sbin/mysqld --no-defaults --basedir=$X --datadir="$T/data" --port=3307 --bind-address=127.0.0.1 --socket=mysql.sock --pid-file="$T/mysqld.pid" &
+$X/bin/mysql --no-defaults -h127.0.0.1 -P3307 -uroot < dashboard/database/rcis.sql
+# engine: RCIS_MYSQL_HOST=127.0.0.1 RCIS_MYSQL_PORT=3307 RCIS_MYSQL_USER=root RCIS_MYSQL_PASSWORD= RCIS_BACKUP_DIR=$T/backups TELEGRAM_TOKEN= TELEGRAM_CHAT_ID=
+#         + --detection-config salinan dengan exports_dir/alerts_dir di $T
+# dashboard: DB_HOST=127.0.0.1 DB_PORT=3307 DB_USERNAME=root DB_PASSWORD= (+ ADMIN_* sementara, php artisan db:seed --force)
+$X/bin/mysqladmin --no-defaults -h127.0.0.1 -P3307 -uroot shutdown && rm -rf "$T"
+```
+
+Di zsh, panggil klien `mysql` lewat fungsi, bukan variabel string. macOS tidak punya `timeout`.
+
+**Ekspor ulang CoreML** (hanya jika `input_size` atau model berubah; torch project 2.15 terlalu baru untuk coremltools):
+
+```bash
+python3.12 -m venv /tmp/cml && /tmp/cml/bin/pip install "torch==2.7.0" "torchvision==0.22.0" "coremltools==9.0" "ultralytics==8.4.203" "numpy<2"
+cd models && YOLO_AUTOINSTALL=False /tmp/cml/bin/python -c "from ultralytics import YOLO; YOLO('yolo11s.pt').export(format='coreml', imgsz=960, half=True)"
+```
+
+## Keputusan yang sudah diambil (jangan dibuka ulang tanpa alasan baru)
+
+- Meja dari model hasil training, bukan COCO `dining table` (diuji 2026-11-15: 0 meja terdeteksi) dan bukan digambar (meja dipindah).
+- Area grid otomatis, bukan nomor meja per meja (nomor tertukar saat meja dipindah).
+- Jenis rombongan hanya dari ukuran kelompok di meja (pilihan user); tanda "ada anak" dan label keluarga/pasangan ditolak.
+- Pintu digambar sekali (pintu tidak berpindah), dengan cadangan sisi gambar.
+- Dashboard satu halaman (pilihan user). Laravel + MySQL untuk multi-user; SQLite dan dashboard FastAPI lama sudah dihapus. Python `--web` hanya video/heatmap/foto.
+- Dataset Ramada tidak dipakai (meja tidak dilabeli → merusak class `table`).
+- CoreML untuk orang (GPU ~92% → ~16%, 26.9 FPS di video contoh); `.pt` cadangan.
+- Satu kamera per proses; multi-kamera, HTTPS, POS, alert kapasitas belum dikerjakan.
+
+## Dataset & lisensi
+
+- Restaurant Tables (`insper-erh3j/restaurant-tables-ymr9k`, Roboflow), **CC BY 4.0** (cantumkan sumber): 1544 gambar; dipakai `table` 6550, plate/bowl/tray of food ~2049, `waiter` 1001. Dicek 2026-11-16 dengan `scripts/check_datasets.py`.
+- PA-100K gender split (4TU / Figshare), CC0 menurut Figshare; syarat penulis asli belum dicek. Model gender: akurasi validasi 81%.
+- Ultralytics YOLO + BYTETracker **AGPL-3.0**: dijual = perlu lisensi Enterprise atau ganti keduanya.
+
+## Status (2026-11-16)
+
+- Kode restoran selesai; 63 test Python + 12 test Laravel lulus. `main` 13 commit di depan `origin/main` (belum push).
+- Menunggu: user training `colab/train_restaurant_detector.ipynb` → `models/restaurant_detector.pt`. Lalu uji di ruangan user dengan database sementara (`FABLE.md`).
+- IP kamera sering berubah (terakhir `192.168.1.10`); cari port 8554 di subnet Mac, ganti hanya bagian host di `.env`. ONVIF harus dinyalakan ulang di app BARDI setelah pairing; password ONVIF bisa berubah.
+- Belum: auto-start belum dipasang, garis pintu belum digambar, akses dashboard dari HP belum dicoba (firewall macOS).
+
+## Keterbatasan yang diketahui
+
+Model meja/piring/pelayan belum diuji di kamera; pelayan tanpa seragam kemungkinan tidak dikenali. Rombongan di dua meja terhitung dua; ukuran rombongan baru tercatat setelah meja ditinggal. ID tracker bisa berganti (kunjungan ganda). Blur hanya untuk orang yang terdeteksi. Dashboard HTTP biasa (jaringan lokal saja). Data di antrian memori hilang jika program mati saat MySQL mati. Rotasi log hanya saat program mulai. `tables_waiting_food` menghitung semua sesi terbuka jika model tidak punya class piring.

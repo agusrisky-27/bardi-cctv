@@ -98,16 +98,10 @@ class AnalyticsConfig(BaseModel):
     staff_min_tables: int = Field(default=3, ge=0)  # visits this many tables = staff, not customer; 0 = off
     staff_waiter_hits: int = Field(default=2, ge=1)  # waiter-detector overlaps before a track is staff
     food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
-    # Laptop use (COCO class 63, no training needed). -1 disables the feature.
-    laptop_class_id: int = Field(default=63, ge=-1)
-    laptop_min_seconds: float = Field(default=5.0, ge=0.0)  # shorter sessions are ignored
-    laptop_min_confidence: float = Field(default=0.25, ge=0.0, le=1.0)  # laptops only; persons keep detection.confidence_threshold
-    laptop_gap_seconds: float = Field(default=5.0, ge=0.0)  # tolerate missed laptop detections
-    laptop_near_margin: float = Field(default=0.3, ge=0.0)  # expand person box by this fraction to find "their" laptop
     # DB backup to a cloud-synced folder (RCIS_BACKUP_DIR in .env, default data/backups). 0 = only at shutdown.
     backup_every_hours: float = Field(default=1.0, ge=0.0)
     # Retention promised in docs/PRIVACY.md: older rows (and alert snapshots) are deleted daily. 0 = keep forever.
-    retention_event_days: int = Field(default=30, ge=0)  # zone/line/activity events, alerts, table sessions
+    retention_event_days: int = Field(default=30, ge=0)  # zone/line events, alerts, table sessions
     retention_visit_days: int = Field(default=365, ge=0)  # visits
 
 
@@ -133,7 +127,7 @@ class SecurityConfig(BaseModel):
 
     alerts_dir: str = "data/alerts"  # only face-blurred snapshots are ever written here
     restricted_cooldown_seconds: float = Field(default=60.0, ge=0.0)
-    loiter_seconds: float = Field(default=600.0, ge=0.0)  # present this long without sitting/laptop = loitering; 0 = off
+    loiter_seconds: float = Field(default=600.0, ge=0.0)  # present this long without sitting = loitering; 0 = off
     after_hours_cooldown_seconds: float = Field(default=600.0, ge=0.0)
     open_hour: Optional[int] = Field(default=None, ge=0, le=23)  # None = after-hours alert off
     close_hour: Optional[int] = Field(default=None, ge=0, le=23)

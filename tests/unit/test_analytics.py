@@ -81,7 +81,7 @@ def test_id_switch_keeps_one_table_session(tmp_path):
 
 def test_food_wait_seconds(tmp_path):
     s = memory_storage()
-    sid = s.open_table_session("meja_1", 1_700_000_000.0)
+    sid = s.open_table_session("meja_1", 1_700_000_000.0, "ruangan")
     s.set_food_arrived(sid, 1_700_000_090.0, 90.0)
     s.set_food_arrived(sid, 1_700_000_500.0, 500.0)  # later plates do not overwrite the first arrival
     assert s.conn.execute("SELECT wait_seconds FROM table_sessions").fetchone()[0] == 90.0

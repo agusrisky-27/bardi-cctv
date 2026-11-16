@@ -20,13 +20,13 @@ from typing import Any, Callable, Optional
 
 logger = logging.getLogger("rcis.storage")
 
-ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "activity_events", "live_status")
+ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of office traffic)
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (docs/PRIVACY.md)
-EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "activity_events": "start_at",
-                "alerts": "created_at", "table_sessions": "seated_at"}
+EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
+                "table_sessions": "seated_at"}
 VISIT_TABLES = {"visits": "entered_at"}
 
 
@@ -131,16 +131,11 @@ class Storage:
             (track_id, zone_name, _dt(enter_at), _dt(exit_at), round(exit_at - enter_at, 2), int(is_sitting)),
         )
 
-    def add_line_crossing(self, track_id: int, direction: str, entry_side: Optional[str], crossed_at: float) -> Optional[int]:
+    def add_line_crossing(self, track_id: int, direction: str, entry_side: Optional[str], crossed_at: float,
+                          door: Optional[str] = None) -> Optional[int]:
         return self._write(
-            "INSERT INTO line_crossings (track_id, direction, entry_side, crossed_at) VALUES (%s, %s, %s, %s)",
-            (track_id, direction, entry_side, _dt(crossed_at)),
-        )
-
-    def add_activity(self, track_id: int, activity: str, start_at: float, end_at: float) -> Optional[int]:
-        return self._write(
-            "INSERT INTO activity_events (track_id, activity, start_at, end_at, seconds) VALUES (%s, %s, %s, %s, %s)",
-            (track_id, activity, _dt(start_at), _dt(end_at), round(end_at - start_at, 2)),
+            "INSERT INTO line_crossings (track_id, direction, entry_side, crossed_at, door) VALUES (%s, %s, %s, %s, %s)",
+            (track_id, direction, entry_side, _dt(crossed_at), door),
         )
 
     def add_alert(self, alert_type: str, zone_name: Optional[str], created_at: float, snapshot: Optional[str]) -> Optional[int]:
@@ -149,11 +144,13 @@ class Storage:
             (alert_type, zone_name, _dt(created_at), snapshot),
         )
 
-    def open_table_session(self, table_zone: str, seated_at: float) -> Optional[int]:
-        return self._write("INSERT INTO table_sessions (table_zone, seated_at) VALUES (%s, %s)", (table_zone, _dt(seated_at)))
+    def open_table_session(self, table_zone: str, seated_at: float, area: str) -> Optional[int]:
+        return self._write("INSERT INTO table_sessions (table_zone, seated_at, area) VALUES (%s, %s, %s)",
+                           (table_zone, _dt(seated_at), area))
 
-    def close_table_session(self, session_id: int, left_at: float) -> None:
-        self._write("UPDATE table_sessions SET left_at = %s WHERE id = %s", (_dt(left_at), session_id))
+    def close_table_session(self, session_id: int, left_at: float, party_size: int) -> None:
+        self._write("UPDATE table_sessions SET left_at = %s, party_size = %s WHERE id = %s",
+                    (_dt(left_at), party_size, session_id))
 
     def set_food_arrived(self, session_id: int, arrived_at: float, wait_seconds: float) -> None:
         """Used by the food detector (restaurant stage). Only the first arrival counts."""
@@ -165,10 +162,10 @@ class Storage:
     def set_live(self, stats: dict) -> None:
         """Current counters for the dashboard's "Saat ini" panel (one row, id 1)."""
         self._write(
-            "REPLACE INTO live_status (id, people_now, laptop_now, count_in, count_out, fps, updated_at)"
-            " VALUES (1, %s, %s, %s, %s, %s, %s)",
-            (stats.get("people_now", 0), stats.get("laptop_now", 0), stats.get("count_in", 0), stats.get("count_out", 0),
-             stats.get("fps"), _dt(time.time())),
+            "REPLACE INTO live_status (id, people_now, tables_occupied, tables_waiting_food, count_in, count_out, fps,"
+            " updated_at) VALUES (1, %s, %s, %s, %s, %s, %s, %s)",
+            (stats.get("people_now", 0), stats.get("tables_occupied", 0), stats.get("tables_waiting_food", 0),
+             stats.get("count_in", 0), stats.get("count_out", 0), stats.get("fps"), _dt(time.time())),
         )
 
     # ------------------------------------------------------------------ retention

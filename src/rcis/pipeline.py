@@ -51,15 +51,6 @@ class VideoAnalyticsPipeline:
         live: Optional["LiveState"] = None,
     ) -> None:
         self.config = config or AppConfig()
-        # Laptops come from the same COCO inference as persons (one model call, no training)
-        laptop_id = self.config.analytics.laptop_class_id
-        self._person_conf = self.config.detection.confidence_threshold
-        if laptop_id >= 0:
-            if laptop_id not in self.config.detection.target_classes:
-                self.config.detection.target_classes = [*self.config.detection.target_classes, laptop_id]
-            # Laptops seen from behind/angled score low (~0.4), so the single model call runs at the lower
-            # laptop threshold and persons are filtered back to their own threshold after it.
-            self.config.detection.confidence_threshold = min(self._person_conf, self.config.analytics.laptop_min_confidence)
         self.video_source = video_source or create_video_source(self.config.camera)
         self.detector = detector or YOLODetector(self.config.detection)
         self.tracker = tracker or ByteTrackTracker(self.config.tracking)
@@ -139,11 +130,6 @@ class VideoAnalyticsPipeline:
         # 1. Detection
         t_det_start = time.perf_counter()
         raw_detections = self.detector.detect(frame)
-        laptops = None
-        if self.config.analytics.laptop_class_id >= 0 and raw_detections.class_id is not None:
-            is_laptop = raw_detections.class_id == self.config.analytics.laptop_class_id
-            laptops, raw_detections = raw_detections[is_laptop], raw_detections[~is_laptop]
-            raw_detections = raw_detections[raw_detections.confidence >= self._person_conf]
         det_ms = (time.perf_counter() - t_det_start) * 1000.0
 
         # 2. Tracking
@@ -168,7 +154,7 @@ class VideoAnalyticsPipeline:
         )
         if self.analytics is not None:
             t_now = self._t0 + frame_data.timestamp_sec
-            self.analytics.update(tracked_detections, t_now, frame, food, waiters, laptops)
+            self.analytics.update(tracked_detections, t_now, frame, food, waiters)
             if self.security is not None:
                 self.security.check(frame, tracked_detections, self.analytics, t_now)
             self.analytics.draw(annotated_frame, tracked_detections)

@@ -1,4 +1,4 @@
-"""Laptop-use activity + web dashboard API (ranges, auth, read-only)."""
+"""Storage, live status, video server auth, backup and retention."""
 
 from __future__ import annotations
 
@@ -20,38 +20,10 @@ def _person(tid: int, x: float = 500, y: float = 700) -> sv.Detections:
                          class_id=np.array([0]), tracker_id=np.array([tid]))
 
 
-def _laptop(x: float = 500, y: float = 520) -> sv.Detections:
-    return sv.Detections(xyxy=np.array([[x - 50, y - 30, x + 50, y + 30]], dtype=float), confidence=np.array([0.8]),
-                         class_id=np.array([63]))
-
-
 def _analytics(tmp_path) -> RestaurantAnalytics:
     cfg = AnalyticsConfig(exports_dir=str(tmp_path), speed_window_seconds=1.0, visit_timeout_seconds=3,
-                          heatmap_save_every_seconds=1e9, laptop_min_seconds=5, laptop_gap_seconds=3)
+                          heatmap_save_every_seconds=1e9)
     return RestaurantAnalytics(cfg, (1000, 1000), [], None, memory_storage())
-
-
-def test_laptop_session_tolerates_missed_detections(tmp_path):
-    a = _analytics(tmp_path)
-    t = 1_700_000_000.0
-    for i in range(41):  # 20 s still at a laptop; the laptop is missed every 4th frame
-        a.update(_person(1), t + i * 0.5, laptops=sv.Detections.empty() if i % 4 == 3 else _laptop())
-    assert a.live_summary()["laptop_now"] == 1
-    for i in range(1, 12):  # laptop closed / gone
-        a.update(_person(1), t + 20 + i * 0.5, laptops=sv.Detections.empty())
-    rows = a.storage.conn.execute("SELECT activity, seconds FROM activity_events").fetchall()
-    assert len(rows) == 1 and rows[0][0] == "laptop" and 18 <= rows[0][1] <= 20
-
-
-def test_laptop_far_away_or_walking_does_not_count(tmp_path):
-    a = _analytics(tmp_path)
-    t = 1_700_000_000.0
-    for i in range(30):  # still, but the laptop is on another desk
-        a.update(_person(1, x=200), t + i * 0.5, laptops=_laptop(x=800))
-    for i in range(30):  # walking past a laptop
-        a.update(_person(2, x=100 + i * 30), t + i * 0.5, laptops=_laptop(x=500))
-    a.finalize(t + 30)
-    assert a.storage.conn.execute("SELECT COUNT(*) FROM activity_events").fetchone()[0] == 0
 
 
 def test_video_server_auth(tmp_path):
@@ -148,13 +120,12 @@ def _fill(storage, age_days: float, now: float) -> None:
     storage.add_visit(1, t, t + 60, None)
     storage.add_zone_event(1, "sisi_kiri", t, t + 60, False)
     storage.add_line_crossing(1, "in", None, t)
-    storage.add_activity(1, "laptop", t, t + 60)
     storage.add_alert("restricted", "gudang", t, None)
-    storage.open_table_session("meja", t)
+    storage.open_table_session("meja_1", t, "ruangan")
 
 
 def _counts(storage) -> dict:
-    tables = ("visits", "zone_events", "line_crossings", "activity_events", "alerts", "table_sessions")
+    tables = ("visits", "zone_events", "line_crossings", "alerts", "table_sessions")
     return {name: storage.conn.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0] for name in tables}
 
 
@@ -172,3 +143,23 @@ def test_purge_old_deletes_rows_past_the_retention_limit():
     assert set(counts.values()) == {1}  # events: only the 1-day-old row is within 30 days
     assert storage.conn.execute("SELECT COUNT(*) FROM visits WHERE entered_at < ?",
                                 (_dt(now - 365 * 86400),)).fetchone()[0] == 0
+
+
+def test_table_session_stores_area_and_party_size():
+    storage = memory_storage()
+    sid = storage.open_table_session("meja_1", 1_800_000_000.0, "depan-kiri")
+    storage.close_table_session(sid, 1_800_001_800.0, 3)
+    assert storage.conn.execute("SELECT area, party_size FROM table_sessions").fetchone() == ("depan-kiri", 3)
+
+
+def test_line_crossing_stores_door_name():
+    storage = memory_storage()
+    storage.add_line_crossing(1, "in", "kiri", 1_800_000_000.0, "pintu_depan")
+    assert storage.conn.execute("SELECT door FROM line_crossings").fetchone()[0] == "pintu_depan"
+
+
+def test_live_status_has_table_counters():
+    storage = memory_storage()
+    storage.set_live({"people_now": 4, "tables_occupied": 2, "tables_waiting_food": 1, "fps": 9.5})
+    row = storage.conn.execute("SELECT people_now, tables_occupied, tables_waiting_food, fps FROM live_status").fetchone()
+    assert row == (4, 2, 1, 9.5)

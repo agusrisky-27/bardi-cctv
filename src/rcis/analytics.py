@@ -58,8 +58,6 @@ class TrackState:
     waiter_hits: int = 0
     tables_visited: Set[str] = field(default_factory=set)
     is_staff: bool = False  # sticky: waiter detector, staff zone, or walks between many tables
-    laptop_start: Optional[float] = None
-    laptop_last: Optional[float] = None
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
 
 
@@ -114,7 +112,6 @@ class RestaurantAnalytics:
         # track_id -> (gender label, confidence); wired to GenderVoter.pop by the pipeline
         self.gender_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
         self._food_seen: Dict[str, float] = {}
-        self._last_laptops = np.empty((0, 4))
         self._now = 0.0
         self._last_food = np.empty((0, 4))
 
@@ -131,14 +128,10 @@ class RestaurantAnalytics:
         frame: Optional[np.ndarray] = None,
         food: Optional[sv.Detections] = None,
         waiters: Optional[sv.Detections] = None,
-        laptops: Optional[sv.Detections] = None,
     ) -> None:
         """food / waiters are None on frames where the restaurant detector did not run."""
         self._now = t
-        if laptops is not None:
-            self._last_laptops = laptops.xyxy
         if len(detections) and detections.tracker_id is not None:
-            near_laptop = self._near_laptop(detections.xyxy, laptops)
             waiter_hit = np.zeros(len(detections), dtype=bool)
             if waiters is not None and len(waiters):
                 waiter_hit = sv.box_iou_batch(detections.xyxy, waiters.xyxy).max(axis=1) > 0.4
@@ -160,9 +153,6 @@ class RestaurantAnalytics:
                 self._update_motion(st, t)
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
                 st.waiter_hits += int(waiter_hit[i])
-                # No 'still' check: typing and arm movement resize the box and broke sessions. Passers-by are
-                # filtered by laptop_min_seconds instead (nobody walks past a laptop for 5 s).
-                self._update_laptop(tid, st, bool(near_laptop[i]), t)
                 st.is_staff = (
                     st.is_staff
                     or st.waiter_hits >= self.cfg.staff_waiter_hits
@@ -238,38 +228,8 @@ class RestaurantAnalytics:
         if st.sitting:
             st.sat_in.update(z.name for z in self.zones if z.kind == "table" and z.name in st.zones)
 
-    def _near_laptop(self, persons: np.ndarray, laptops: Optional[sv.Detections]) -> np.ndarray:
-        """Laptop center inside the person box expanded by laptop_near_margin (a laptop on the desk in front)."""
-        near = np.zeros(len(persons), dtype=bool)
-        if laptops is None or len(laptops) == 0:
-            return near
-        cx = (laptops.xyxy[:, 0] + laptops.xyxy[:, 2]) / 2
-        cy = (laptops.xyxy[:, 1] + laptops.xyxy[:, 3]) / 2
-        m = self.cfg.laptop_near_margin
-        for i, (x1, y1, x2, y2) in enumerate(persons):
-            dx, dy = (x2 - x1) * m, (y2 - y1) * m
-            near[i] = bool(np.any((cx >= x1 - dx) & (cx <= x2 + dx) & (cy >= y1 - dy) & (cy <= y2 + dy)))
-        return near
-
-    def _update_laptop(self, tid: int, st: TrackState, using: bool, t: float) -> None:
-        """Laptop in front of the person = laptop session; short detection gaps are tolerated."""
-        if using:
-            if st.laptop_start is None:
-                st.laptop_start = t
-            st.laptop_last = t
-        elif st.laptop_start is not None and t - st.laptop_last > self.cfg.laptop_gap_seconds:
-            self._close_laptop(tid, st)
-
-    def _close_laptop(self, tid: int, st: TrackState) -> None:
-        if st.laptop_start is not None and st.laptop_last - st.laptop_start >= self.cfg.laptop_min_seconds:
-            self._store("add_activity", tid, "laptop", st.laptop_start, st.laptop_last)
-        st.laptop_start = st.laptop_last = None
-
-    def _laptop_active(self, st: TrackState) -> bool:
-        return st.laptop_start is not None and st.laptop_last - st.laptop_start >= self.cfg.laptop_min_seconds
-
     def live_summary(self) -> dict:
-        """Current state for the web dashboard (people now, door counts, zone occupancy, laptop users)."""
+        """Current state for the web dashboard (people now, door counts, zone occupancy, tables)."""
         # Only people actually seen just now; lost tracks are kept up to visit_timeout for the visit log,
         # but counting them here showed "2 people" when someone walked out and straight back in.
         seen = [st for st in self.tracks.values() if self._now - st.last_t <= self.cfg.live_recent_seconds]
@@ -277,7 +237,8 @@ class RestaurantAnalytics:
             "people_now": len(seen),
             "count_in": self.count_in,
             "count_out": self.count_out,
-            "laptop_now": sum(1 for st in seen if self._laptop_active(st)),
+            "tables_occupied": len(self.table_sessions),
+            "tables_waiting_food": sum(1 for sess in self.table_sessions.values() if not sess["food_done"]),
             "sitting_now": sum(1 for st in seen if st.sitting),
             "zones": {z.name: sum(1 for st in seen if z.name in st.zones) for z in self.zones},
         }
@@ -297,13 +258,15 @@ class RestaurantAnalytics:
             if sitters:
                 if sess is None:
                     seated_at = min(st.still_since for st in sitters)
-                    sid = self._store("open_table_session", z.name, seated_at)
+                    sid = self._store("open_table_session", z.name, seated_at, "ruangan")
                     # food_blocked=None: decided on the first food-detection round (plate already there?)
                     self.table_sessions[z.name] = {
                         "id": sid, "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
+                        "party": len(sitters),
                     }
                 else:
                     sess["last_occupied"] = t
+                    sess["party"] = max(sess["party"], len(sitters))  # party size = most people seated at once
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
 
@@ -336,7 +299,7 @@ class RestaurantAnalytics:
     def _close_table(self, name: str) -> None:
         sess = self.table_sessions.pop(name)
         if sess["id"] is not None:
-            self._store("close_table_session", sess["id"], sess["last_occupied"])
+            self._store("close_table_session", sess["id"], sess["last_occupied"], sess["party"])
 
     def _expire(self, t: float, force: bool = False) -> None:
         for tid, st in list(self.tracks.items()):
@@ -344,7 +307,6 @@ class RestaurantAnalytics:
                 continue
             for name in list(st.zones):
                 self._close_zone(tid, st, name, st.last_t)
-            self._close_laptop(tid, st)
             gender, conf = self.gender_lookup(tid) if self.gender_lookup else (None, None)  # also frees memory
             if gender is None:
                 gender, conf = st.gender
@@ -408,9 +370,6 @@ class RestaurantAnalytics:
             x, y = z.polygon.min(axis=0)
             cv2.putText(frame, f"{z.name}: {occupancy}", (int(x) + 4, int(y) + 18),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
-        for x1, y1, x2, y2 in self._last_laptops:
-            cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (255, 200, 0), 2)
-            cv2.putText(frame, "laptop", (int(x1), int(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 200, 0), 1)
         for x1, y1, x2, y2 in self._last_food:
             cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 165, 255), 2)
             cv2.putText(frame, "makanan", (int(x1), int(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 165, 255), 1)
@@ -425,7 +384,7 @@ class RestaurantAnalytics:
                 st = self.tracks.get(int(tid))
                 if st is None:
                     continue
-                tags = [n for n, on in (("staf", st.is_staff), ("laptop", self._laptop_active(st))) if on]
+                tags = ["staf"] if st.is_staff else []
                 tags.append(f"{int(self._now - st.first_t) // 60} mnt")  # time in room so far
                 cv2.putText(frame, " ".join(tags), (int(x) - 20, int(y) + 16),
                             cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 120, 255) if st.is_staff else (80, 200, 80), 2)

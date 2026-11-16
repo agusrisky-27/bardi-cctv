@@ -15,14 +15,13 @@ CREATE TABLE visits (id INTEGER PRIMARY KEY AUTOINCREMENT, track_id INTEGER NOT 
 CREATE TABLE zone_events (id INTEGER PRIMARY KEY AUTOINCREMENT, track_id INTEGER NOT NULL, zone_name TEXT NOT NULL,
     enter_at TEXT NOT NULL, exit_at TEXT, seconds REAL, is_sitting INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE table_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, table_zone TEXT NOT NULL, seated_at TEXT NOT NULL,
-    food_arrived_at TEXT, wait_seconds REAL, left_at TEXT);
+    food_arrived_at TEXT, wait_seconds REAL, left_at TEXT, area TEXT, party_size INTEGER);
 CREATE TABLE alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, zone_name TEXT, created_at TEXT NOT NULL,
     snapshot_path_blurred TEXT);
 CREATE TABLE line_crossings (id INTEGER PRIMARY KEY AUTOINCREMENT, track_id INTEGER NOT NULL, direction TEXT NOT NULL,
-    entry_side TEXT, crossed_at TEXT NOT NULL);
-CREATE TABLE activity_events (id INTEGER PRIMARY KEY AUTOINCREMENT, track_id INTEGER NOT NULL, activity TEXT NOT NULL,
-    start_at TEXT NOT NULL, end_at TEXT NOT NULL, seconds REAL NOT NULL);
-CREATE TABLE live_status (id INTEGER PRIMARY KEY, people_now INTEGER, laptop_now INTEGER, count_in INTEGER,
+    entry_side TEXT, crossed_at TEXT NOT NULL, door TEXT);
+CREATE TABLE live_status (id INTEGER PRIMARY KEY, people_now INTEGER, tables_occupied INTEGER,
+    tables_waiting_food INTEGER, count_in INTEGER,
     count_out INTEGER, fps REAL, updated_at TEXT NOT NULL);
 """
 

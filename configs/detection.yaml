@@ -35,38 +35,41 @@ visualization:
 
 # Restaurant analytics thresholds (seconds unless noted). Tune here, never hardcode.
 analytics:
-  zones_path: "configs/zones.yaml"     # create with: python scripts/draw_zones.py
+  zones_path: "configs/zones.yaml"     # doors (and optional zones), create with: python scripts/draw_zones.py
   exports_dir: "data/exports"          # heatmap.npy / heatmap.png land here
   frame_stride: 2                      # process every 2nd frame (target 5-10 FPS on Mac)
   sitting_max_speed: 0.03              # footpoint speed below this (frame heights / s) = still
-  sitting_min_seconds: 10              # restaurant only: still this long inside a table zone = "duduk"
+  sitting_min_seconds: 30              # still this long beside a detected table = seated
   speed_window_seconds: 1.5
   visit_timeout_seconds: 5             # track unseen this long = person left
   relink_max_distance: 0.2             # new tracker ID within 0.2 frame heights of a just-lost one = same person (0 = off)
   live_recent_seconds: 1               # dashboard "people now" counts only people seen in the last 1 s
   live_update_seconds: 5               # write "people now" etc. to MySQL for the dashboard (database: RCIS_MYSQL_* in .env)
   min_visit_seconds: 2                 # ignore shorter tracks (false positives)
-  table_merge_gap_seconds: 20          # table stays occupied across short occlusions / ID switches
+  table_merge_gap_seconds: 120         # table empty this long = table session (party) is over
+  # Tables are detected by the restaurant model (class "table"), never drawn: tables may be moved.
+  table_refresh_seconds: 300           # rebuild the table list every 5 minutes (first list after 5 detector rounds)
+  table_min_presence: 0.5              # a table must be seen in >= 50% of detector rounds in that window
+  table_margin: 0.25                   # widen each table box by 25% per side: diners' feet are beside the table
+  area_grid: [1, 1]                    # room areas [rows, cols], 1-3 each. [1, 1] = whole room (office test),
+                                       # [3, 3] = depan/tengah/belakang x kiri/tengah/kanan (restaurant)
   heatmap_scale: 0.25                  # heatmap grid = frame size x this
   heatmap_save_every_seconds: 60
-  staff_min_tables: 0                  # restaurant: 3 (visits >= N tables = waiter). Office: 0 = off, people move between desks
+  staff_min_tables: 3                  # walking to >= 3 different tables = waiter, not a guest (0 = off)
   staff_waiter_hits: 2                 # waiter-detector overlaps before a track counts as staff
-  food_confirm_seconds: 3              # plate must stay this long in a table zone = food arrived
+  food_confirm_seconds: 3              # plate must stay this long on a seated table = food arrived
   backup_every_hours: 1                # mysqldump of the analytics tables to RCIS_BACKUP_DIR (.env) every hour + at shutdown
   retention_event_days: 30             # delete zone/line events, table sessions, alerts and alert photos older than this (0 = keep forever)
   retention_visit_days: 365            # delete visits older than this (0 = keep forever)
 
 # Optional models trained in Colab (see colab/*.ipynb). Missing file = feature off, nothing crashes.
 models:
-  restaurant_path: ""                  # OFFICE CASE: empty = food/plate/waiter off. Restaurant: "models/restaurant_detector.pt"
+  restaurant_path: "models/restaurant_detector.pt"  # table / plate_food / waiter, trained in colab/train_restaurant_detector.ipynb
   restaurant_conf: 0.35
   restaurant_every_n: 3                # run every 3rd processed frame
   food_classes: ["plate_food"]
   waiter_classes: ["waiter"]
-  # To test food-wait BEFORE training, use the COCO model instead:
-  #   restaurant_path: "models/yolo11n.pt"
-  #   food_classes: ["bowl", "cup", "sandwich", "pizza", "cake", "donut"]
-  #   waiter_classes: []
+  table_classes: ["table"]
   gender_path: "models/gender_classifier.pt"
   gender_input_size: 96
   gender_every_n: 3                    # classify each track every 3rd processed frame
@@ -79,8 +82,8 @@ models:
 security:
   alerts_dir: "data/alerts"            # face-blurred snapshots only
   restricted_cooldown_seconds: 60      # re-alert for the same restricted zone at most once per minute
-  loiter_seconds: 0                    # OFFICE: 0 = off (no sitting status, people stay for hours). Restaurant: 600
+  loiter_seconds: 0                    # 0 = off. e.g. 600 = alert when someone stays 10 min without sitting at a table
   after_hours_cooldown_seconds: 600
-  open_hour: 8                         # office hours 08:00-17:00: people seen outside them trigger an alert
+  open_hour: 8                         # opening hours 08:00-17:00 (office test); set the restaurant hours here
   close_hour: 17                       # set both to null = after-hours alert off
   head_blur_fraction: 0.25             # top 25% of each person box is blurred in snapshots

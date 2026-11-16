@@ -72,3 +72,39 @@ def test_end_to_end_pipeline(tmp_path: Path, monkeypatch):
     # Verify annotated video output
     assert output_video_path.exists()
     assert output_video_path.stat().st_size > 0
+
+
+def _pipeline(tmp_path: Path, monkeypatch) -> VideoAnalyticsPipeline:
+    monkeypatch.setattr("rcis.pipeline.Storage.from_env", staticmethod(memory_storage))
+    monkeypatch.setenv("RCIS_BACKUP_DIR", str(tmp_path / "backups"))
+    video_path = tmp_path / "v.mp4"
+    create_synthetic_test_video(video_path, num_frames=12)
+    config = AppConfig()
+    config.camera.source_type = "file"
+    config.camera.file.path = str(video_path)
+    config.detection.device = "mps" if pytest.importorskip("torch").backends.mps.is_available() else "cpu"
+    config.models.restaurant_path = str(tmp_path / "missing.pt")
+    config.models.restaurant_every_n = 1
+    config.analytics.frame_stride = 1
+    config.analytics.exports_dir = str(tmp_path / "exports")
+    config.security.alerts_dir = str(tmp_path / "alerts")
+    return VideoAnalyticsPipeline(config=config)
+
+
+def test_pipeline_runs_without_restaurant_model(tmp_path: Path, monkeypatch):
+    pipeline = _pipeline(tmp_path, monkeypatch)
+    assert not pipeline.restaurant.available
+    pipeline.run(max_frames=12)
+    assert pipeline.analytics is not None and pipeline.analytics.tables == {}
+
+
+def test_pipeline_feeds_detected_tables_to_analytics(tmp_path: Path, monkeypatch):
+    import supervision as sv
+    import numpy as np
+
+    pipeline = _pipeline(tmp_path, monkeypatch)
+    table = sv.Detections(xyxy=np.array([[100.0, 100.0, 300.0, 220.0]]), confidence=np.array([0.9]), class_id=np.array([1]))
+    pipeline.restaurant.available = True
+    pipeline.restaurant.detect = lambda frame: (sv.Detections.empty(), sv.Detections.empty(), table)
+    pipeline.run(max_frames=12)
+    assert list(pipeline.analytics.tables) == ["meja_1"]

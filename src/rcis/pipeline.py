@@ -137,10 +137,10 @@ class VideoAnalyticsPipeline:
         tracked_detections = self.tracker.update(raw_detections)
         track_ms = (time.perf_counter() - t_track_start) * 1000.0
 
-        # 2b. Optional restaurant detector (food/waiter) and gender voting
-        food = waiters = None
+        # 2b. Optional restaurant detector (tables/food/waiters) and gender voting
+        food = waiters = tables = None
         if self.restaurant.available and self._processed % self.config.models.restaurant_every_n == 0:
-            food, waiters = self.restaurant.detect(frame)
+            food, waiters, tables = self.restaurant.detect(frame)
         self._processed += 1
         self.gender.update(frame, tracked_detections)
 
@@ -154,7 +154,7 @@ class VideoAnalyticsPipeline:
         )
         if self.analytics is not None:
             t_now = self._t0 + frame_data.timestamp_sec
-            self.analytics.update(tracked_detections, t_now, frame, food, waiters)
+            self.analytics.update(tracked_detections, t_now, frame, food, waiters, tables)
             if self.security is not None:
                 self.security.check(frame, tracked_detections, self.analytics, t_now)
             self.analytics.draw(annotated_frame, tracked_detections)

@@ -170,3 +170,20 @@ def test_restaurant_detector_splits_food_waiters_tables(tmp_path, monkeypatch):
     rd = RestaurantDetector(ModelsConfig(restaurant_path=str(weights)), "cpu")
     food, waiters, tables = rd.detect(np.zeros((10, 10, 3), np.uint8))
     assert rd.available and list(food.class_id) == [2] and list(waiters.class_id) == [0] and list(tables.class_id) == [1]
+
+
+def test_refresh_of_a_busy_window_is_fast(tmp_path):
+    """300 s at ~10 analysed FPS with the detector every 3rd frame = ~1000 rounds; the refresh runs in the
+    frame loop, so it must not stall the live video."""
+    import time
+
+    a = _make(tmp_path, table_refresh_seconds=1e9)
+    a.tables = {"meja_0": {"box": np.array(_box(50, 50, 40, 40)), "area": "ruangan"}}  # skip the 5-round bootstrap
+    rng = np.random.default_rng(0)
+    centers = [(150 + 100 * (i % 8), 300 + 300 * (i // 8)) for i in range(8)]
+    for _ in range(1000):
+        a._table_rounds.append(np.array([_box(cx + rng.normal(0, 2), cy + rng.normal(0, 2), 80, 60) for cx, cy in centers]))
+    t0 = time.perf_counter()
+    a._refresh_tables(T0)
+    assert time.perf_counter() - t0 < 0.5
+    assert len(a.tables) == 8

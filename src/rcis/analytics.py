@@ -283,17 +283,20 @@ class RestaurantAnalytics:
         """Tables = boxes seen in most detector rounds of the window. Matching old tables keep their name, so
         open sessions continue; an occupied table the model no longer sees (people cover it) is kept."""
         clusters: List[Tuple[List[np.ndarray], Set[int]]] = []  # (boxes, rounds that contributed)
+        means = np.empty((0, 4))  # running mean box per cluster; the median is taken once at the end
         for r, boxes in enumerate(self._table_rounds):
             for box in boxes:
-                if clusters:
-                    medians = np.array([np.median(c[0], axis=0) for c in clusters])
-                    iou = sv.box_iou_batch(box[None], medians)[0]
+                if len(clusters):
+                    iou = sv.box_iou_batch(box[None], means)[0]
                     best = int(iou.argmax())
                     if iou[best] >= 0.5:
-                        clusters[best][0].append(box)
-                        clusters[best][1].add(r)
+                        members, rounds = clusters[best]
+                        members.append(box)
+                        rounds.add(r)
+                        means[best] += (box - means[best]) / len(members)
                         continue
                 clusters.append(([box], {r}))
+                means = np.vstack([means, box])
         need = self.cfg.table_min_presence * len(self._table_rounds)
         found = [np.median(c[0], axis=0) for c in clusters if len(c[1]) >= need]
 

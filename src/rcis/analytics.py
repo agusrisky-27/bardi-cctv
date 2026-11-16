@@ -1,7 +1,8 @@
 """
 Restaurant analytics on top of tracked detections:
-door line in/out + entry side, polygon zones, dwell time, sitting status,
-table sessions, and a footpoint heatmap.
+named door lines in/out + entry side, polygon zones, dwell time, tables detected by the restaurant model
+(no drawing: tables may be moved), sitting status, table sessions with area and party size, food wait,
+and a footpoint heatmap.
 
 All positions use the footpoint (bottom-center of the bbox), never the box center.
 Timestamps are epoch seconds.
@@ -13,7 +14,7 @@ from collections import deque
 from dataclasses import dataclass, field
 import logging
 from pathlib import Path
-from typing import Callable, Deque, Dict, List, Optional, Set, Tuple
+from typing import Callable, Deque, Dict, List, Optional, Sequence, Set, Tuple
 
 import cv2
 import numpy as np
@@ -62,6 +63,16 @@ class TrackState:
 
 
 Door = Tuple[str, sv.LineZone]
+ROW_NAMES = {1: [""], 2: ["belakang", "depan"], 3: ["belakang", "tengah", "depan"]}  # top -> bottom of the image
+COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
+
+
+def area_name(cx: float, cy: float, w: int, h: int, grid: Sequence[int]) -> str:
+    """Room area of a point for area_grid [rows, cols]; 'depan' = bottom of the image (nearest the camera)."""
+    rows, cols = grid
+    row = ROW_NAMES[rows][min(max(int(cy / h * rows), 0), rows - 1)]
+    col = COL_NAMES[cols][min(max(int(cx / w * cols), 0), cols - 1)]
+    return "-".join(p for p in (row, col) if p) or "ruangan"
 
 
 def load_zones(path: str | Path, frame_w: int, frame_h: int) -> Tuple[List[Zone], List[Door]]:
@@ -102,7 +113,12 @@ class RestaurantAnalytics:
     ) -> None:
         self.cfg = config
         self.w, self.h = frame_wh
-        self.zones = zones
+        self._static_zones = list(zones)  # from zones.yaml; detected tables are appended on every refresh
+        self.zones = list(zones)
+        self.tables: Dict[str, dict] = {}  # "meja_<n>" -> {"box": xyxy, "area": str}
+        self._table_rounds: List[np.ndarray] = []  # table boxes of each detector round since the last refresh
+        self._table_window_t0: Optional[float] = None
+        self._next_table = 1
         self.doors = list(doors or [])
         self.storage = storage
         self.tracks: Dict[int, TrackState] = {}
@@ -133,9 +149,12 @@ class RestaurantAnalytics:
         frame: Optional[np.ndarray] = None,
         food: Optional[sv.Detections] = None,
         waiters: Optional[sv.Detections] = None,
+        tables: Optional[sv.Detections] = None,
     ) -> None:
-        """food / waiters are None on frames where the restaurant detector did not run."""
+        """food / waiters / tables are None on frames where the restaurant detector did not run."""
         self._now = t
+        if tables is not None:
+            self._collect_tables(tables.xyxy, t)
         if len(detections) and detections.tracker_id is not None:
             waiter_hit = np.zeros(len(detections), dtype=bool)
             if waiters is not None and len(waiters):
@@ -252,6 +271,72 @@ class RestaurantAnalytics:
         self._store("add_zone_event", tid, name, enter_t, t, name in st.sat_in)
         st.sat_in.discard(name)
 
+    # ------------------------------------------------------------------ tables
+    def _collect_tables(self, boxes: np.ndarray, t: float) -> None:
+        if self._table_window_t0 is None:
+            self._table_window_t0 = t
+        self._table_rounds.append(np.asarray(boxes, dtype=float).reshape(-1, 4))
+        if t - self._table_window_t0 >= self.cfg.table_refresh_seconds or (not self.tables and len(self._table_rounds) >= 5):
+            self._refresh_tables(t)
+
+    def _refresh_tables(self, t: float) -> None:
+        """Tables = boxes seen in most detector rounds of the window. Matching old tables keep their name, so
+        open sessions continue; an occupied table the model no longer sees (people cover it) is kept."""
+        clusters: List[Tuple[List[np.ndarray], Set[int]]] = []  # (boxes, rounds that contributed)
+        for r, boxes in enumerate(self._table_rounds):
+            for box in boxes:
+                if clusters:
+                    medians = np.array([np.median(c[0], axis=0) for c in clusters])
+                    iou = sv.box_iou_batch(box[None], medians)[0]
+                    best = int(iou.argmax())
+                    if iou[best] >= 0.5:
+                        clusters[best][0].append(box)
+                        clusters[best][1].add(r)
+                        continue
+                clusters.append(([box], {r}))
+        need = self.cfg.table_min_presence * len(self._table_rounds)
+        found = [np.median(c[0], axis=0) for c in clusters if len(c[1]) >= need]
+
+        new: Dict[str, dict] = {}
+        old = dict(self.tables)
+        for box in found:
+            name = None
+            if old:
+                names = list(old)
+                iou = sv.box_iou_batch(box[None], np.array([old[n]["box"] for n in names]))[0]
+                if iou.max() >= 0.3:
+                    name = names[int(iou.argmax())]
+                    del old[name]
+            if name is None:
+                name, self._next_table = f"meja_{self._next_table}", self._next_table + 1
+            cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+            new[name] = {"box": box, "area": area_name(cx, cy, self.w, self.h, self.cfg.area_grid)}
+        for name, table in old.items():
+            if name in self.table_sessions:
+                new[name] = table
+            else:
+                for tid, st in self.tracks.items():
+                    if name in st.zones:
+                        self._close_zone(tid, st, name, t)
+        self.tables = new
+        self.zones = self._static_zones + [self._table_zone(n, tb["box"]) for n, tb in new.items()]
+        self._table_rounds, self._table_window_t0 = [], t
+
+    def _table_zone(self, name: str, box: np.ndarray) -> Zone:
+        """Table box widened by table_margin: people sit beside the table, their feet are around it."""
+        x1, y1, x2, y2 = box
+        dx, dy = (x2 - x1) * self.cfg.table_margin, (y2 - y1) * self.cfg.table_margin
+        x1, x2 = max(0.0, x1 - dx), min(float(self.w), x2 + dx)
+        y1, y2 = max(0.0, y1 - dy), min(float(self.h), y2 + dy)
+        poly = np.round(np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])).astype(np.int64)
+        return Zone(name, "table", poly, sv.PolygonZone(poly, triggering_anchors=(ANCHOR,)))
+
+    def _zone_area(self, z: Zone) -> str:
+        if z.name in self.tables:
+            return self.tables[z.name]["area"]
+        cx, cy = z.polygon.mean(axis=0)  # hand-drawn table zone (old zones.yaml)
+        return area_name(float(cx), float(cy), self.w, self.h, self.cfg.area_grid)
+
     def _update_tables(self, t: float) -> None:
         """One session per table; survives occlusion / ID switches shorter than table_merge_gap_seconds."""
         for z in self.zones:
@@ -262,7 +347,7 @@ class RestaurantAnalytics:
             if sitters:
                 if sess is None:
                     seated_at = min(st.still_since for st in sitters)
-                    sid = self._store("open_table_session", z.name, seated_at, "ruangan")
+                    sid = self._store("open_table_session", z.name, seated_at, self._zone_area(z))
                     # food_blocked=None: decided on the first food-detection round (plate already there?)
                     self.table_sessions[z.name] = {
                         "id": sid, "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
@@ -372,7 +457,8 @@ class RestaurantAnalytics:
             occupancy = sum(1 for st in self.tracks.values() if z.name in st.zones)
             cv2.polylines(frame, [z.polygon.astype(np.int32)], True, color, 2)
             x, y = z.polygon.min(axis=0)
-            cv2.putText(frame, f"{z.name}: {occupancy}", (int(x) + 4, int(y) + 18),
+            label = f"{z.name} {self._zone_area(z)}" if z.kind == "table" else z.name
+            cv2.putText(frame, f"{label}: {occupancy}", (int(x) + 4, int(y) + 18),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
         for x1, y1, x2, y2 in self._last_food:
             cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 165, 255), 2)

@@ -1,0 +1,172 @@
+"""Auto-detected tables: refresh, area names, sitting, party size and food wait without drawing tables."""
+
+from __future__ import annotations
+
+import numpy as np
+import supervision as sv
+
+from rcis.analytics import RestaurantAnalytics, area_name
+from rcis.config.settings import AnalyticsConfig
+from memdb import memory_storage
+
+W, H = 1000, 1000
+T0 = 1_700_000_000.0
+
+
+def _box(cx: float, cy: float, w: float, h: float) -> list:
+    return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]
+
+
+def _table(cx: float = 700, cy: float = 650, w: float = 200, h: float = 120) -> sv.Detections:
+    return sv.Detections(xyxy=np.array([_box(cx, cy, w, h)], dtype=float), confidence=np.array([0.8]),
+                         class_id=np.array([1]))
+
+
+def _people(*people) -> sv.Detections:
+    """(track_id, foot_x, foot_y) tuples -> person boxes whose bottom-center is the footpoint."""
+    return sv.Detections(
+        xyxy=np.array([[x - 40, y - 200, x + 40, y] for _, x, y in people], dtype=float),
+        confidence=np.full(len(people), 0.9), class_id=np.zeros(len(people), dtype=int),
+        tracker_id=np.array([tid for tid, _, _ in people]),
+    )
+
+
+def _make(tmp_path, **cfg) -> RestaurantAnalytics:
+    base = dict(exports_dir=str(tmp_path), sitting_min_seconds=30, speed_window_seconds=1.0, visit_timeout_seconds=3,
+                table_merge_gap_seconds=120, heatmap_save_every_seconds=1e9, food_confirm_seconds=2)
+    return RestaurantAnalytics(AnalyticsConfig(**{**base, **cfg}), (W, H), [], [], memory_storage())
+
+
+def _feed_tables(a: RestaurantAnalytics, t0: float, n: int = 5, tables: sv.Detections | None = None) -> float:
+    for i in range(n):
+        a.update(sv.Detections.empty(), t0 + i, tables=_table() if tables is None else tables)
+    return t0 + n
+
+
+def _stay(a: RestaurantAnalytics, t0: float, seconds: float, *people, **kw) -> float:
+    for i in range(int(seconds * 2) + 1):
+        a.update(_people(*people), t0 + i * 0.5, **kw)
+    return t0 + seconds
+
+
+def _session(a: RestaurantAnalytics):
+    return a.storage.conn.execute("SELECT area, party_size, wait_seconds, left_at FROM table_sessions").fetchone()
+
+
+def test_area_name():
+    assert area_name(100, 900, W, H, [3, 3]) == "depan-kiri"
+    assert area_name(500, 500, W, H, [3, 3]) == "tengah-tengah"
+    assert area_name(900, 100, W, H, [2, 2]) == "belakang-kanan"
+    assert area_name(500, 500, W, H, [1, 1]) == "ruangan"
+    assert area_name(100, 500, W, H, [1, 3]) == "kiri"
+
+
+def test_tables_appear_after_five_rounds(tmp_path):
+    a = _make(tmp_path)
+    _feed_tables(a, T0, n=4)
+    assert a.tables == {}
+    _feed_tables(a, T0 + 4, n=1)
+    assert list(a.tables) == ["meja_1"]
+    assert "meja_1" in [z.name for z in a.zones]
+
+
+def test_sit_at_detected_table_opens_session_with_area(tmp_path):
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 700, 700))  # seated beside the table, feet inside the widened table box
+    assert "meja_1" in a.table_sessions
+    a.finalize(t + 1)
+    assert _session(a)[0] == "ruangan"
+
+
+def test_area_follows_area_grid(tmp_path):
+    a = _make(tmp_path, area_grid=[3, 3])
+    t = _feed_tables(a, T0, tables=_table(150, 850))
+    _stay(a, t, 31, (1, 150, 880))
+    a.finalize(t + 40)
+    assert _session(a)[0] == "depan-kiri"
+
+
+def test_party_size_is_max_simultaneous_sitters(tmp_path):
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 640, 700), (2, 700, 700))
+    t = _stay(a, t, 31, (1, 640, 700), (2, 700, 700), (3, 760, 700))
+    live = a.live_summary()
+    assert live["tables_occupied"] == 1 and live["tables_waiting_food"] == 1
+    t = _stay(a, t, 10, (1, 640, 700))
+    a.update(sv.Detections.empty(), t + 125)  # table empty longer than table_merge_gap_seconds
+    area, party, _, left_at = _session(a)
+    assert party == 3 and left_at is not None
+
+
+def test_waiter_does_not_count_in_party_size(tmp_path):
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    waiter_box = _people((3, 700, 690)).xyxy.copy()
+    waiters = sv.Detections(xyxy=waiter_box, confidence=np.array([0.9]), class_id=np.array([0]))
+    t = _stay(a, t, 31, (1, 640, 700), (2, 760, 700), (3, 700, 690), waiters=waiters)
+    assert a.tracks[3].is_staff
+    a.update(sv.Detections.empty(), t + 130)
+    assert _session(a)[1] == 2
+
+
+def test_occupied_table_survives_refresh_without_detection(tmp_path):
+    a = _make(tmp_path, table_refresh_seconds=60)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 700, 700))
+    # people now cover the table, so the model stops seeing it; the refresh must not drop an occupied table
+    for i in range(5):
+        a.update(_people((1, 700, 700)), T0 + 70 + i, tables=sv.Detections.empty())
+    assert "meja_1" in a.tables and "meja_1" in a.table_sessions
+
+
+def test_moved_table_gets_new_name(tmp_path):
+    a = _make(tmp_path, table_refresh_seconds=60)
+    _feed_tables(a, T0)
+    _feed_tables(a, T0 + 70, tables=_table(200, 300))  # empty table pushed to the other side of the room
+    assert list(a.tables) == ["meja_2"]
+    assert "meja_1" not in [z.name for z in a.zones]
+
+
+def test_food_wait_with_detected_table(tmp_path):
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 700, 700))
+    a.update(_people((1, 700, 700)), t + 0.5, food=sv.Detections.empty())  # a round with no plate yet
+    for i in range(1, 6):  # plate on the table, stays
+        a.update(_people((1, 700, 700)), t + i, food=_table(700, 640, 60, 40))
+    wait = _session(a)[2]
+    assert wait is not None and 30 <= wait <= 40
+
+
+def test_plate_already_on_detected_table_does_not_count(tmp_path):
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 700, 700), food=_table(700, 640, 60, 40))  # plate there since before seating
+    assert _session(a)[2] is None
+
+
+def test_restaurant_detector_splits_food_waiters_tables(tmp_path, monkeypatch):
+    import ultralytics
+    from rcis.config.settings import ModelsConfig
+    from rcis.restaurant import RestaurantDetector
+
+    class FakeYOLO:
+        names = {0: "waiter", 1: "table", 2: "plate_food"}
+
+        def __init__(self, path):
+            pass
+
+        def __call__(self, *a, **kw):
+            return [None]
+
+    weights = tmp_path / "restaurant_detector.pt"
+    weights.write_bytes(b"x")
+    monkeypatch.setattr(ultralytics, "YOLO", FakeYOLO)
+    det = sv.Detections(xyxy=np.array([_box(1, 1, 2, 2)] * 3, dtype=float), confidence=np.full(3, 0.9),
+                        class_id=np.array([0, 1, 2]))
+    monkeypatch.setattr(sv.Detections, "from_ultralytics", staticmethod(lambda r: det))
+    rd = RestaurantDetector(ModelsConfig(restaurant_path=str(weights)), "cpu")
+    food, waiters, tables = rd.detect(np.zeros((10, 10, 3), np.uint8))
+    assert rd.available and list(food.class_id) == [2] and list(waiters.class_id) == [0] and list(tables.class_id) == [1]

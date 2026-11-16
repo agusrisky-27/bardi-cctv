@@ -7,7 +7,7 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import List, Literal, Optional
+from typing import Annotated, List, Literal, Optional
 import yaml
 from pydantic import BaseModel, Field
 
@@ -84,7 +84,7 @@ class AnalyticsConfig(BaseModel):
     frame_stride: int = Field(default=1, ge=1, le=30)  # process every Nth frame
     # Speed in "frame heights per second" so it is resolution independent
     sitting_max_speed: float = Field(default=0.03, ge=0.0)
-    sitting_min_seconds: float = Field(default=10.0, ge=0.0)
+    sitting_min_seconds: float = Field(default=30.0, ge=0.0)  # still this long beside a table = seated
     speed_window_seconds: float = Field(default=1.5, gt=0.0)
     visit_timeout_seconds: float = Field(default=5.0, gt=0.0)  # track unseen this long = left
     # A new tracker ID whose footpoint is this close (frame heights) to a just-lost one is the same person; 0 = off
@@ -92,7 +92,12 @@ class AnalyticsConfig(BaseModel):
     live_recent_seconds: float = Field(default=1.0, gt=0.0)  # dashboard "people now" = seen within this
     live_update_seconds: float = Field(default=5.0, gt=0.0)  # write live counters to MySQL for the dashboard
     min_visit_seconds: float = Field(default=2.0, ge=0.0)  # shorter tracks are noise
-    table_merge_gap_seconds: float = Field(default=20.0, ge=0.0)  # tolerate ID switches at a table
+    table_merge_gap_seconds: float = Field(default=120.0, ge=0.0)  # table empty this long = session over
+    # Tables come from the restaurant model (class "table"), never drawn, so they may be moved.
+    table_refresh_seconds: float = Field(default=300.0, gt=0.0)  # rebuild the table list this often
+    table_min_presence: float = Field(default=0.5, gt=0.0, le=1.0)  # seen in this share of detector rounds = table
+    table_margin: float = Field(default=0.25, ge=0.0)  # widen table box by this fraction per side (feet beside it)
+    area_grid: List[Annotated[int, Field(ge=1, le=3)]] = Field(default_factory=lambda: [1, 1], min_length=2, max_length=2)
     heatmap_scale: float = Field(default=0.25, gt=0.0, le=1.0)
     heatmap_save_every_seconds: float = Field(default=60.0, gt=0.0)
     staff_min_tables: int = Field(default=3, ge=0)  # visits this many tables = staff, not customer; 0 = off
@@ -113,6 +118,7 @@ class ModelsConfig(BaseModel):
     restaurant_every_n: int = Field(default=3, ge=1)  # run every Nth processed frame
     food_classes: List[str] = Field(default_factory=lambda: ["plate_food"])
     waiter_classes: List[str] = Field(default_factory=lambda: ["waiter"])
+    table_classes: List[str] = Field(default_factory=lambda: ["table"])
     gender_path: str = "models/gender_classifier.pt"
     gender_input_size: int = Field(default=96, ge=32)
     gender_every_n: int = Field(default=3, ge=1)  # classify each track every Nth processed frame

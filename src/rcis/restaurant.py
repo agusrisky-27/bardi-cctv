@@ -1,5 +1,5 @@
 """
-Second detector for restaurant objects (plates/food, waiters).
+Second detector for restaurant objects (tables, plates/food, waiters).
 
 Weights come from the Colab notebook (models/restaurant_detector.pt). A missing
 file disables the feature. To try food-wait timing before training, point
@@ -40,20 +40,24 @@ class RestaurantDetector:
         self._model = YOLO(str(path))
         names = {int(i): str(n).lower() for i, n in self._model.names.items()}
         food, waiter = {c.lower() for c in cfg.food_classes}, {c.lower() for c in cfg.waiter_classes}
+        table = {c.lower() for c in cfg.table_classes}
         self._food_ids = [i for i, n in names.items() if n in food]
         self._waiter_ids = [i for i, n in names.items() if n in waiter]
-        if not (self._food_ids or self._waiter_ids):
-            logger.warning("None of %s / %s found in model classes %s: restaurant detector disabled.",
-                           sorted(food), sorted(waiter), sorted(names.values()))
+        self._table_ids = [i for i, n in names.items() if n in table]
+        if not (self._food_ids or self._waiter_ids or self._table_ids):
+            logger.warning("None of %s / %s / %s found in model classes %s: restaurant detector disabled.",
+                           sorted(food), sorted(waiter), sorted(table), sorted(names.values()))
             return
+        if not self._table_ids:
+            logger.warning("Model has no table class: tables, party size and food wait stay off (retrain in Colab).")
         self.available = True
-        logger.info("Restaurant detector loaded: %s (food ids %s, waiter ids %s)",
-                    path, self._food_ids, self._waiter_ids)
+        logger.info("Restaurant detector loaded: %s (food ids %s, waiter ids %s, table ids %s)",
+                    path, self._food_ids, self._waiter_ids, self._table_ids)
 
-    def detect(self, frame: np.ndarray) -> Tuple[sv.Detections, sv.Detections]:
-        """Return (food, waiters) detections for one frame."""
+    def detect(self, frame: np.ndarray) -> Tuple[sv.Detections, sv.Detections, sv.Detections]:
+        """Return (food, waiters, tables) detections for one frame."""
         res = self._model(frame, conf=self.cfg.restaurant_conf, imgsz=self.imgsz, device=self.device, verbose=False)
         det = sv.Detections.from_ultralytics(res[0])
         if len(det) == 0 or det.class_id is None:
-            return sv.Detections.empty(), sv.Detections.empty()
-        return det[np.isin(det.class_id, self._food_ids)], det[np.isin(det.class_id, self._waiter_ids)]
+            return sv.Detections.empty(), sv.Detections.empty(), sv.Detections.empty()
+        return tuple(det[np.isin(det.class_id, ids)] for ids in (self._food_ids, self._waiter_ids, self._table_ids))

@@ -1,4 +1,4 @@
-# RCIS — CCTV Analitik (Kantor → Restoran)
+# RCIS — CCTV Analitik Restoran
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![Ultralytics](https://img.shields.io/badge/YOLO-v11-yellow.svg)](https://github.com/ultralytics/ultralytics)
@@ -10,29 +10,26 @@ Catatan harian pengerjaan: [DOKUMENTATION.md](DOKUMENTATION.md).
 
 ## 1. Tentang Project
 
-RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah rekaman kamera CCTV biasa menjadi data statistik ruangan, tanpa mengenali identitas orang.
+RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah video CCTV menjadi statistik restoran, tanpa mengenali identitas orang. Penjelasan lengkap dengan bahasa sederhana: [docs/PENJELASAN_PROJECT.md](docs/PENJELASAN_PROJECT.md).
 
-- **Kamera:** BARDI PTZ 360, dibaca lewat RTSP (port `8554`).
-- **Otak:** YOLO11s (deteksi orang dan laptop) + ByteTrack (memberi ID sementara ke tiap orang), berjalan di Mac Apple Silicon (CoreML, Neural Engine).
+- **Kamera:** satu BARDI PTZ 360, dibaca lewat RTSP (port `8554`).
+- **Otak:** YOLO11s mendeteksi orang (CoreML, Neural Engine Mac) + ByteTrack memberi ID sementara. Model kedua hasil training Colab (`models/restaurant_detector.pt`) mengenali **meja, piring makanan, dan pelayan**.
 - **Penyimpanan:** MySQL (XAMPP, database `rcis`) yang dipakai bersama dashboard, + backup `.sql` otomatis per jam di `data/backups/`.
-- **Tampilan:** dashboard Laravel + MySQL multi-akun (admin/bos dan petugas) di [dashboard/](dashboard/README.md), dan notifikasi Telegram. Program Python hanya menyediakan video live, heatmap, dan foto alert untuk dashboard itu.
-- **Semua berjalan lokal di Mac.** Tidak ada hosting, video tidak dikirim ke internet, dan training model tidak pernah dijalankan di Mac (hanya di Google Colab).
+- **Tampilan:** dashboard Laravel satu halaman, multi-akun (admin/bos dan petugas) di [dashboard/](dashboard/README.md), dan notifikasi Telegram.
+- **Semua berjalan lokal di Mac.** Video tidak dikirim ke internet. Training model hanya di Google Colab, tidak pernah di Mac.
+- **Uji coba** dilakukan di ruang kantor dengan alur restoran, sebelum dipasang di restoran.
 
-### Dua tahap kasus
+### Yang diukur
 
-| Tahap | Lokasi | Yang diukur |
-|---|---|---|
-| **1. Kantor (sekarang)** | Ruang meeting / kantor | Jumlah orang, gender, lama di ruangan, durasi pakai laptop, waktu di sisi kiri vs kanan meja, arah datang, alert keamanan |
-| **2. Restoran (nanti)** | Restoran / cafe | Semua di atas + waktu tunggu makanan, pelayan vs pelanggan |
-
-Kode restoran (`src/rcis/restaurant.py`) sudah ada tetapi **dimatikan** lewat config (`restaurant_path: ""`). Untuk tahap restoran cukup mengubah 2 baris di `configs/detection.yaml`.
+Berapa orang masuk dan keluar, lewat pintu mana paling banyak, duduk di area mana, berapa lama tinggal, berapa lama makanan datang, dan jenis rombongan (sendiri / berdua / kelompok 3–4 / rombongan 5+).
 
 ### Alur kerja sistem
 
 ```text
-Kamera BARDI --RTSP--> pembaca frame --> YOLO11 (orang, laptop) --> ByteTrack (ID sementara)
-   --> analitik (zona kiri/kanan, lama di ruangan, heatmap, laptop, alert) --> MySQL + backup .sql
-   --> MySQL --> dashboard Laravel (bos / petugas)   dan   Telegram
+Kamera BARDI --RTSP--> pembaca frame --> YOLO11 (orang) --> ByteTrack (ID sementara)
+                                     \-> model restoran (meja, piring, pelayan), tiap 3 frame
+   --> analitik (pintu, meja otomatis, area, duduk, rombongan, tunggu makanan, heatmap, alert)
+   --> MySQL + backup .sql --> dashboard Laravel (bos / petugas)   dan   Telegram
 ```
 
 ### Cara sistem menilai
@@ -40,94 +37,77 @@ Kamera BARDI --RTSP--> pembaca frame --> YOLO11 (orang, laptop) --> ByteTrack (I
 | Yang diukur | Kriteria |
 |---|---|
 | **Kunjungan** | Satu orang dari pertama terlihat sampai hilang > 5 detik. Orang yang keluar lalu masuk lagi = kunjungan baru (sistem tidak mengenali identitas). ID yang hilang sebentar lalu muncul lagi di dekat posisi yang sama tetap dianggap orang yang sama |
-| **Maks. orang bersamaan** | Jumlah orang terbanyak di ruangan pada saat yang sama; perkiraan jumlah orang berbeda per hari |
-| **Lama di ruangan** | Selisih waktu pertama dan terakhir terlihat |
-| **Pakai laptop** | Laptop terdeteksi (keyakinan ≥ 0.25) dengan titik tengahnya di dalam kotak orang yang diperlebar 30%, bertahan ≥ 5 detik. Laptop yang hilang ≤ 5 detik (tertutup tangan) tidak memutus sesi. Sistem tidak tahu apakah layar benar-benar dilihat |
-| **Sisi kiri / kanan** | Titik bawah kotak orang berada di dalam zona `sisi_kiri` atau `sisi_kanan`; dicatat berapa menit dan berapa orang |
+| **Masuk / keluar, pintu** | Orang melintasi garis pintu yang digambar sekali (`pintu_depan`, `pintu_samping`, ...). Tanpa garis pintu: sisi gambar tempat orang pertama terlihat |
+| **Meja** | Dikenali otomatis oleh model (class `table`), dicek ulang tiap 5 menit. Tidak perlu digambar, jadi meja boleh dipindah. Meja yang sedang ditempati tidak hilang walaupun tertutup orang |
+| **Area** | Gambar dibagi otomatis lewat `area_grid`: `[1, 1]` = satu ruangan, `[3, 3]` = depan/tengah/belakang × kiri/tengah/kanan ("depan" = dekat kamera) |
+| **Duduk di meja** | Titik kaki orang di sekitar kotak meja (diperlebar 25%) dan hampir diam ≥ 30 detik |
+| **Rombongan** | Satu sesi meja: dari orang pertama duduk sampai meja kosong ≥ 2 menit. Ukurannya = jumlah orang terbanyak yang duduk bersamaan. Pelayan tidak dihitung |
+| **Tunggu makanan** | Dari mulai duduk sampai piring makanan terlihat di meja ≥ 3 detik. Piring yang sudah ada sebelum duduk tidak dihitung |
+| **Pelayan** | Dikenali model `waiter`, atau mendatangi ≥ 3 meja berbeda. Tidak dihitung sebagai pengunjung |
+| **Lama tinggal** | Selisih waktu pertama dan terakhir terlihat |
 | **Gender** | Estimasi dari ≥ 5 frame per orang; `unknown` jika ragu (< 0.65) atau orang terlalu kecil di gambar |
 
-### Mengisi area kiri dan kanan meja
+### Menggambar pintu
 
-Dilakukan sekali setelah kamera dipasang permanen. Ulangi jika kamera digeser atau diputar.
+Meja tidak digambar. Yang digambar hanya pintu, sekali setelah kamera dipasang tetap (ulangi jika kamera digeser).
 
-1. Jalankan (program analitik harus berhenti dulu):
+1. Hentikan mesin analitik, lalu jalankan:
    ```bash
    cd ~/Documents/cctv
    source .venv/bin/activate
    python scripts/draw_zones.py --source rtsp
    ```
-2. Muncul foto dari kamera. Klik titik-titik mengelilingi **separuh meja sisi kiri beserta kursinya** (minimal 4 titik). Batas kanannya = garis tengah meja.
-3. Tekan `n`. Di Terminal ketik nama `sisi_kiri`, Enter, lalu jenis `area`, Enter.
-4. Klik jendela foto lagi, lakukan hal yang sama untuk separuh kanan dengan nama `sisi_kanan`.
-5. Tekan `s` untuk menyimpan ke `configs/zones.yaml`. Salah klik: `u` (hapus titik terakhir), `q` (keluar tanpa menyimpan).
-6. Jalankan lagi `python -m rcis.cli --rtsp --web`. Hasilnya di grafik **"Area paling lama ditempati (menit)"**.
-
-Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai, karena kaki orang yang duduk tertutup meja sehingga bagian bawah kotaknya berhenti di tepi meja.
+2. Muncul foto dari kamera. Tekan `l`, klik 2 titik melintang di ambang pintu (kiri lalu kanan pintu).
+3. Di Terminal ketik nama pintunya, misalnya `pintu_depan`, Enter. Ulangi `l` untuk pintu lain.
+4. Tekan `s` untuk menyimpan ke `configs/zones.yaml`. Salah klik: `u`; keluar tanpa menyimpan: `q`.
+5. Jika hitungan masuk/keluar terbalik, gambar ulang garisnya dengan urutan klik ditukar.
 
 ### Prinsip privasi
 
 - Tidak ada face recognition dan tidak ada identifikasi individu. ID tracker hanya berlaku selama sesi.
-- Crop wajah/badan tidak pernah disimpan ke disk.
-- Database hanya berisi data agregat/anonim.
+- Jenis rombongan hanya dari jumlah orang di meja. Tidak menebak usia atau hubungan (keluarga, pasangan, teman).
+- Crop wajah/badan tidak pernah disimpan ke disk. Database hanya berisi data agregat/anonim.
 - Foto alert disimpan dan dikirim **setelah area kepala diburamkan**.
 - Detail: [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ---
 
-## 2. Progres Saat Ini (per 11 November 2026)
+## 2. Progres Saat Ini (per 16 November 2026)
 
-### Sudah selesai dan sudah diuji dengan kamera asli di kantor
+### Sudah diuji dengan kamera asli (versi kantor, masih berlaku)
 
 | Fitur | Status |
 |---|---|
-| Koneksi kamera BARDI via RTSP (ONVIF di app BARDI, stream utama `/Streaming/Channels/101`, 1920x1080, ~20 FPS) | Jalan, auto-reconnect jika putus |
-| Deteksi + tracking orang (`input_size 960`) | Jalan. Pada uji kamera, orang terdeteksi di 100% frame uji (confidence rata-rata 0.87) |
-| Durasi pakai laptop | Jalan, laptop terdeteksi di 89% frame uji setelah kamera dipindah serong dari atas |
+| Koneksi kamera BARDI via RTSP (ONVIF, stream utama `/Streaming/Channels/101`, 1920x1080, ~20 FPS) | Jalan, auto-reconnect jika putus |
+| Deteksi + tracking orang (`input_size 960`) | Orang terdeteksi di 100% frame uji (confidence rata-rata 0.87) |
 | Jumlah orang saat ini (live) | Jalan |
-| Alert Telegram (zona terlarang, di luar jam kerja) + blur kepala | Jalan, pesan tes masuk ke Telegram. Jam kerja diatur 08.00–17.00. Alert berlama-lama (loitering) dimatikan untuk kantor |
-| Rotasi gambar untuk kamera yang dipasang terbalik (`RCIS_CAMERA_ROTATE`) | Jalan |
+| Alert Telegram (zona terlarang, di luar jam 08.00–17.00) + blur kepala | Pesan tes masuk ke Telegram |
 
-### Sudah selesai, belum diuji ulang dengan kamera
+### Perombakan restoran: kode selesai, belum diuji dengan kamera
 
 | Fitur | Catatan |
 |---|---|
-| Model YOLO11s versi CoreML (`models/yolo11s.mlpackage`, Neural Engine) | Di video contoh: beban GPU ~92% → ~16%, 26.9 FPS. Belum diuji seharian dengan kamera. Cadangan `models/yolo11s.pt` tetap ada |
-| Dashboard Laravel + MySQL multi-user (admin/bos, petugas) di `dashboard/` | Terpasang di MySQL XAMPP, mode produksi. Panduan: [dashboard/README.md](dashboard/README.md) |
-| Video live di dashboard, unduh rekap CSV | Video hanya diproses saat ada yang menonton. Akses dari HP belum dicoba (perlu izin firewall macOS) |
-| Python menulis langsung ke MySQL + backup `.sql` per jam | Jika MySQL mati, data ditahan di memori lalu dikirim saat MySQL hidup lagi |
-| Batas umur data (retensi) | Event dan foto alert 30 hari, kunjungan 365 hari, dihapus otomatis. Diuji dengan MariaDB sementara |
-| Auto-start saat Mac login (`scripts/autostart.sh`) + rotasi log | Belum dipasang; file launchd sudah divalidasi |
-| Lama di ruangan dan jumlah kunjungan | ID orang sempat sering berganti; sudah diperbaiki dengan penyambungan ID (`relink_max_distance`), perlu uji ulang dengan beberapa orang |
-| Waktu di sisi kiri / kanan meja | Zona `sisi_kiri` dan `sisi_kanan` belum digambar di kamera yang sudah terpasang tetap |
-| Arah datang | Tanpa garis pintu, arah = sisi gambar tempat orang pertama terlihat |
-| Gender (estimasi agregat) | Model dilatih di Colab (akurasi validasi 81%); di kamera sebagian besar masih `unknown` |
-| Waktu tunggu makanan, pelayan vs pelanggan | Ditunda ke tahap restoran |
+| Meja otomatis, area, rombongan, tunggu makanan, pelayan | Menunggu `models/restaurant_detector.pt` dari Colab (notebook sudah siap: `table`, `plate_food`, `waiter`). Tanpa model, fitur ini mati dan sisanya tetap jalan |
+| Beberapa pintu bernama | `scripts/draw_zones.py`, format lama `door_line` tetap terbaca |
+| Dashboard satu halaman restoran + CSV | Diuji dengan video contoh dan database sementara: semua halaman HTTP 200 |
+| Database | Migrasi `2026_11_16_000000_restaurant_columns` (kolom `area`, `party_size`, `door`, penghitung meja live; tabel laptop dihapus) |
+| Fitur kantor (laptop, sisi kiri/kanan meja) | Dihapus |
+| Model CoreML, retensi data, auto-start, video live hanya saat ditonton | Selesai sejak versi kantor |
 
 ### Kualitas kode
 
-- 46 test Python (`pytest`) dan 10 test Laravel (`php artisan test`) lulus.
-- Notebook gender sudah dijalankan; notebook detector restoran belum.
+- 62 test Python (`pytest`) dan 12 test Laravel (`php artisan test`) lulus.
 
 ---
 
 ## 3. Yang Akan Dikerjakan
 
-### Minggu ini
-
-- Uji ulang hitungan pengunjung dan lama di ruangan dengan 3–4 orang yang keluar-masuk; cocokkan dengan hitungan manual.
-- Uji gender di kamera. Jika banyak `unknown`, pertimbangkan menurunkan `gender_min_height_ratio`.
-- Pasang kamera di posisi tetap, lalu gambar zona `sisi_kiri` dan `sisi_kanan` (`python scripts/draw_zones.py --source rtsp`). Garis pintu opsional.
-- Uji laptop, suhu Mac, dan FPS dengan model CoreML selama satu hari kerja.
-- Pasang auto-start (`bash scripts/autostart.sh install`) dan izinkan `php` / `python` di firewall macOS supaya dashboard bisa dibuka dari HP.
-- Push commit lokal ke GitHub.
-- Tentukan cara backup ke Google Drive: kirim manual lewat AirDrop ke iPhone, atau pasang Google Drive for desktop lalu isi `RCIS_BACKUP_DIR` (otomatis).
-
-### Tahap restoran (nanti)
-
-- Jalankan `colab/train_restaurant_detector.ipynb` (class `waiter`, `plate_food`) dan cek lisensi dataset di [docs/DATASETS.md](docs/DATASETS.md).
-- Di `configs/detection.yaml`: `restaurant_path: "models/restaurant_detector.pt"` dan `staff_min_tables: 3`.
-- Uji waktu tunggu makanan dan deteksi pelayan di restoran asli.
-- Opsional: integrasi Frigate untuk rekaman.
+- Training `colab/train_restaurant_detector.ipynb` di Colab (perkiraan 30–60 menit dengan T4), lalu taruh `restaurant_detector.pt` di `models/`.
+- Uji di ruang kantor dengan alur restoran, memakai **database sementara** (data uji tidak masuk `rcis`): meja terdeteksi, duduk, rombongan, tunggu makanan (bawa piring berisi makanan), pintu.
+- Gambar garis pintu setelah kamera terpasang tetap.
+- Setel angka dari hasil uji (`table_margin`, `sitting_min_seconds`, `table_refresh_seconds`).
+- Di restoran: `area_grid: [3, 3]` dan jam buka/tutup (`open_hour`, `close_hour`).
+- Opsional: kunci IP kamera di router, backup ke Google Drive, batasi akun MySQL ke database `rcis`.
 
 ---
 
@@ -135,33 +115,30 @@ Tips: zona harus mencakup **permukaan meja di depan kursi**, bukan hanya lantai,
 
 ### Kelebihan
 
-- **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, foto alert diburamkan.
+- **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, foto alert diburamkan, rombongan tanpa tebakan usia/hubungan.
+- **Meja boleh dipindah:** meja dikenali otomatis, tidak perlu digambar ulang.
 - **Gratis dan lokal:** tidak perlu server, cloud, atau langganan.
-- **Fitur kantor tanpa training:** orang dan laptop memakai model COCO bawaan YOLO11.
-- **Real time dan ringan di Mac:** model berjalan di Neural Engine (CoreML), 26.9 FPS pada video contoh di MacBook Air M4.
-- **Satu file pengaturan:** semua threshold di `configs/detection.yaml`; pindah kantor ↔ restoran cukup ubah config.
-- **Tahan gangguan:** kamera putus akan tersambung ulang otomatis; database di-backup setiap jam dan saat program berhenti; data lama dihapus otomatis sesuai batas umur data.
+- **Real time dan ringan di Mac:** model orang berjalan di Neural Engine (CoreML), sekitar 27 FPS pada video contoh di MacBook Air M4.
+- **Satu file pengaturan:** semua angka batas di `configs/detection.yaml`.
+- **Tahan gangguan:** kamera putus tersambung ulang otomatis; backup tiap jam; data lama dihapus otomatis; tanpa model restoran program tetap jalan.
 - **Bisa dipantau banyak orang:** dashboard dengan akun admin dan petugas lewat Wi-Fi yang sama, dan notifikasi Telegram.
-- **Teruji:** 56 test otomatis (46 Python, 10 Laravel).
+- **Teruji:** 74 test otomatis (62 Python, 12 Laravel).
 
 ### Kekurangan
 
-- **Kamera PTZ:** jika kamera diputar (manual atau auto-tracking), zona (jika dipakai) jadi salah dan arah datang bergeser; matikan auto-tracking/patrol.
+- **Model meja belum dilatih dan belum diuji di kamera:** akurasi meja, piring, dan pelayan dari CCTV belum diketahui. Dataset dilatih dari foto restoran lain, jadi bisa berbeda di ruangan Anda.
+- **Pelayan di kantor:** model `waiter` dilatih dengan seragam restoran, jadi kemungkinan besar tidak mengenali "pelayan" saat uji di kantor.
+- **Rombongan hanya dari meja:** orang yang datang bersama tapi duduk di dua meja terhitung dua rombongan. Ukuran rombongan baru tercatat setelah meja ditinggalkan.
+- **Kamera PTZ:** jika kamera diputar, garis pintu dan area jadi salah; matikan auto-tracking/patrol.
+- **Satu kamera:** meja atau pintu di luar pandangan kamera tidak terhitung.
 - **ID tracker bisa berganti:** orang yang tertutup benda/orang lain bisa dihitung dua kali.
-- **"Pakai laptop" hanya perkiraan:** artinya ada laptop di dekat orang selama ≥ 5 detik. Sistem tidak tahu laptop benar-benar dipakai.
-- **Model CoreML belum diuji lama:** suhu Mac dan kestabilan selama satu hari kerja dengan kamera belum diukur.
-- **Gender hanya estimasi kasar:** akurasi validasi 81%, dan orang yang tingginya kurang dari 25% tinggi gambar tercatat `unknown`.
+- **Gender hanya estimasi kasar:** akurasi validasi 81%, dan orang yang kecil di gambar tercatat `unknown`.
 - **Blur hanya untuk orang yang terdeteksi:** orang yang tidak terdeteksi tidak ikut diburamkan.
-- **Mac harus menyala terus** dan hanya mendukung satu kamera per proses.
-- **IP kamera bisa berubah** setiap pindah Wi-Fi atau restart router (sebaiknya IP dikunci di router).
-- **Backup masih di Mac:** belum otomatis ke Google Drive.
-- **Akun MySQL aplikasi terlalu luas:** masih punya hak ke semua database di XAMPP; SQL pembatasan ke `rcis` sudah diuji, belum dijalankan.
-- **Alert di luar jam kerja tidak mengenal lembur atau hari libur:** siapa pun yang terlihat di luar 08.00–17.00 memicu alert tiap 10 menit.
-- **Dashboard tanpa HTTPS:** password login terkirim tanpa enkripsi, jadi hanya untuk jaringan kantor; jangan dibuka ke internet.
-- **Data bisa hilang jika MySQL mati:** data ditahan di memori; jika program dimatikan sebelum MySQL hidup lagi, data yang tertahan hilang.
-- **Lisensi jika dijual:** detector dan tracker memakai kode Ultralytics (AGPL-3.0); penjualan butuh lisensi Enterprise atau penggantian keduanya.
-- **Log auto-start:** hanya dirapikan (di atas 50 MB) saat program dinyalakan ulang.
-- **Lisensi dataset restoran** (Roboflow) belum terverifikasi penuh.
+- **Mac harus menyala terus.** IP kamera bisa berubah saat pindah Wi-Fi atau restart router.
+- **Dashboard tanpa HTTPS:** hanya untuk jaringan lokal; jangan dibuka ke internet.
+- **Data bisa hilang jika MySQL mati** dan program dimatikan sebelum MySQL hidup lagi.
+- **Akun MySQL aplikasi terlalu luas:** masih punya hak ke semua database di XAMPP.
+- **Lisensi jika dijual:** detector dan tracker memakai kode Ultralytics (AGPL-3.0); dataset meja CC BY 4.0 (wajib mencantumkan sumber).
 
 ---
 
@@ -192,7 +169,7 @@ Detail: [docs/CAMERA_SETUP.md](docs/CAMERA_SETUP.md).
 ```bash
 source .venv/bin/activate
 export PYTHONPATH=src
-python scripts/draw_zones.py --source rtsp
+python scripts/draw_zones.py --source rtsp   # pintu, sekali saja
 python -m rcis.cli --rtsp --web
 ```
 
@@ -214,7 +191,7 @@ python -m rcis.cli --rtsp --web
 
 1. Upload notebook dari folder `colab/` ke [colab.research.google.com](https://colab.research.google.com).
 2. Runtime → Change runtime type → **T4 GPU** → Run all. Jika terputus, Run all lagi: training lanjut dari checkpoint di Drive.
-3. Download file `.pt` dari `MyDrive/cctv_resto/models/` ke folder `models/` project ini.
+3. Download file `.pt` dari `MyDrive/cctv_resto/models/` ke folder `models/` project ini (`restaurant_detector.pt` untuk meja/piring/pelayan, `gender_classifier.pt` untuk gender).
 
 ### Test
 

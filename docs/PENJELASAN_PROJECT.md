@@ -2,10 +2,10 @@
 
 Catatan ini menjelaskan project dengan bahasa sederhana: apa gunanya, bagaimana cara kerjanya, cara memakainya, dan isi tiap file.
 
-> **Status per 15 November 2026**
-> - **Sudah jalan:** versi kantor. Menghitung orang, lama di ruangan, laptop, gender, alert, dan dashboard.
-> - **Sedang dirancang:** perombakan ke versi restoran. Bagian bertanda **(rencana)** di catatan ini belum ada di kode.
-> - Uji coba tetap dilakukan di ruang kantor dengan satu CCTV.
+> **Status per 16 November 2026**
+> - **Kode versi restoran selesai** dan lulus 62 test Python + 12 test Laravel.
+> - **Belum diuji dengan kamera:** meja, piring makanan, dan pelayan menunggu model `restaurant_detector.pt` yang dilatih di Colab.
+> - Uji coba dilakukan di ruang kantor dengan satu CCTV, memakai database sementara.
 
 ---
 
@@ -50,33 +50,25 @@ Keduanya bertemu di **MySQL**: Python menulis, Laravel membaca.
 
 ## 3. Logika: bagaimana sistem menilai
 
-### Yang sudah ada di kode
-
 | Yang diukur | Cara menilainya |
 |---|---|
 | **Orang** | YOLO11 menemukan kotak "person" di setiap gambar (keyakinan ≥ 0.35) |
 | **Nomor orang** | ByteTrack memberi nomor sementara. Jika nomor baru muncul di dekat nomor yang baru hilang, dianggap orang yang sama (supaya tidak dihitung dua kali) |
 | **Satu kunjungan** | Dari pertama terlihat sampai hilang lebih dari 5 detik. Kunjungan kurang dari 2 detik dibuang karena dianggap gangguan |
-| **Masuk dari sisi mana** | Sisi gambar tempat orang pertama terlihat: kiri, kanan, atas, atau bawah |
-| **Masuk/keluar pintu** | Jika garis pintu digambar: orang yang melintasi garis dihitung masuk atau keluar |
-| **Duduk** | Titik kaki hampir diam ≥ 10 detik di zona meja |
+| **Masuk/keluar, pintu** | Orang yang melintasi garis pintu dihitung masuk atau keluar di pintu itu. Bisa beberapa pintu bernama ("pintu_depan") |
+| **Masuk dari sisi mana** | Jika belum ada garis pintu: sisi gambar tempat orang pertama terlihat (kiri, kanan, depan, belakang) |
+| **Meja** | Dikenali otomatis oleh model (class `table`) dari model restoran, yang dijalankan tiap 3 gambar. Daftar meja pertama dibuat setelah 5 putaran deteksi, lalu diperbarui tiap 5 menit: kotak yang muncul di ≥ 50% putaran dianggap meja. Meja yang posisinya sama tetap bernama sama (`meja_1`); meja yang sedang ditempati tidak dihapus walaupun tertutup orang |
+| **Bagian ruangan** | Gambar dibagi otomatis lewat `area_grid`. `[1, 1]` = satu area "ruangan" (uji di kantor), `[3, 3]` = 9 area: depan/tengah/belakang × kiri/tengah/kanan. "Depan" = bagian bawah gambar, paling dekat kamera |
+| **Duduk di meja** | Titik kaki orang berada di kotak meja yang diperlebar 25% tiap sisi (kaki orang duduk ada di samping meja), dan hampir diam ≥ 30 detik |
+| **Sesi meja** | Dimulai saat orang pertama duduk, selesai saat meja kosong ≥ 2 menit |
+| **Jenis rombongan** | Jumlah orang terbanyak yang duduk bersamaan di meja itu selama satu sesi: sendiri (1), berdua (2), kelompok (3–4), rombongan (5+). Tidak menebak usia atau hubungan |
 | **Waktu tunggu makanan** | Dari mulai duduk sampai piring makanan terlihat di meja ≥ 3 detik. Piring yang sudah ada sebelum duduk tidak dihitung |
-| **Pelayan** | Orang yang dikenali model `waiter`, atau yang mendatangi banyak meja. Tidak dihitung sebagai pengunjung |
+| **Pelayan** | Orang yang dikenali model `waiter`, atau yang mendatangi ≥ 3 meja berbeda. Tidak dihitung sebagai pengunjung atau anggota rombongan |
 | **Gender** | Tebakan dari beberapa gambar tubuh per orang. `unknown` jika ragu. Hanya untuk statistik, bukan identitas |
 | **Maks. orang bersamaan** | Jumlah kunjungan yang waktunya saling bertumpuk paling banyak |
 | **Alert** | Orang di luar jam 08–17, atau masuk zona terlarang. Foto disimpan setelah kepala diburamkan, lalu dikirim ke Telegram |
 
-### Perubahan untuk restoran (rencana)
-
-| Yang diukur | Cara menilainya |
-|---|---|
-| **Meja** | Dikenali otomatis oleh model `table` hasil training Colab, dicek ulang tiap 5 menit. Tidak perlu digambar, jadi meja boleh dipindah |
-| **Bagian ruangan** | Gambar dibagi otomatis lewat `area_grid`. `[1, 1]` = satu area (uji di kantor), `[3, 3]` = 9 area: depan/tengah/belakang × kiri/tengah/kanan |
-| **Duduk di meja** | Kotak orang menempel ke kotak meja dan hampir diam ≥ 30 detik |
-| **Sesi meja** | Dimulai saat orang pertama duduk, selesai saat meja kosong ≥ 2 menit |
-| **Jenis rombongan** | Jumlah orang terbanyak yang duduk di meja itu selama satu sesi: sendiri (1), berdua (2), kelompok (3–4), rombongan (5+). Tidak menebak usia atau hubungan |
-| **Pintu** | Beberapa pintu bisa digambar sekali dan diberi nama ("pintu depan"). Jika belum digambar, kembali memakai sisi gambar |
-| **Laptop, sisi kiri/kanan meja** | Dihapus (khusus versi kantor) |
+Tanpa file `models/restaurant_detector.pt`, meja, rombongan, tunggu makanan, dan pelayan mati (ada peringatan di log). Kunjungan, pintu, lama tinggal, gender, dan alert tetap jalan.
 
 ---
 
@@ -123,7 +115,7 @@ source .venv/bin/activate
 python scripts/draw_zones.py --source rtsp
 ```
 
-Tekan `l`, klik 2 titik di pintu, lalu `s` untuk menyimpan. Hasilnya tersimpan di `configs/zones.yaml`.
+Tekan `l`, klik 2 titik melintang di ambang pintu, lalu ketik nama pintunya di Terminal (misalnya `pintu_depan`). Ulangi untuk pintu lain, lalu tekan `s` untuk menyimpan ke `configs/zones.yaml`. Meja tidak digambar.
 
 ### Training model di Google Colab (bukan di Mac)
 
@@ -159,7 +151,7 @@ cd dashboard && php artisan test                  # test dashboard
 | File | Isi |
 |---|---|
 | `detection.yaml` | Semua angka batas: keyakinan deteksi, lama hilang = keluar, jam kerja, backup, retensi, model yang dipakai |
-| `zones.yaml` | Pintu dan zona hasil `draw_zones.py`. Tidak masuk git karena tiap ruangan berbeda |
+| `zones.yaml` | Pintu (dan zona opsional seperti gudang) hasil `draw_zones.py`. Meja tidak ada di sini. Tidak masuk git karena tiap ruangan berbeda |
 | `zones.example.yaml`, `camera.example.yaml` | Contoh format |
 
 ### `src/rcis/`: mesin analitik (Python)
@@ -203,7 +195,7 @@ cd dashboard && php artisan test                  # test dashboard
 | `run_engine.sh`, `run_dashboard.sh` | Menjalankan mesin analitik / dashboard |
 | `autostart.sh` | Memasang keduanya agar menyala sendiri saat Mac login |
 | `rotate_log.sh` | Memindah log di atas 50 MB ke `.log.1` |
-| `draw_zones.py` | Menggambar pintu/zona di gambar kamera |
+| `draw_zones.py` | Menggambar garis pintu bernama (dan zona opsional) di gambar kamera |
 | `inspect_camera.py` | Mencari kamera/webcam yang tersedia |
 | `telegram_test.py` | Mengirim pesan uji ke Telegram |
 | `check_datasets.py` | Mengecek dataset Roboflow (jumlah gambar, kelas, lisensi) sebelum training |
@@ -226,11 +218,11 @@ cd dashboard && php artisan test                  # test dashboard
 | Tabel | Isi satu baris |
 |---|---|
 | `visits` | Satu kunjungan: jam masuk, jam keluar, lama, sisi datang, tebakan gender, pengunjung atau pelayan |
-| `line_crossings` | Satu orang melintasi garis pintu: masuk atau keluar, jamnya |
+| `line_crossings` | Satu orang melintasi garis pintu: nama pintu, masuk atau keluar, jamnya |
 | `zone_events` | Satu orang berada di satu zona: mulai, selesai, lama |
-| `table_sessions` | Satu sesi meja: mulai duduk, makanan datang, waktu tunggu, selesai |
+| `table_sessions` | Satu sesi meja (satu rombongan): nomor meja sementara, area, jumlah orang, mulai duduk, makanan datang, waktu tunggu, selesai |
 | `alerts` | Satu alert: jenis, jam, lokasi foto terburam |
-| `live_status` | Angka "saat ini" (orang di ruangan, FPS), diperbarui tiap 5 detik |
+| `live_status` | Angka "saat ini" (orang di dalam, meja terisi, meja menunggu makanan, FPS), diperbarui tiap 5 detik |
 | `users` | Akun dashboard (password terenkripsi) |
 
 Tidak ada foto, video, wajah, atau nama pengunjung di database. Nomor orang hanya sementara dan diulang dari awal setiap program dinyalakan.
@@ -244,7 +236,7 @@ Data lama dihapus otomatis: event dan foto alert setelah 30 hari, kunjungan sete
 ### Uji di ruang kantor (sekarang)
 
 - Satu CCTV di sudut atas ruangan (sekitar 2 m), serong ke bawah, menangkap seluruh ruangan.
-- `area_grid: [1, 1]` (rencana): seluruh ruangan dihitung sebagai satu area.
+- `area_grid: [1, 1]`: seluruh ruangan dihitung sebagai satu area.
 - Meja kantor kemungkinan tetap dikenali model meja hasil training, karena dari atas bentuknya mirip meja makan.
 - Waktu tunggu makanan diuji dengan membawa piring berisi makanan ke meja.
 - Pelayan kemungkinan tidak dikenali di kantor, karena modelnya dilatih dengan seragam restoran.

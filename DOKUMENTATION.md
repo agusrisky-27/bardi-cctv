@@ -225,3 +225,31 @@ Belum ada catatan.
 - Mac di jaringan hotspot dan kamera tidak ditemukan di jaringan itu, jadi semua tugas kamera masih tertunda: gambar zona, pasang auto-start, buka dashboard dari HP, uji akurasi, ukur performa, dan penyetelan angka.
 - MySQL XAMPP sedang mati, jadi hasil SQL pembatasan belum bisa dicek.
 - Belum di-push ke GitHub (keputusan user).
+
+---
+
+## Minggu 3 — 16 s.d. 22 November 2026
+
+### Senin, 16 November 2026
+
+**Dikerjakan:**
+- Project dirombak dari kasus kantor ke **kasus restoran** (rancangan: `docs/superpowers/specs/2026-11-16-restoran-design.md`, rencana: `docs/superpowers/plans/2026-11-16-restoran.md`). Dikerjakan di branch `restoran`.
+- Fitur kantor dihapus: deteksi laptop dan zona sisi kiri/kanan meja.
+- **Meja dikenali otomatis** oleh model restoran (class `table`), tanpa digambar. Daftar meja dibuat setelah 5 putaran deteksi, lalu diperbarui tiap 5 menit, jadi meja boleh dipindah. Meja yang sedang ditempati tidak hilang walaupun tertutup orang.
+- **Area ruangan** otomatis lewat `area_grid` (`[1, 1]` untuk uji kantor, `[3, 3]` untuk restoran).
+- **Jenis rombongan** dari jumlah orang terbanyak yang duduk bersamaan di satu meja: sendiri / berdua / kelompok 3–4 / rombongan 5+. Tidak menebak usia atau hubungan.
+- **Beberapa pintu bernama** (`pintu_depan`, `pintu_samping`); format lama satu garis pintu tetap terbaca.
+- Dashboard **satu halaman** restoran: saat ini (orang, meja terisi, meja menunggu makanan), ringkasan, masuk/keluar per jam, pintu terramai, jenis rombongan, tunggu makanan per rombongan, area, gender, alert. CSV ikut disesuaikan.
+- Database: migrasi `2026_11_16_000000_restaurant_columns` (kolom `area`, `party_size`, `door`, penghitung meja; tabel laptop dihapus), `dashboard/database/rcis.sql` dibuat ulang.
+- Notebook Colab melatih `table`, `plate_food`, `waiter` dari dataset Restaurant Tables (CC BY 4.0). Dataset Ramada tidak dipakai karena mejanya tidak dilabeli.
+- Catatan penjelasan project: `docs/PENJELASAN_PROJECT.md`.
+
+**Hasil:**
+- Test: 62 Python + 12 Laravel lulus.
+- Uji singkat dengan `data/videos/sample.mp4` dan database sementara: engine jalan (~27 FPS) tanpa model restoran (peringatan, bukan crash); login, dashboard, statistik, status live, dan CSV semua HTTP 200; skrip halaman lolos cek sintaks.
+- Skema baru diuji di MariaDB sementara: Python menulis area, jumlah orang, nama pintu, dan status live dengan benar; backup jalan.
+
+**Kendala:**
+- Kamera tidak terjangkau saat uji (IP berubah lagi), jadi uji memakai video contoh.
+- Model meja belum dilatih (jaringan lambat), jadi meja, rombongan, dan tunggu makanan belum bisa dicek di kamera.
+- Pelindung rumus di CSV mengubah tanda strip kosong menjadi `'-`. Diperbaiki dan diberi test.

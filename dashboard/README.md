@@ -62,7 +62,7 @@ Buka `http://127.0.0.1:8080` dan masuk dengan akun admin. Akun petugas dibuat di
 
 ## Unduh rekap
 
-Tombol **Unduh rekap (CSV)** di dashboard mengunduh rentang yang sedang dipilih (hari ini / kemarin / 7 hari / 30 hari): ringkasan, kunjungan per jam atau per hari, sisi kiri/kanan, pemakaian laptop per orang, dan daftar semua kunjungan. File terbuka langsung di Excel atau Numbers (pemisah `;`, desimal koma).
+Tombol **Unduh rekap (CSV)** di dashboard mengunduh rentang yang sedang dipilih (hari ini / kemarin / 7 hari / 30 hari): ringkasan, masuk/keluar per jam atau per hari, pintu, jenis rombongan, area ruangan, dan daftar semua kunjungan. File terbuka langsung di Excel atau Numbers (pemisah `;`, desimal koma).
 
 ## Catatan
 

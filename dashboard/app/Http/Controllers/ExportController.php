@@ -77,6 +77,7 @@ class ExportController extends Controller
     /** Spreadsheet formula injection guard for text cells (zone names are typed by people). */
     private function cell(mixed $value): mixed
     {
-        return is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
+        // a lone "-" (no value) cannot start a formula
+        return is_string($value) && $value !== '-' && preg_match('/^[=+\-@\t\r]/', $value) ? "'".$value : $value;
     }
 }

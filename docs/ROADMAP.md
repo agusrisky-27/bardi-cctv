@@ -43,14 +43,13 @@ This roadmap documents the phased engineering progression of the **Restaurant CC
 - [ ] Compare with a manual count on the office camera (`CHECKLIST_SENIN.md` section F).
 - **Acceptance Criteria**: Comparison between manual counting ground truth and automated counts.
 
-### Phase 5: Zone Analytics, Laptop Use & Heatmap (Code done, camera test pending)
-- [x] Polygon zones in `configs/zones.yaml`, drawn with `scripts/draw_zones.py`.
-- [x] Time per zone (office: left / right side of the table).
-- [x] Laptop use per person (COCO class 63, CoreML model `yolo11s.mlpackage`).
+### Phase 5: Zones, Gender & Heatmap (Code done, camera test pending)
+- [x] Named door lines and optional zones in `configs/zones.yaml`, drawn with `scripts/draw_zones.py`.
 - [x] Gender estimate as an aggregate statistic.
 - [x] Spatial heatmap.
-- [ ] Draw the two office zones on the mounted camera and check laptop and gender results.
-- **Acceptance Criteria**: Zones report dwell duration close to a stopwatch measurement.
+- [x] Office features (laptop use, left/right side of the table) removed on 2026-11-16 for the restaurant case.
+- [ ] Draw the doors on the mounted camera and check gender results.
+- **Acceptance Criteria**: Door counts close to a manual count.
 
 ### Phase 6: Dashboard (Done)
 - [x] Python writes straight to MySQL `rcis` (XAMPP), with an in-memory queue while MySQL is down.
@@ -58,9 +57,12 @@ This roadmap documents the phased engineering progression of the **Restaurant CC
 - [x] Python `--web` serves only the live video, heatmap and alert photo, embedded with a signed link.
 - Replaced the earlier plan (FastAPI + SQLite + React).
 
-### Phase 7: Restaurant Stage (Later)
-- [ ] Table sessions and waiting time for food (code exists, needs the restaurant models trained in Colab).
-- [ ] Sitting status at tables (removed from the office case).
+### Phase 7: Restaurant Case (Code done 2026-11-16, model training and camera test pending)
+- [x] Tables detected by the restaurant model (no drawing), refreshed every 5 minutes, area grid.
+- [x] Table sessions with party size (alone / two / 3–4 / 5+) and food wait time.
+- [x] One-page restaurant dashboard and CSV.
+- [ ] Train `colab/train_restaurant_detector.ipynb` (`table`, `plate_food`, `waiter`).
+- [ ] Test in the office room with temporary data, then in a restaurant.
 - [ ] POS/KDS timestamp ingestion interface for order correlation.
 - **Acceptance Criteria**: Explicit boundary between visual estimates and verified POS order events.
 

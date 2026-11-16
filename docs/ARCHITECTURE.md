@@ -2,7 +2,7 @@
 
 ## 1. Overview & Architectural Philosophy
 
-The **Restaurant CCTV Intelligence System (RCIS)** transforms passive CCTV video feeds into structured operational analytics. The first deployment is one office room (people count, time in the room, laptop use, left/right side of the table, gender estimate); the restaurant case comes later.
+The **Restaurant CCTV Intelligence System (RCIS)** transforms passive CCTV video feeds into structured operational analytics for a restaurant: people in/out per door, where guests sit, how long they stay, how long food takes, and group size per table. It is tested in an office room with the restaurant pipeline before going to a restaurant.
 
 ### Core Architectural Principles:
 1. **Separation of Concerns**: Video acquisition, object detection, state tracking, and business analytics are strictly decoupled behind abstract interfaces.
@@ -23,22 +23,24 @@ flowchart TD
     end
 
     subgraph Perception ["2. Perception"]
-        VSA -->|"BGR frame"| DE["YOLO11s CoreML: person + laptop"]
+        VSA -->|"BGR frame"| DE["YOLO11s CoreML: person"]
+        VSA -->|"every 3rd frame"| RD["restaurant_detector.pt: table, plate_food, waiter"]
         DE --> TE["ByteTrack (Ultralytics BYTETracker)"]
         TE -->|"track_id, box, footpoint"| OBJ["Tracked people"]
     end
 
     subgraph Analytics ["3. Analytics"]
-        OBJ --> PC["Visits and door line"]
-        OBJ --> ZA["Zones: left / right side, dwell time"]
-        OBJ --> LP["Laptop use"]
+        OBJ --> PC["Visits and named doors"]
+        RD --> TB["Detected tables (refreshed every 5 min) + area grid"]
+        OBJ --> TB
+        TB --> LP["Table sessions: party size, food wait"]
         OBJ --> GE["Gender estimate (vote per track)"]
         OBJ --> AL["Alerts (face-blurred snapshot)"]
     end
 
     subgraph Storage ["4. Storage and presentation"]
         PC --> DB[("MySQL rcis (XAMPP)")]
-        ZA --> DB
+        TB --> DB
         LP --> DB
         GE --> DB
         AL --> DB
@@ -58,9 +60,9 @@ flowchart TD
 - **`FileVideoSource`**, **`WebcamSource`**, **`RTSPSource`** (reconnects when the stream drops).
 
 ### 3.2 Detection (`src/rcis/detection/`)
-- **`YOLODetector`**: Ultralytics YOLO11s, COCO class `0` (person) and `63` (laptop) in one model call.
+- **`YOLODetector`**: Ultralytics YOLO11s, COCO class `0` (person).
+- **`RestaurantDetector`** (`src/rcis/restaurant.py`): optional second model trained in Colab with classes `table`, `plate_food`, `waiter`. Missing file = tables, food wait and waiter detection off.
 - Default model is `models/yolo11s.mlpackage` (CoreML, runs on the Apple Neural Engine). If that file is missing, the detector falls back to `models/yolo11s.pt`.
-- Laptops use their own lower threshold (`analytics.laptop_min_confidence`); people keep `detection.confidence_threshold`.
 
 ### 3.3 Tracking (`src/rcis/tracking/`)
 - **`ByteTrackTracker`** wraps `ultralytics.trackers.byte_tracker.BYTETracker` (AGPL-3.0) and returns `sv.Detections` with a temporary `tracker_id`.
@@ -68,11 +70,14 @@ flowchart TD
 
 ### 3.4 Analytics (`src/rcis/analytics.py`, `gender.py`, `security.py`)
 - **Visits**: one row per person from first seen to gone for `visit_timeout_seconds`. A person who leaves and comes back is a new visit.
-- **Zones** (`configs/zones.yaml`): point-in-polygon on the footpoint, time per zone (office: `sisi_kiri`, `sisi_kanan`).
-- **Laptop use**: a laptop inside the person's expanded box for at least `laptop_min_seconds`.
+- **Doors** (`configs/zones.yaml`, `doors:`): named lines; crossing one writes `line_crossings` with the door name. No doors = entry side from the image edge.
+- **Tables**: table boxes from the restaurant model are clustered over a window (`table_refresh_seconds`, first list after 5 rounds); a box seen in ≥ `table_min_presence` of the rounds is a table. Tables keep their name by IoU; an occupied table is never dropped. Each table becomes a zone of kind `table` (box widened by `table_margin`), so the sitting, session, food and staff logic works on it unchanged.
+- **Areas**: `area_name()` maps the table center to `area_grid` rows (belakang/tengah/depan) × columns (kiri/tengah/kanan).
+- **Zones** (optional, hand-drawn): `restricted`, `staff` and other areas; time per zone.
+- **Sitting / sessions**: feet inside a table zone and nearly still for `sitting_min_seconds` (30 s). A session ends after `table_merge_gap_seconds` (120 s) empty; `party_size` = most people seated at once (staff excluded).
 - **Gender estimate**: optional classifier, majority vote per track, stored only as a label on the visit.
 - **Alerts**: restricted zone and after-hours; the snapshot is saved with faces blurred and can be sent to Telegram.
-- **Office mode** (current config): no sitting status, loitering alert off (`loiter_seconds: 0`), no restaurant models.
+- **Current config**: `area_grid: [1, 1]` for the office test, loitering alert off (`loiter_seconds: 0`), after-hours alert 08–17.
 
 ### 3.5 Storage (`src/rcis/storage.py`)
 - Python writes rows straight to the MySQL database `rcis` (XAMPP), the same database the dashboard reads. The tables come from `dashboard/database/rcis.sql`.

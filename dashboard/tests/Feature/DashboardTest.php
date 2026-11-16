@@ -170,6 +170,7 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString("'=pintu;1;0", $csv); // formula injection neutralised
         $this->assertStringContainsString('"Jenis rombongan";Rombongan', $csv);
         $this->assertStringContainsString('Berdua;1', $csv);
+        $this->assertStringContainsString('ruangan;1;-;10,0', $csv); // still seated: no duration yet, plain dash
         $this->assertStringContainsString(';Laki-laki', $csv);
         $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
     }

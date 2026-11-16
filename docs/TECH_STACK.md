@@ -11,7 +11,7 @@ This document outlines the software stack selected for the **Restaurant CCTV Int
 | **Runtime** | Python | 3.12.10 | PSF License | Core application runtime |
 | **Compute Framework** | PyTorch (`torch`) | 2.15.0 | Modified BSD | Tensor operations & Apple Silicon MPS backend |
 | **Vision Utilities** | OpenCV (`opencv-python`) | 5.0.0 | Apache 2.0 | Video I/O, image decoding, frame operations |
-| **Object Detection** | Ultralytics YOLO (`ultralytics`) | 8.4.203 | AGPL-3.0 / Enterprise | Real-time person and laptop detection |
+| **Object Detection** | Ultralytics YOLO (`ultralytics`) | 8.4.203 | AGPL-3.0 / Enterprise | Real-time person detection; restaurant model (table, plate_food, waiter) trained in Colab |
 | **Model Runtime** | CoreML (`coremltools`) | 9.0 | BSD-3-Clause | Runs `yolo11s.mlpackage` on the Apple Neural Engine |
 | **Object Tracking** | `ultralytics.trackers.byte_tracker.BYTETracker` | 8.4.203 | AGPL-3.0 / Enterprise | Temporary track ID association across frames |
 | **Vision Utilities** | Roboflow Supervision | 0.31.5 | MIT License | `sv.Detections` data structure, annotators |

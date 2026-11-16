@@ -105,15 +105,15 @@ class VideoAnalyticsPipeline:
             return None
         zones_path = Path(cfg.zones_path)
         if zones_path.exists():
-            zones, line = load_zones(zones_path, meta.width, meta.height)
+            zones, doors = load_zones(zones_path, meta.width, meta.height)
         else:  # no example zones: they belong to another room and only confuse
-            zones, line = [], None
-            logger.warning("%s not found: running without zones / door line. Draw them with scripts/draw_zones.py",
+            zones, doors = [], []
+            logger.warning("%s not found: running without zones / doors. Draw them with scripts/draw_zones.py",
                            cfg.zones_path)
         storage = Storage.from_env()
-        logger.info("Analytics: %d zones, door line: %s, DB: MySQL %s/%s", len(zones), line is not None,
+        logger.info("Analytics: %d zones, doors: %s, DB: MySQL %s/%s", len(zones), [n for n, _ in doors] or "-",
                     os.environ.get("RCIS_MYSQL_HOST") or "127.0.0.1", os.environ.get("RCIS_MYSQL_DATABASE") or "rcis")
-        analytics = RestaurantAnalytics(cfg, (meta.width, meta.height), zones, line, storage)
+        analytics = RestaurantAnalytics(cfg, (meta.width, meta.height), zones, doors, storage)
         analytics.gender_lookup = self.gender.pop
         self.security = Security(self.config.security, analytics.storage)
         return analytics

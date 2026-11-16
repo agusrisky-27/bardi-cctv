@@ -61,8 +61,11 @@ class TrackState:
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
 
 
-def load_zones(path: str | Path, frame_w: int, frame_h: int) -> Tuple[List[Zone], Optional[sv.LineZone]]:
-    """Load zones + door line from YAML and convert to pixel coordinates."""
+Door = Tuple[str, sv.LineZone]
+
+
+def load_zones(path: str | Path, frame_w: int, frame_h: int) -> Tuple[List[Zone], List[Door]]:
+    """Load zones + named door lines from YAML (pixel coordinates). Old single `door_line` = door "pintu"."""
     with open(path, "r", encoding="utf-8") as f:
         data = yaml.safe_load(f) or {}
     scale = np.array([frame_w, frame_h], dtype=float)
@@ -77,13 +80,15 @@ def load_zones(path: str | Path, frame_w: int, frame_h: int) -> Tuple[List[Zone]
         poly = to_px(z["polygon"])
         zones.append(Zone(z["name"], z.get("kind", "area"), poly, sv.PolygonZone(poly, triggering_anchors=(ANCHOR,))))
 
-    line = None
+    doors = list(data.get("doors") or [])
     if data.get("door_line"):
-        s, e = to_px([data["door_line"]["start"], data["door_line"]["end"]])
-        line = sv.LineZone(
-            start=sv.Point(int(s[0]), int(s[1])), end=sv.Point(int(e[0]), int(e[1])), triggering_anchors=(ANCHOR,)
-        )
-    return zones, line
+        doors.append({"name": "pintu", **data["door_line"]})
+    lines = []
+    for d in doors:
+        s, e = to_px([d["start"], d["end"]])
+        lines.append((d["name"], sv.LineZone(
+            start=sv.Point(int(s[0]), int(s[1])), end=sv.Point(int(e[0]), int(e[1])), triggering_anchors=(ANCHOR,))))
+    return zones, lines
 
 
 class RestaurantAnalytics:
@@ -92,13 +97,13 @@ class RestaurantAnalytics:
         config: AnalyticsConfig,
         frame_wh: Tuple[int, int],
         zones: List[Zone],
-        door_line: Optional[sv.LineZone] = None,
+        doors: Optional[List[Door]] = None,
         storage: Optional[Storage] = None,
     ) -> None:
         self.cfg = config
         self.w, self.h = frame_wh
         self.zones = zones
-        self.door_line = door_line
+        self.doors = list(doors or [])
         self.storage = storage
         self.tracks: Dict[int, TrackState] = {}
         self.count_in = 0
@@ -137,9 +142,7 @@ class RestaurantAnalytics:
                 waiter_hit = sv.box_iou_batch(detections.xyxy, waiters.xyxy).max(axis=1) > 0.4
             feet = detections.get_anchors_coordinates(ANCHOR)
             inside = {z.name: z.detector.trigger(detections) for z in self.zones}
-            crossed_in, crossed_out = (
-                self.door_line.trigger(detections) if self.door_line else (None, None)
-            )
+            crossings = [(name, *line.trigger(detections)) for name, line in self.doors]
             current = {int(tid) for tid in detections.tracker_id}
             for i, tid in enumerate(detections.tracker_id):
                 tid = int(tid)
@@ -160,12 +163,13 @@ class RestaurantAnalytics:
                     or any(z.kind == "staff" and z.name in st.zones for z in self.zones)
                 )
                 self._add_heat(x, y)
-                if crossed_in is not None and crossed_in[i]:
-                    self.count_in += 1
-                    self._store("add_line_crossing", tid, "in", st.entry_side, t)
-                if crossed_out is not None and crossed_out[i]:
-                    self.count_out += 1
-                    self._store("add_line_crossing", tid, "out", st.entry_side, t)
+                for door, crossed_in, crossed_out in crossings:
+                    if crossed_in[i]:
+                        self.count_in += 1
+                        self._store("add_line_crossing", tid, "in", st.entry_side, t, door)
+                    if crossed_out[i]:
+                        self.count_out += 1
+                        self._store("add_line_crossing", tid, "out", st.entry_side, t, door)
 
         self._expire(t)
         self._update_tables(t)
@@ -373,10 +377,10 @@ class RestaurantAnalytics:
         for x1, y1, x2, y2 in self._last_food:
             cv2.rectangle(frame, (int(x1), int(y1)), (int(x2), int(y2)), (0, 165, 255), 2)
             cv2.putText(frame, "makanan", (int(x1), int(y1) - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 165, 255), 1)
-        if self.door_line is not None:
-            s, e = self.door_line.vector.start, self.door_line.vector.end
+        for name, line in self.doors:
+            s, e = line.vector.start, line.vector.end
             cv2.line(frame, (int(s.x), int(s.y)), (int(e.x), int(e.y)), (0, 255, 255), 2)
-            cv2.putText(frame, f"IN {self.count_in}  OUT {self.count_out}", (int(s.x), int(s.y) - 8),
+            cv2.putText(frame, f"{name}: IN {line.in_count}  OUT {line.out_count}", (int(s.x), int(s.y) - 8),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
         if len(detections) and detections.tracker_id is not None:
             feet = detections.get_anchors_coordinates(ANCHOR)

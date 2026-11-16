@@ -85,3 +85,29 @@ def test_food_wait_seconds(tmp_path):
     s.set_food_arrived(sid, 1_700_000_090.0, 90.0)
     s.set_food_arrived(sid, 1_700_000_500.0, 500.0)  # later plates do not overwrite the first arrival
     assert s.conn.execute("SELECT wait_seconds FROM table_sessions").fetchone()[0] == 90.0
+
+
+def _doors_analytics(tmp_path, yaml_text: str) -> RestaurantAnalytics:
+    zones_yaml = tmp_path / "doors.yaml"
+    zones_yaml.write_text("coordinate_format: normalized\n" + yaml_text)
+    cfg = AnalyticsConfig(exports_dir=str(tmp_path), visit_timeout_seconds=3, heatmap_save_every_seconds=1e9)
+    zones, doors = load_zones(zones_yaml, W, H)
+    return RestaurantAnalytics(cfg, (W, H), zones, doors, memory_storage())
+
+
+def test_two_named_doors_record_door_name(tmp_path):
+    a = _doors_analytics(tmp_path, "doors:\n"
+                         "  - {name: pintu_depan, start: [0.0, 0.5], end: [0.2, 0.5]}\n"
+                         "  - {name: pintu_samping, start: [0.8, 0.0], end: [0.8, 0.2]}\n")
+    for i, y in enumerate([400, 450, 480, 520, 560, 600]):  # walks down through the front door only
+        a.update(_det(1, 100, y), i * 0.5)
+    doors = [r[0] for r in a.storage.conn.execute("SELECT door FROM line_crossings")]
+    assert doors == ["pintu_depan"]
+    assert a.count_in + a.count_out == 1
+
+
+def test_legacy_door_line_is_named_pintu(tmp_path):
+    zones_yaml = tmp_path / "old.yaml"
+    zones_yaml.write_text("coordinate_format: normalized\ndoor_line: {start: [0.0, 0.5], end: [0.2, 0.5]}\n")
+    zones, doors = load_zones(zones_yaml, W, H)
+    assert zones == [] and [name for name, _ in doors] == ["pintu"]

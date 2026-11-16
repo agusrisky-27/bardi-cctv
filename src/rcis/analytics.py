@@ -242,7 +242,7 @@ class RestaurantAnalytics:
                     st.tables_visited.add(z.name)
             elif not inside[z.name] and z.name in st.zones:
                 self._close_zone(tid, st, z.name, t)
-        st.sitting = (  # restaurant only (table sessions / food wait); office has no table zones
+        st.sitting = (  # seated = beside a table (table sessions / food wait)
             not st.is_staff
             and st.still_since is not None
             and t - st.still_since >= self.cfg.sitting_min_seconds

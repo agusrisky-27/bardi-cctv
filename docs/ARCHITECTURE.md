@@ -2,7 +2,7 @@
 
 ## 1. Overview & Architectural Philosophy
 
-The **Restaurant CCTV Intelligence System (RCIS)** transforms passive CCTV video feeds into structured operational analytics for a restaurant: people in/out per door, where guests sit, how long they stay, how long food takes, and group size per table. It is tested in an office room with the restaurant pipeline before going to a restaurant.
+The **Restaurant CCTV Intelligence System (RCIS)** transforms passive CCTV video feeds into structured operational analytics for a restaurant: people in/out per door, where guests sit, how long they stay, how long food takes, and group size per table. It is tested in a small room first, then installed in a restaurant.
 
 ### Core Architectural Principles:
 1. **Separation of Concerns**: Video acquisition, object detection, state tracking, and business analytics are strictly decoupled behind abstract interfaces.
@@ -77,7 +77,7 @@ flowchart TD
 - **Sitting / sessions**: feet inside a table zone and nearly still for `sitting_min_seconds` (30 s). A session ends after `table_merge_gap_seconds` (120 s) empty; `party_size` = most people seated at once (staff excluded).
 - **Gender estimate**: optional classifier, majority vote per track, stored only as a label on the visit.
 - **Alerts**: restricted zone and after-hours; the snapshot is saved with faces blurred and can be sent to Telegram.
-- **Current config**: `area_grid: [1, 1]` for the office test, loitering alert off (`loiter_seconds: 0`), after-hours alert 08–17.
+- **Current config**: `area_grid: [1, 1]` for the first test room, loitering alert off (`loiter_seconds: 0`), after-hours alert 08–17.
 
 ### 3.5 Storage (`src/rcis/storage.py`)
 - Python writes rows straight to the MySQL database `rcis` (XAMPP), the same database the dashboard reads. The tables come from `dashboard/database/rcis.sql`.

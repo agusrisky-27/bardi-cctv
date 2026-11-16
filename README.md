@@ -17,7 +17,7 @@ RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah
 - **Penyimpanan:** MySQL (XAMPP, database `rcis`) yang dipakai bersama dashboard, + backup `.sql` otomatis per jam di `data/backups/`.
 - **Tampilan:** dashboard Laravel satu halaman, multi-akun (admin/bos dan petugas) di [dashboard/](dashboard/README.md), dan notifikasi Telegram.
 - **Semua berjalan lokal di Mac.** Video tidak dikirim ke internet. Training model hanya di Google Colab, tidak pernah di Mac.
-- **Uji coba** dilakukan di ruang kantor dengan alur restoran, sebelum dipasang di restoran.
+- **Uji coba** dilakukan dulu di satu ruangan dengan data sementara, sebelum dipasang di restoran.
 
 ### Yang diukur
 
@@ -74,7 +74,7 @@ Meja tidak digambar. Yang digambar hanya pintu, sekali setelah kamera dipasang t
 
 ## 2. Progres Saat Ini (per 16 November 2026)
 
-### Sudah diuji dengan kamera asli (versi kantor, masih berlaku)
+### Sudah diuji dengan kamera asli
 
 | Fitur | Status |
 |---|---|
@@ -83,7 +83,7 @@ Meja tidak digambar. Yang digambar hanya pintu, sekali setelah kamera dipasang t
 | Jumlah orang saat ini (live) | Jalan |
 | Alert Telegram (zona terlarang, di luar jam 08.00–17.00) + blur kepala | Pesan tes masuk ke Telegram |
 
-### Perombakan restoran: kode selesai, belum diuji dengan kamera
+### Kode selesai, belum diuji dengan kamera
 
 | Fitur | Catatan |
 |---|---|
@@ -91,8 +91,7 @@ Meja tidak digambar. Yang digambar hanya pintu, sekali setelah kamera dipasang t
 | Beberapa pintu bernama | `scripts/draw_zones.py`, format lama `door_line` tetap terbaca |
 | Dashboard satu halaman restoran + CSV | Diuji dengan video contoh dan database sementara: semua halaman HTTP 200 |
 | Database | Migrasi `2026_11_16_000000_restaurant_columns` (kolom `area`, `party_size`, `door`, penghitung meja live; tabel laptop dihapus) |
-| Fitur kantor (laptop, sisi kiri/kanan meja) | Dihapus |
-| Model CoreML, retensi data, auto-start, video live hanya saat ditonton | Selesai sejak versi kantor |
+| Model CoreML, retensi data, auto-start, video live hanya saat ditonton | Selesai |
 
 ### Kualitas kode
 
@@ -103,7 +102,7 @@ Meja tidak digambar. Yang digambar hanya pintu, sekali setelah kamera dipasang t
 ## 3. Yang Akan Dikerjakan
 
 - Training `colab/train_restaurant_detector.ipynb` di Colab (perkiraan 30–60 menit dengan T4), lalu taruh `restaurant_detector.pt` di `models/`.
-- Uji di ruang kantor dengan alur restoran, memakai **database sementara** (data uji tidak masuk `rcis`): meja terdeteksi, duduk, rombongan, tunggu makanan (bawa piring berisi makanan), pintu.
+- Uji di satu ruangan memakai **database sementara** (data uji tidak masuk `rcis`): meja terdeteksi, duduk, rombongan, tunggu makanan (bawa piring berisi makanan), pintu.
 - Gambar garis pintu setelah kamera terpasang tetap.
 - Setel angka dari hasil uji (`table_margin`, `sitting_min_seconds`, `table_refresh_seconds`).
 - Di restoran: `area_grid: [3, 3]` dan jam buka/tutup (`open_hour`, `close_hour`).
@@ -127,7 +126,7 @@ Meja tidak digambar. Yang digambar hanya pintu, sekali setelah kamera dipasang t
 ### Kekurangan
 
 - **Model meja belum dilatih dan belum diuji di kamera:** akurasi meja, piring, dan pelayan dari CCTV belum diketahui. Dataset dilatih dari foto restoran lain, jadi bisa berbeda di ruangan Anda.
-- **Pelayan di kantor:** model `waiter` dilatih dengan seragam restoran, jadi kemungkinan besar tidak mengenali "pelayan" saat uji di kantor.
+- **Pelayan di ruang uji:** model `waiter` dilatih dengan seragam restoran, jadi tanpa seragam pelayan kemungkinan besar tidak dikenali.
 - **Rombongan hanya dari meja:** orang yang datang bersama tapi duduk di dua meja terhitung dua rombongan. Ukuran rombongan baru tercatat setelah meja ditinggalkan.
 - **Kamera PTZ:** jika kamera diputar, garis pintu dan area jadi salah; matikan auto-tracking/patrol.
 - **Satu kamera:** meja atau pintu di luar pandangan kamera tidak terhitung.
@@ -201,6 +200,6 @@ PYTHONPATH=src pytest -q
 
 ### Dokumen lain
 
-[ARCHITECTURE](docs/ARCHITECTURE.md) · [ROADMAP](docs/ROADMAP.md) · [TECH_STACK](docs/TECH_STACK.md) · [PRIVACY](docs/PRIVACY.md) · [CAMERA_SETUP](docs/CAMERA_SETUP.md) · [TESTING](docs/TESTING.md) · [DECISIONS](docs/DECISIONS.md) · [DATASETS](docs/DATASETS.md) · [CHECKLIST_SENIN](docs/CHECKLIST_SENIN.md)
+[ARCHITECTURE](docs/ARCHITECTURE.md) · [ROADMAP](docs/ROADMAP.md) · [TECH_STACK](docs/TECH_STACK.md) · [PRIVACY](docs/PRIVACY.md) · [CAMERA_SETUP](docs/CAMERA_SETUP.md) · [TESTING](docs/TESTING.md) · [DECISIONS](docs/DECISIONS.md) · [DATASETS](docs/DATASETS.md) · [CHECKLIST_UJI](docs/CHECKLIST_UJI.md)
 
 > **Papan pemberitahuan di lokasi:** "AREA INI DIAWASI CCTV DAN ANALITIK ANONIM. Kamera digunakan untuk keamanan dan statistik pengunjung. Tidak ada pengenalan wajah. Tidak ada data identitas yang disimpan."

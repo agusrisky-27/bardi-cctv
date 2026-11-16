@@ -46,4 +46,4 @@ The limits are enforced by code: when the analytics engine starts and once a day
 ## 3. Operational Notice & Regulatory Compliance
 
 - **Notice Requirement**: Venues deploying RCIS should post clear signage at venue entrances informing patrons that CCTV analytics are in use for occupancy management and safety.
-- **Access Control**: The dashboard requires a login (roles `admin` and `petugas`); only an admin manages accounts. The live video needs a signed link from the dashboard or the engine password. The dashboard runs over plain HTTP, so it is for the internal office network only.
+- **Access Control**: The dashboard requires a login (roles `admin` and `petugas`); only an admin manages accounts. The live video needs a signed link from the dashboard or the engine password. The dashboard runs over plain HTTP, so it is for the internal network only.

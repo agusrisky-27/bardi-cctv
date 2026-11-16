@@ -5,7 +5,7 @@ Catatan ini menjelaskan project dengan bahasa sederhana: apa gunanya, bagaimana 
 > **Status per 16 November 2026**
 > - **Kode versi restoran selesai** dan lulus 62 test Python + 12 test Laravel.
 > - **Belum diuji dengan kamera:** meja, piring makanan, dan pelayan menunggu model `restaurant_detector.pt` yang dilatih di Colab.
-> - Uji coba dilakukan di ruang kantor dengan satu CCTV, memakai database sementara.
+> - Uji coba dilakukan dulu di satu ruangan dengan satu CCTV, memakai database sementara.
 
 ---
 
@@ -58,7 +58,7 @@ Keduanya bertemu di **MySQL**: Python menulis, Laravel membaca.
 | **Masuk/keluar, pintu** | Orang yang melintasi garis pintu dihitung masuk atau keluar di pintu itu. Bisa beberapa pintu bernama ("pintu_depan") |
 | **Masuk dari sisi mana** | Jika belum ada garis pintu: sisi gambar tempat orang pertama terlihat (kiri, kanan, depan, belakang) |
 | **Meja** | Dikenali otomatis oleh model (class `table`) dari model restoran, yang dijalankan tiap 3 gambar. Daftar meja pertama dibuat setelah 5 putaran deteksi, lalu diperbarui tiap 5 menit: kotak yang muncul di ≥ 50% putaran dianggap meja. Meja yang posisinya sama tetap bernama sama (`meja_1`); meja yang sedang ditempati tidak dihapus walaupun tertutup orang |
-| **Bagian ruangan** | Gambar dibagi otomatis lewat `area_grid`. `[1, 1]` = satu area "ruangan" (uji di kantor), `[3, 3]` = 9 area: depan/tengah/belakang × kiri/tengah/kanan. "Depan" = bagian bawah gambar, paling dekat kamera |
+| **Bagian ruangan** | Gambar dibagi otomatis lewat `area_grid`. `[1, 1]` = satu area "ruangan" (ruang uji), `[3, 3]` = 9 area: depan/tengah/belakang × kiri/tengah/kanan. "Depan" = bagian bawah gambar, paling dekat kamera |
 | **Duduk di meja** | Titik kaki orang berada di kotak meja yang diperlebar 25% tiap sisi (kaki orang duduk ada di samping meja), dan hampir diam ≥ 30 detik |
 | **Sesi meja** | Dimulai saat orang pertama duduk, selesai saat meja kosong ≥ 2 menit |
 | **Jenis rombongan** | Jumlah orang terbanyak yang duduk bersamaan di meja itu selama satu sesi: sendiri (1), berdua (2), kelompok (3–4), rombongan (5+). Tidak menebak usia atau hubungan |
@@ -233,13 +233,13 @@ Data lama dihapus otomatis: event dan foto alert setelah 30 hari, kunjungan sete
 
 ## 7. Penerapan
 
-### Uji di ruang kantor (sekarang)
+### Uji coba di satu ruangan (sekarang)
 
 - Satu CCTV di sudut atas ruangan (sekitar 2 m), serong ke bawah, menangkap seluruh ruangan.
 - `area_grid: [1, 1]`: seluruh ruangan dihitung sebagai satu area.
-- Meja kantor kemungkinan tetap dikenali model meja hasil training, karena dari atas bentuknya mirip meja makan.
+- Meja biasa kemungkinan tetap dikenali model meja hasil training, karena dari atas bentuknya mirip meja makan.
 - Waktu tunggu makanan diuji dengan membawa piring berisi makanan ke meja.
-- Pelayan kemungkinan tidak dikenali di kantor, karena modelnya dilatih dengan seragam restoran.
+- Pelayan tanpa seragam kemungkinan tidak dikenali, karena modelnya dilatih dengan seragam restoran.
 
 ### Di restoran (nanti)
 

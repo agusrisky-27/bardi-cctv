@@ -29,8 +29,8 @@ class DashboardTest extends TestCase
 
     public function test_login_with_wrong_password_fails(): void
     {
-        User::factory()->create(['email' => 'bos@kantor.test', 'password' => 'rahasia123']);
-        $this->post('/login', ['email' => 'bos@kantor.test', 'password' => 'salah'])->assertSessionHasErrors('email');
+        User::factory()->create(['email' => 'bos@resto.test', 'password' => 'rahasia123']);
+        $this->post('/login', ['email' => 'bos@resto.test', 'password' => 'salah'])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
 
@@ -45,9 +45,9 @@ class DashboardTest extends TestCase
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->post('/users', [
-            'name' => 'Petugas 1', 'email' => 'p1@kantor.test', 'password' => 'password123', 'role' => 'petugas',
+            'name' => 'Petugas 1', 'email' => 'p1@resto.test', 'password' => 'password123', 'role' => 'petugas',
         ])->assertSessionHasNoErrors();
-        $p1 = User::where('email', 'p1@kantor.test')->firstOrFail();
+        $p1 = User::where('email', 'p1@resto.test')->firstOrFail();
         $this->assertSame('petugas', $p1->role);
         $this->actingAs($admin)->delete("/users/{$p1->id}")->assertRedirect();
         $this->assertModelMissing($p1);
@@ -137,7 +137,7 @@ class DashboardTest extends TestCase
 
     public function test_seeder_needs_admin_credentials_from_env(): void
     {
-        $env = ['ADMIN_EMAIL' => 'bos@kantor.test', 'ADMIN_PASSWORD' => 'rahasia123'];
+        $env = ['ADMIN_EMAIL' => 'bos@resto.test', 'ADMIN_PASSWORD' => 'rahasia123'];
         $old = array_map(fn ($k) => $_SERVER[$k] ?? null, array_keys($env));
         foreach ($env as $k => $v) {
             $_SERVER[$k] = $_ENV[$k] = $v; // .env may hold empty values that win over putenv
@@ -149,7 +149,7 @@ class DashboardTest extends TestCase
                 $_SERVER[$k] = $_ENV[$k] = $old[$i];
             }
         }
-        $this->assertTrue(User::where('email', 'bos@kantor.test')->firstOrFail()->isAdmin());
+        $this->assertTrue(User::where('email', 'bos@resto.test')->firstOrFail()->isAdmin());
     }
 
     public function test_export_csv_has_summary_and_visits(): void

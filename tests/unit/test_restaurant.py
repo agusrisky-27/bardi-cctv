@@ -114,9 +114,9 @@ def test_gender_goes_to_visit_for_customers(tmp_path):
     assert a.storage.conn.execute("SELECT role, gender_est, gender_conf FROM visits").fetchone() == ("customer", "female", 0.91)
 
 
-def test_office_mode_never_marks_desk_hoppers_as_staff(tmp_path):
+def test_staff_by_table_count_off_when_zero(tmp_path):
     a = _make(tmp_path)
-    a.cfg.staff_min_tables = 0  # office: walking between desks is normal
+    a.cfg.staff_min_tables = 0  # 0 = never mark someone as staff for visiting many tables
     t = 1_700_000_000.0
     for i, x in enumerate([700, 700, 200, 200, 700, 700]):
         a.update(_det(1, x, 700), t + i)

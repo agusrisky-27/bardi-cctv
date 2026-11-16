@@ -243,6 +243,7 @@ Belum ada catatan.
 - Database: migrasi `2026_11_16_000000_restaurant_columns` (kolom `area`, `party_size`, `door`, penghitung meja; tabel laptop dihapus), `dashboard/database/rcis.sql` dibuat ulang.
 - Notebook Colab melatih `table`, `plate_food`, `waiter` dari dataset Restaurant Tables (CC BY 4.0). Dataset Ramada tidak dipakai karena mejanya tidak dilabeli.
 - Catatan penjelasan project: `docs/PENJELASAN_PROJECT.md`.
+- Pembersihan sisa kasus kantor: prompt Fable kantor dihapus, `docs/CHECKLIST_SENIN.md` diganti nama menjadi `docs/CHECKLIST_UJI.md`, komentar dan nama test kantor diganti. Project sekarang khusus restoran. Branch `restoran` digabung ke `main`.
 
 **Hasil:**
 - Test: 62 Python + 12 Laravel lulus.

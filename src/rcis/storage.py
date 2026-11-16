@@ -22,7 +22,7 @@ logger = logging.getLogger("rcis.storage")
 
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
-PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of office traffic)
+PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (docs/PRIVACY.md)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",

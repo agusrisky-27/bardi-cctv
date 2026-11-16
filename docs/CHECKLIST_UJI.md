@@ -1,6 +1,6 @@
-# Checklist Uji Coba Alur Restoran di Kantor
+# Checklist Uji Coba Restoran
 
-Tujuan: memasang kamera BARDI di ruang kantor, menggambar pintu, lalu membuktikan bahwa meja, rombongan, waktu tunggu makanan, dan hitungan orang cocok dengan hitungan manual.
+Tujuan: memasang kamera BARDI di ruang uji, menggambar pintu, lalu membuktikan bahwa meja, rombongan, waktu tunggu makanan, dan hitungan orang cocok dengan hitungan manual.
 
 **Data uji bersifat sementara:** uji memakai database sementara, jadi data uji tidak masuk database `rcis` asli. Bilang ke Claude "mau mulai uji", lalu Claude menyiapkan database sementara, menjalankan mesin analitik dan dashboard ke database itu, dan menghapusnya setelah selesai.
 
@@ -20,17 +20,17 @@ Syarat: `models/restaurant_detector.pt` hasil training Colab sudah ada di folder
 Sebelum berangkat, di rumah:
 - [ ] File `.env` ada dan password kamera sudah diisi
 - [ ] Tes cepat: `PYTHONPATH=src .venv/bin/python -m pytest -q` lulus
-- [ ] Mac punya internet di kantor, karena grafik dashboard (Chart.js) dimuat dari CDN
+- [ ] Mac punya internet di lokasi, karena grafik dashboard (Chart.js) dimuat dari CDN
 
-## B. Menyambungkan kamera di kantor
+## B. Menyambungkan kamera di lokasi
 
 1. [ ] Nyalakan **MySQL Database** di XAMPP.
-2. [ ] Sambungkan Mac ke Wi-Fi kantor.
+2. [ ] Sambungkan Mac ke Wi-Fi lokasi.
 3. [ ] Cek band Wi-Fi: tahan **Option (⌥)** lalu klik ikon Wi-Fi. Baris **Channel** harus 1–13 (2.4 GHz). Kamera tidak bisa memakai 5 GHz.
 4. [ ] Colok kamera. Tunggu sampai berputar dan lampu menyala.
 5. [ ] Jika kamera masih mengenal Wi-Fi lain, **pairing ulang**:
    - tahan tombol reset sekitar 5–10 detik (di bawah lensa, dekat slot microSD) sampai lampu **biru berkedip**
-   - app BARDI → **+** → IP Camera → pilih Wi-Fi kantor → scan QR dari jarak 20–30 cm
+   - app BARDI → **+** → IP Camera → pilih Wi-Fi lokasi → scan QR dari jarak 20–30 cm
 6. [ ] Lampu biru **diam** = tersambung.
 7. [ ] Di app: kamera → ⚙️ → **Onvif** → pastikan switch **menyala**, lalu catat **IP address**-nya.
 8. [ ] Jika IP berbeda dari yang di `.env`, ganti **hanya bagian IP**. Stream yang dipakai adalah stream utama `101`:
@@ -39,7 +39,7 @@ Sebelum berangkat, di rumah:
    ```
 9. [ ] Tes: `nc -zv IP_KAMERA 8554` harus menjawab `succeeded`.
 
-Kalau `Connection refused` padahal kamera online di app, Wi-Fi kantor mungkin memblokir antar-perangkat (client isolation). Pakai **hotspot HP**:
+Kalau `Connection refused` padahal kamera online di app, Wi-Fi lokasi mungkin memblokir antar-perangkat (client isolation). Pakai **hotspot HP**:
 - iPhone: Pengaturan → Hotspot Pribadi → nyalakan **Maksimalkan Kompatibilitas**
 - Android: Hotspot → Band AP → **2.4 GHz**
 - Pairing ulang kamera ke hotspot itu, sambungkan Mac ke hotspot yang sama, lalu ulangi langkah 7–9.
@@ -124,7 +124,7 @@ Setelah uji, biarkan program jalan **minimal 1 jam**:
 | Meja tidak pernah muncul | Model restoran belum ada, atau meja tidak mirip foto restoran di dataset | Cek log `Restaurant detector loaded`; ubah sudut kamera; jika tetap gagal, catat untuk training ulang |
 | Orang duduk tapi rombongan tidak tercatat | Kaki di luar kotak meja yang diperlebar, atau duduk < 30 detik | Naikkan `table_margin` (mis. 0.4) di `configs/detection.yaml` |
 | Rombongan baru muncul lama | Sesi meja ditutup 2 menit setelah meja kosong | Normal; untuk uji boleh turunkan `table_merge_gap_seconds` |
-| Pelayan dihitung sebagai tamu | Model `waiter` dilatih dengan seragam restoran | Normal saat uji di kantor; catat sebagai keterbatasan |
+| Pelayan dihitung sebagai tamu | Model `waiter` dilatih dengan seragam restoran | Normal saat uji tanpa seragam pelayan; catat sebagai keterbatasan |
 | Zona meleset setelah beberapa waktu | Kamera bergeser atau berputar | Matikan auto-tracking, gambar ulang zona |
 | Gender sering "Tidak diketahui" | Orang terlihat terlalu kecil di gambar (kurang dari 25% tinggi gambar) | Dekatkan kamera; atau turunkan `gender_min_height_ratio` |
 | Dashboard tidak terbuka dari HP | Firewall macOS atau beda Wi-Fi | Izinkan `php`/`python` di Firewall, pastikan HP di Wi-Fi yang sama |

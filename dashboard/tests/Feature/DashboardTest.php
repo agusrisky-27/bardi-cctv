@@ -54,10 +54,10 @@ class DashboardTest extends TestCase
         $this->actingAs($admin)->delete("/users/{$admin->id}")->assertStatus(422);
     }
 
-    private function tableSession(string $seated, ?string $left, int $party, string $area, ?float $wait): void
+    private function tableSession(string $seated, ?string $left, int $party, string $area, ?float $wait, string $table = 'meja_1'): void
     {
         DB::table('table_sessions')->insert([
-            'table_zone' => 'meja_1', 'seated_at' => $seated, 'left_at' => $left, 'party_size' => $party,
+            'table_zone' => $table, 'seated_at' => $seated, 'left_at' => $left, 'party_size' => $party,
             'area' => $area, 'wait_seconds' => $wait,
         ]);
     }
@@ -113,6 +113,22 @@ class DashboardTest extends TestCase
         $this->assertEqualsWithDelta(750.0, $s['avg_food_wait_seconds'], 0.01);
     }
 
+    public function test_stats_per_table_busiest_first(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-09 15:00:00');
+        $this->tableSession('2026-11-09 12:00:00', '2026-11-09 12:30:00', 2, 'ruangan', 600, 'meja_2');
+        $this->tableSession('2026-11-09 13:00:00', '2026-11-09 14:00:00', 3, 'ruangan', 300, 'meja_2');
+        $this->tableSession('2026-11-09 14:30:00', null, 1, 'ruangan', null, 'meja_2'); // still seated: counted, no duration
+        $this->tableSession('2026-11-09 12:00:00', '2026-11-09 12:20:00', 1, 'ruangan', 900, 'meja_10');
+
+        $t = app(StatsService::class)->stats('today', $now)['tables'];
+
+        $this->assertSame(['meja_2', 'meja_10'], $t->pluck('table')->all());
+        $this->assertSame(3, $t[0]['sessions']);
+        $this->assertEqualsWithDelta(2700.0, $t[0]['avg_seated_seconds'], 0.01);
+        $this->assertEqualsWithDelta(450.0, $t[0]['avg_wait_seconds'], 0.01);
+    }
+
     public function test_stats_without_table_sessions(): void
     {
         $s = app(StatsService::class)->stats('today');
@@ -133,6 +149,17 @@ class DashboardTest extends TestCase
         ]);
         DB::table('live_status')->update(['updated_at' => now()->subMinutes(5)]);
         $this->actingAs($user)->getJson('/live')->assertJson(['available' => false]);
+    }
+
+    public function test_live_gives_table_list_for_floor_plan(): void
+    {
+        $user = User::factory()->create();
+        $tables = [['name' => 'meja_1', 'area' => 'ruangan', 'status' => 'terisi', 'box' => [0.1, 0.5, 0.3, 0.7],
+            'guests' => 2, 'seated_seconds' => 120]];
+        DB::table('live_status')->insert(['id' => 1, 'people_now' => 2, 'updated_at' => now(), 'tables_json' => json_encode($tables)]);
+        $this->actingAs($user)->getJson('/live')->assertJson(['tables' => $tables]);
+        DB::table('live_status')->update(['tables_json' => null]); // engine before this version
+        $this->actingAs($user)->getJson('/live')->assertJson(['tables' => []]);
     }
 
     public function test_seeder_needs_admin_credentials_from_env(): void

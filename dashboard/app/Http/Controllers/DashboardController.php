@@ -39,6 +39,7 @@ class DashboardController extends Controller
             'count_in' => $row?->count_in,
             'count_out' => $row?->count_out,
             'fps' => $row?->fps,
+            'tables' => json_decode($row?->tables_json ?? '[]', true) ?: [], // floor plan: name, status, box, guests
             'engine_query' => $this->engineQuery(),
         ]);
     }

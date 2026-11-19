@@ -63,7 +63,7 @@ class StatsService
         $ins = $visits->countBy(fn ($v) => $key($v->entered_at));
         $outs = $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
-        $allSessions = $in('table_sessions', 'seated_at')->get(['seated_at', 'left_at', 'party_size', 'area', 'wait_seconds']);
+        $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds']);
         $sessions = $allSessions->whereNotNull('party_size'); // party size is known once the table is left
         $avgOrNull = fn (Collection $rows, string $col) => ($v = $rows->whereNotNull($col)->avg($col)) === null ? null : round((float) $v, 1);
         $seated = fn ($s) => $s->left_at
@@ -102,6 +102,16 @@ class StatsService
                     'avg_seated_seconds' => ($v = $rows->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),
                     'avg_wait_seconds' => $avgOrNull($rows, 'wait_seconds'),
                 ])->sortBy([['sessions', 'desc'], ['area', 'asc']])->values(),
+            // Per table, busiest first. Sessions still seated count as use; their duration comes when they leave.
+            'tables' => $allSessions->groupBy('table_zone')
+                ->map(fn (Collection $rows, $table) => [
+                    'table' => $table,
+                    'area' => $rows->last()->area,
+                    'sessions' => $rows->count(),
+                    'avg_seated_seconds' => ($v = $rows->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),
+                    'avg_wait_seconds' => $avgOrNull($rows, 'wait_seconds'),
+                ])->sort(fn ($a, $b) => $b['sessions'] <=> $a['sessions'] ?: strnatcmp($a['table'], $b['table']))  // meja_2 before meja_10
+                ->values(),
             'alerts' => $in('alerts', 'created_at')->orderByDesc('created_at')->limit(50)
                 ->get(['type', 'zone_name', 'created_at', 'snapshot_path_blurred'])
                 ->map(fn ($a) => [

@@ -2,8 +2,9 @@
 @section('title', 'Kelola akun · CCTV Analitik')
 @section('content')
 <main>
-  @if (session('status'))<p class="ok">{{ session('status') }}</p>@endif
-  @if ($errors->any())<p class="err">{{ $errors->first() }}</p>@endif
+  <div><h1>Kelola akun</h1><p class="note" style="margin-top: 2px">Admin (bos): lihat dashboard + kelola akun. Petugas: hanya lihat dashboard.</p></div>
+  @if (session('status'))<p class="alert ok">{{ session('status') }}</p>@endif
+  @if ($errors->any())<p class="alert err">{{ $errors->first() }}</p>@endif
 
   <section class="card">
     <h2>Tambah akun</h2>
@@ -15,14 +16,13 @@
       <label>Role
         <select name="role">@foreach ($roles as $key => $label)<option value="{{ $key }}" @selected(old('role', 'petugas') === $key)>{{ $label }}</option>@endforeach</select>
       </label>
-      <button class="btn">Tambah</button>
+      <button class="btn" style="justify-content: center">Tambah</button>
     </form>
-    <p class="note">Admin (bos): lihat dashboard + kelola akun. Petugas: hanya lihat dashboard.</p>
   </section>
 
-  <section class="card" style="overflow-x: auto">
+  <section class="card">
     <h2>Daftar akun</h2>
-    <table>
+    <div class="table-wrap"><table>
       <thead><tr><th>Nama</th><th>Email</th><th>Role / password baru</th><th></th></tr></thead>
       <tbody>
       @foreach ($users as $user)
@@ -34,7 +34,7 @@
               @csrf @method('put')
               <select name="role">@foreach ($roles as $key => $label)<option value="{{ $key }}" @selected($user->role === $key)>{{ $label }}</option>@endforeach</select>
               <input type="password" name="password" placeholder="kosongkan jika tetap" autocomplete="new-password">
-              <button class="btn small">Simpan</button>
+              <button class="btn small ghost">Simpan</button>
             </form>
           </td>
           <td>
@@ -47,7 +47,7 @@
         </tr>
       @endforeach
       </tbody>
-    </table>
+    </table></div>
   </section>
 </main>
 @endsection

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections import deque
 from datetime import datetime
+import json
 import logging
 import os
 from pathlib import Path
@@ -163,9 +164,10 @@ class Storage:
         """Current counters for the dashboard's "Saat ini" panel (one row, id 1)."""
         self._write(
             "REPLACE INTO live_status (id, people_now, tables_occupied, tables_waiting_food, count_in, count_out, fps,"
-            " updated_at) VALUES (1, %s, %s, %s, %s, %s, %s, %s)",
+            " tables_json, updated_at) VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s)",
             (stats.get("people_now", 0), stats.get("tables_occupied", 0), stats.get("tables_waiting_food", 0),
-             stats.get("count_in", 0), stats.get("count_out", 0), stats.get("fps"), _dt(time.time())),
+             stats.get("count_in", 0), stats.get("count_out", 0), stats.get("fps"),
+             json.dumps(stats.get("tables", [])), _dt(time.time())),
         )
 
     # ------------------------------------------------------------------ retention

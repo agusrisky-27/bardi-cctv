@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 
 import numpy as np
 import supervision as sv
@@ -69,6 +70,29 @@ def test_food_arrival_sets_wait_seconds(tmp_path):
     assert 5 <= _wait(a) <= 15  # arrival ~2 s after the plate appeared, well after seating
 
 
+def test_live_summary_lists_each_table_with_status(tmp_path):
+    # Dashboard floor plan: every table with its position and kosong / menunggu_makanan / terisi
+    a = _make(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    tables = {x["name"]: x for x in a.live_summary()["tables"]}
+    assert tables["meja_2"]["status"] == "kosong" and tables["meja_2"]["guests"] == 0
+    assert tables["meja_1"]["status"] == "menunggu_makanan" and tables["meja_1"]["guests"] == 1
+    assert tables["meja_1"]["box"] == [0.5, 0.5, 0.9, 0.9]  # normalized 0..1, for drawing the plan
+    assert tables["meja_1"]["seated_seconds"] >= 5
+    a.update(_det(1, 700, 700), t + 0.5, food=sv.Detections.empty())
+    for i in range(1, 8):
+        a.update(_det(1, 700, 700), t + i, food=_box(700, 650))
+    assert {x["name"]: x for x in a.live_summary()["tables"]}["meja_1"]["status"] == "terisi"
+
+
+def test_set_live_stores_table_list(tmp_path):
+    a = _make(tmp_path)
+    _sit(a, 1_700_000_000.0)
+    a.storage.set_live(a.live_summary())
+    raw = a.storage.conn.execute("SELECT tables_json FROM live_status WHERE id = 1").fetchone()[0]
+    assert {x["name"] for x in json.loads(raw)} == {"meja_1", "meja_2"}
+
+
 def test_plate_already_on_table_does_not_count(tmp_path):
     a = _make(tmp_path)
     t0 = 1_700_000_000.0
@@ -94,6 +118,19 @@ def test_waiter_overlap_marks_staff_and_skips_table_session(tmp_path):
     row = a.storage.conn.execute("SELECT role, gender_est FROM visits").fetchone()
     assert row == ("staff", None)
     assert a.storage.conn.execute("SELECT COUNT(*) FROM visits WHERE role = 'customer'").fetchone()[0] == 0
+
+
+def test_occasional_waiter_box_does_not_mark_guest_as_staff(tmp_path):
+    # Live test 2026-11-17: guests in plain shirts got a 'waiter' box now and then (conf up to 0.87)
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(20):
+        det = _det(1, 700, 700)
+        hit = i % 5 == 0  # waiter box on 4 of 20 detector rounds
+        waiters = sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0])) \
+            if hit else sv.Detections.empty()
+        a.update(det, t + i * 0.5, waiters=waiters)
+    assert not a.tracks[1].is_staff
 
 
 def test_walking_between_tables_marks_staff(tmp_path):
@@ -133,6 +170,19 @@ def test_id_switch_is_relinked_into_one_visit(tmp_path):
     a.update(sv.Detections.empty(), t + 30)
     rows = a.storage.conn.execute("SELECT entered_at, exited_at, gender_est FROM visits").fetchall()
     assert len(rows) == 1 and rows[0][2] == "male"
+
+
+def test_returning_id_takes_its_state_back(tmp_path):
+    # Live test 2026-11-17: ID 2 dropped for 0.2 s, ID 5 got its state, then ID 2 came back as a "new" person (0 mnt)
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(20):
+        a.update(_det(1, 700, 700), t + i * 0.5)
+    a.update(_det(2, 705, 700), t + 10.1)  # ID 1 flickers out, ID 2 borrows its state
+    both = sv.Detections.merge([_det(1, 700, 700), _det(2, 705, 700)])
+    a.update(both, t + 10.2)  # ID 1 is back while ID 2 is still there
+    assert a.tracks[1].first_t == t
+    assert a.tracks[2].first_t == t + 10.1
 
 
 def test_far_new_id_is_a_new_person(tmp_path):

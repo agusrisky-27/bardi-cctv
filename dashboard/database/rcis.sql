@@ -107,6 +107,7 @@ CREATE TABLE IF NOT EXISTS `live_status` (
   `updated_at` datetime NOT NULL,
   `tables_occupied` int(11) NOT NULL DEFAULT 0,
   `tables_waiting_food` int(11) NOT NULL DEFAULT 0,
+  `tables_json` text DEFAULT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -206,4 +207,4 @@ CREATE TABLE IF NOT EXISTS `zone_events` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 -- Tandai migration sudah jalan, supaya `php artisan migrate` tidak membuat ulang tabel.
-INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1);
+INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1);

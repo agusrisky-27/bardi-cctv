@@ -102,6 +102,7 @@ class AnalyticsConfig(BaseModel):
     heatmap_save_every_seconds: float = Field(default=60.0, gt=0.0)
     staff_min_tables: int = Field(default=3, ge=0)  # visits this many tables = staff, not customer; 0 = off
     staff_waiter_hits: int = Field(default=2, ge=1)  # waiter-detector overlaps before a track is staff
+    staff_waiter_ratio: float = Field(default=0.6, ge=0.0, le=1.0)  # ...and in at least this share of detector rounds
     food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
     # DB backup to a cloud-synced folder (RCIS_BACKUP_DIR in .env, default data/backups). 0 = only at shutdown.
     backup_every_hours: float = Field(default=1.0, ge=0.0)

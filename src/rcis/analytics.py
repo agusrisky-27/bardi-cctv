@@ -57,6 +57,7 @@ class TrackState:
     still_since: Optional[float] = None
     sitting: bool = False
     waiter_hits: int = 0
+    waiter_checks: int = 0  # detector rounds this track was seen in
     tables_visited: Set[str] = field(default_factory=set)
     is_staff: bool = False  # sticky: waiter detector, staff zone, or walks between many tables
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
@@ -122,6 +123,7 @@ class RestaurantAnalytics:
         self.doors = list(doors or [])
         self.storage = storage
         self.tracks: Dict[int, TrackState] = {}
+        self._lent: Dict[int, Tuple[int, float]] = {}  # old ID -> (ID that got its state by relink, when)
         self.count_in = 0
         self.count_out = 0
         self.table_sessions: Dict[str, dict] = {}  # zone -> {"id", "seated_at", "last_occupied"}
@@ -168,16 +170,18 @@ class RestaurantAnalytics:
                 x, y = float(feet[i, 0]), float(feet[i, 1])
                 st = self.tracks.get(tid)
                 if st is None:
-                    st = self.tracks[tid] = self._relink(x, y, current) or TrackState(
-                        first_t=t, last_t=t, entry_side=self._edge_side(x, y))
+                    st = self.tracks[tid] = self._take_back(tid, current) or self._relink(tid, x, y, t, current) \
+                        or TrackState(first_t=t, last_t=t, entry_side=self._edge_side(x, y))
                 st.last_t = t
                 st.history.append((t, x, y))
                 self._update_motion(st, t)
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
                 st.waiter_hits += int(waiter_hit[i])
+                st.waiter_checks += waiters is not None
                 st.is_staff = (
                     st.is_staff
-                    or st.waiter_hits >= self.cfg.staff_waiter_hits
+                    or (st.waiter_hits >= self.cfg.staff_waiter_hits
+                        and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
                     or 0 < self.cfg.staff_min_tables <= len(st.tables_visited)
                     or any(z.kind == "staff" and z.name in st.zones for z in self.zones)
                 )
@@ -199,7 +203,18 @@ class RestaurantAnalytics:
             self._last_save_t = t
             self.save_heatmap()
 
-    def _relink(self, x: float, y: float, current: Set[int]) -> Optional[TrackState]:
+    def _take_back(self, tid: int, current: Set[int]) -> Optional[TrackState]:
+        """The tracker revived an ID whose state was relinked to another ID (two boxes flickering in turns):
+        the state goes back to its own ID, so the timer does not restart at 0 and the visit is not split."""
+        holder, since = self._lent.pop(tid, (None, 0.0))
+        if holder not in self.tracks:
+            return None
+        st = self.tracks.pop(holder)
+        if holder in current:  # both boxes visible: the borrower is someone else, starting when it was born
+            self.tracks[holder] = TrackState(first_t=since, last_t=st.last_t, entry_side=st.entry_side)
+        return st
+
+    def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int]) -> Optional[TrackState]:
         """Tracker ID switch (occlusion, arms raised): give the new ID the state of the nearest just-lost
         track, so one person stays one visit with one entry side, dwell time and sitting timer."""
         if self.cfg.relink_max_distance <= 0:
@@ -214,6 +229,7 @@ class RestaurantAnalytics:
         if best is None:
             return None
         st = self.tracks.pop(best)
+        self._lent[best] = (tid, t)
         if self.gender_lookup:
             gender = self.gender_lookup(best)  # frees the old ID's votes
             if gender[0] is not None:
@@ -264,7 +280,25 @@ class RestaurantAnalytics:
             "tables_waiting_food": sum(1 for sess in self.table_sessions.values() if not sess["food_done"]),
             "sitting_now": sum(1 for st in seen if st.sitting),
             "zones": {z.name: sum(1 for st in seen if z.name in st.zones) for z in self.zones},
+            "tables": self._live_tables(seen),
         }
+
+    def _live_tables(self, seen: List[TrackState]) -> List[dict]:
+        """Every table for the dashboard floor plan: position (0..1 of the frame), status, guests seated now."""
+        out = []
+        for z in self.zones:
+            if z.kind != "table":
+                continue
+            box = self.tables[z.name]["box"] if z.name in self.tables else [*z.polygon.min(axis=0), *z.polygon.max(axis=0)]
+            sess = self.table_sessions.get(z.name)
+            status = "kosong" if sess is None else ("terisi" if sess["food_done"] else "menunggu_makanan")
+            out.append({
+                "name": z.name, "area": self._zone_area(z), "status": status,
+                "box": [round(float(v) / d, 3) for v, d in zip(box, (self.w, self.h, self.w, self.h))],
+                "guests": sum(1 for st in seen if st.sitting and z.name in st.zones),
+                "seated_seconds": round(self._now - sess["seated_at"]) if sess else 0,
+            })
+        return out
 
     def _close_zone(self, tid: int, st: TrackState, name: str, t: float) -> None:
         enter_t = st.zones.pop(name)
@@ -408,6 +442,7 @@ class RestaurantAnalytics:
                     gender, conf = None, None  # gender stats are for customers only
                 self._store("add_visit", tid, st.first_t, st.last_t, st.entry_side, gender, conf, role)
             del self.tracks[tid]
+            self._lent = {old: v for old, v in self._lent.items() if v[0] != tid}
 
     def _store(self, method: str, *args):
         return getattr(self.storage, method)(*args) if self.storage else None

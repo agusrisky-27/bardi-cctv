@@ -7,4 +7,4 @@ rotate_log dashboard
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"  # launchd starts with a bare PATH; php/composer live here
 export PHP_CLI_SERVER_WORKERS=4  # several people can open the dashboard at the same time
 cd "$(dirname "$0")/../dashboard"
-exec php artisan serve --host="${RCIS_DASHBOARD_HOST:-0.0.0.0}" --port="${RCIS_DASHBOARD_PORT:-8080}"
+exec php artisan serve --no-reload --host="${RCIS_DASHBOARD_HOST:-0.0.0.0}" --port="${RCIS_DASHBOARD_PORT:-8080}"

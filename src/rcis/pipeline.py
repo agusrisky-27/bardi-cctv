@@ -24,6 +24,7 @@ from rcis.storage import Storage
 from rcis.tracking.base import BaseTracker
 from rcis.tracking.byte_tracker import ByteTrackTracker
 from rcis.utils.profiler import PipelineProfiler
+from rcis.video.rtsp_source import RTSPSource
 from rcis.utils.visualizer import PipelineVisualizer
 from rcis.video.base import BaseVideoSource, FrameData
 from rcis.video.factory import create_video_source
@@ -187,7 +188,11 @@ class VideoAnalyticsPipeline:
             return {}
         if self.analytics is None:
             self.analytics = self._build_analytics()
-        stride = self.config.analytics.frame_stride
+        # RTSP already hands over only the newest frame (stale ones are dropped), so skipping more halves the FPS
+        stride = 1 if isinstance(self.video_source, RTSPSource) else self.config.analytics.frame_stride
+        max_fps = self.config.analytics.max_fps
+        live_cap = 1 / max_fps if max_fps and isinstance(self.video_source, RTSPSource) else 0.0
+        last_proc = 0.0
         last_t = self._t0
 
         writer: Optional[cv2.VideoWriter] = None
@@ -210,6 +215,10 @@ class VideoAnalyticsPipeline:
                     break
                 if frame_data.frame_index % stride:
                     continue  # --stride: skip frames to keep 5-10 FPS on the Mac
+                now = time.monotonic()
+                if live_cap and now - last_proc < live_cap:
+                    continue  # max_fps: less heat on the fanless Mac, analytics need only ~10 FPS
+                last_proc = now
                 last_t = self._t0 + frame_data.timestamp_sec
 
                 t_decode_start = time.perf_counter()

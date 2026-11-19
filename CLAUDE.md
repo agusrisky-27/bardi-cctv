@@ -1,6 +1,6 @@
 # CLAUDE.md: konteks project untuk Claude
 
-Dibaca otomatis oleh Claude Code. Untuk user: `README.md`. Tugas berikutnya untuk agen: `FABLE.md`. Catatan harian: `DOKUMENTATION.md`. Jangan membuat file `.md` lain; ringkas ke salah satu dari empat file ini.
+Dibaca otomatis oleh Claude Code. Untuk user: `README.md`. Tugas berikutnya untuk agen: `FABLE.md`. Catatan harian: `DOKUMENTATION.md`. Rancangan fitur (sudah ada / dikurangi / rencana): `RANCANGAN.md`. Jangan membuat file `.md` lain; ringkas ke salah satu dari lima file ini.
 
 ## Project
 
@@ -13,7 +13,7 @@ Yang diukur: masuk/keluar per pintu, duduk di area mana, lama tinggal, waktu tun
 1. **Dilarang training model apa pun di Mac**, walau 1 epoch. Training hanya lewat notebook `colab/` yang dijalankan user. Konversi/ekspor model boleh (venv sementara, lihat Perintah).
 2. **Privasi:** tanpa face recognition, tanpa identifikasi individu, crop orang tidak disimpan ke disk, DB hanya data anonim, foto alert wajib diburamkan (`blur_faces`). Jenis rombongan hanya dari jumlah orang di meja: **jangan menebak usia, keluarga, pasangan, atau teman.**
 3. **Rahasia:** jangan pernah menampilkan isi `.env` / `dashboard/.env` (password kamera/ONVIF, MySQL, admin, `RCIS_WEB_PASSWORD` = `RCIS_ENGINE_SECRET`, token Telegram, `ROBOFLOW_API_KEY`). `RCIS_RTSP_URL` berisi password: cetak host:port saja. Cek nilai dengan `(terisi)` / `(KOSONG)`. Password ke `mysqldump` lewat env `MYSQL_PWD`.
-4. **Data user:** test tidak boleh menulis ke MySQL `rcis` asli, `data/backups/`, `data/alerts/`, atau `data/exports/`. Unit test: `tests/memdb.py` (`memory_storage()`). Uji nyata: MariaDB sementara (Perintah). **Uji coba dengan user selalu memakai database sementara**; data uji tidak boleh masuk `rcis`.
+4. **Data user:** test tidak boleh menulis ke MySQL `rcis` asli, `data/backups/`, `data/alerts/`, atau `data/exports/`. Unit test: `tests/memdb.py` (`memory_storage()`). Uji nyata oleh Claude: MariaDB sementara (Perintah). **Sejak 2026-11-19 uji coba dengan user memakai `rcis` asli** (permintaan user, supaya data bisa dipantau): `bash scripts/uji.sh`. Backup dulu sebelum migrasi.
 5. **Git:** commit tanpa trailer `Co-Authored-By` dan tanpa `--no-verify`. **Push hanya jika user minta.** Tanpa `--force`.
 6. Sebelum menghapus, mematikan, atau memasang sesuatu: jelaskan fungsi dan dampaknya, tunggu konfirmasi untuk yang berisiko.
 7. Kode minimal: pakai yang sudah ada; logika baru yang tidak sepele wajib punya test (TDD). Pisahkan yang terverifikasi (sebut perintah/output) dari dugaan. Hitung ulang angka test dari output.
@@ -32,24 +32,25 @@ Yang diukur: masuk/keluar per pintu, duduk di area mana, lama tinggal, waktu tun
 | `src/rcis/web/` | FastAPI kecil: `/video` (MJPEG, hanya di-encode saat ditonton), `/heatmap.png`, `/alert-snapshot`. Auth: link HMAC `sign(secret, exp)` dari Laravel atau HTTP Basic |
 | `src/rcis/config/settings.py` | Pydantic: `AnalyticsConfig`, `ModelsConfig`, `SecurityConfig`, dll.; `load_dotenv` (env asli menang) |
 | `configs/detection.yaml` | Semua angka batas (lihat Logika). `configs/zones.yaml` (gitignored) = pintu + zona opsional |
-| `scripts/` | `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `rotate_log.sh` (50 MB), `draw_zones.py` (pintu bernama; tanpa jenis `table`), `inspect_camera.py`, `telegram_test.py`, `check_datasets.py` |
-| `dashboard/` | Laravel 13 (PHP 8.5 Homebrew; PHP XAMPP 8.0 terlalu lama). `StatsService` (agregasi di PHP supaya jalan di SQLite test), `DashboardController` (`/`, `/stats`, `/live`), `ExportController` (CSV `;`, BOM, desimal koma, pelindung rumus), `UserController` (gate `admin`), role `admin`/`petugas` |
+| `scripts/` | `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `rotate_log.sh` (50 MB), `uji.sh` (satu perintah: dashboard + bot Telegram + engine, `rcis` asli, log di `data/run/`), `draw_zones.py` (pintu bernama; tanpa jenis `table`), `inspect_camera.py`, `telegram_test.py`, `check_datasets.py` |
+| `dashboard/` | Laravel 13 (PHP 8.5 Homebrew; PHP XAMPP 8.0 terlalu lama). `StatsService` (agregasi di PHP supaya jalan di SQLite test), `DashboardController` (`/`, `/stats`, `/live`), `ExportController` (CSV `;`, BOM, desimal koma, pelindung rumus), `UserController` (gate `admin`), role `admin`/`petugas`. Bot Telegram: `TelegramBot` (teks perintah + pesan otomatis) dan `php artisan rcis:bot` di `routes/console.php` (long polling, hanya chat `TELEGRAM_CHAT_ID`) |
 | `colab/` | `train_restaurant_detector.ipynb` (`table`, `plate_food`, `waiter`), `train_gender_classifier.ipynb` (PA-100K) |
 | `tests/` | `unit/`, `integration/`, `memdb.py`. `dashboard/tests/Feature/DashboardTest.php` |
 
 ## Logika (nilai di `configs/detection.yaml`)
 
-- **Orang:** YOLO11s `models/yolo11s.mlpackage` (CoreML, Neural Engine, 960 px FP16; fallback otomatis ke `yolo11s.pt`), class 0, `confidence_threshold` 0.35, `input_size` 960, `frame_stride` 2. Tracker: `ultralytics.trackers.byte_tracker.BYTETracker` (AGPL-3.0).
+- **Orang:** YOLO11s `models/yolo11s.mlpackage` (CoreML, Neural Engine, 960 px FP16; fallback otomatis ke `yolo11s.pt`), class 0, `confidence_threshold` 0.35, `input_size` 960, `frame_stride` 2 (video file). Kamera RTSP: tanpa stride, dibatasi `max_fps` 12 (Mac Air tanpa kipas panas di ±24 FPS; diukur 2026-11-19: batas 10 → CPU mesin 29%, video 6,7 FPS). Tracker: `ultralytics.trackers.byte_tracker.BYTETracker` (AGPL-3.0).
 - **Kunjungan:** dari pertama terlihat sampai hilang > `visit_timeout_seconds` (5); < `min_visit_seconds` (2) dibuang. `relink_max_distance` 0.2: ID baru dekat ID yang baru hilang = orang sama.
 - **Pintu:** `zones.yaml` `doors: [{name, start, end}]`; `door_line` lama = pintu `pintu`. Melintas → `line_crossings` (+ `door`). Tanpa pintu: `entry_side` = sisi gambar (kiri/kanan/depan/belakang).
 - **Meja:** tidak digambar. Kotak `table` dari detector dikumpulkan per putaran; refresh jika `table_refresh_seconds` (300) lewat, atau belum ada meja dan ≥ 5 putaran. Kelompok IoU ≥ 0.5 (rata-rata berjalan; median di akhir), muncul di ≥ `table_min_presence` (0.5) putaran = meja. Nama lama dipertahankan jika IoU ≥ 0.3; **meja dengan sesi terbuka tidak dihapus**. Tiap meja jadi `Zone` jenis `table` (kotak diperlebar `table_margin` 0.25), jadi logika duduk/sesi/makanan/staf lama dipakai ulang. Zona `table` gambar tangan di `zones.yaml` lama masih didukung.
 - **Area:** `area_name(cx, cy, w, h, area_grid)`; baris atas→bawah `belakang/tengah/depan`, kolom `kiri/tengah/kanan`, dimensi 1 dihilangkan, `[1, 1]` = `ruangan`. Config sekarang `[1, 1]` (ruang uji); restoran `[3, 3]`.
-- **Duduk:** titik kaki di zona meja dan diam (`sitting_max_speed` 0.03 tinggi-frame/dtk) ≥ `sitting_min_seconds` (30), bukan staf.
-- **Sesi meja:** buka saat orang pertama duduk; tutup setelah kosong ≥ `table_merge_gap_seconds` (120); `party_size` = maks. orang duduk bersamaan, ditulis saat ditutup.
+- **Duduk:** kotak orang menutupi ≥ 20% (`TABLE_TOUCH`) kotak meja yang diperlebar selama ≥ `sitting_min_seconds` (5), bukan staf. Keluar zona baru dihitung setelah 2 dtk (`ZONE_GRACE_SECONDS`). Aturan lama "titik kaki diam 30 dtk" gagal karena titik kaki melompat (uji 2026-11-19).
+- **Sesi meja:** buka saat orang pertama duduk; tutup setelah kosong ≥ `table_merge_gap_seconds` (60); `party_size` = maks. orang duduk bersamaan, ditulis saat ditutup.
 - **Makanan:** piring di poligon meja ≥ `food_confirm_seconds` (3) → `wait_seconds`; piring yang sudah ada sebelum duduk tidak dihitung.
 - **Staf:** overlap kotak `waiter` ≥ `staff_waiter_hits` (2), zona `staff`, atau ≥ `staff_min_tables` (3) meja berbeda.
 - **Alert:** zona `restricted`; di luar `open_hour` 8 – `close_hour` 17 (cooldown 600 dtk); loitering mati (`loiter_seconds` 0).
 - **Retensi:** event/sesi/alert/foto alert 30 hari, kunjungan 365 hari (`purge_old`, saat mulai lalu tiap 24 jam).
+- **Bot Telegram:** `/status /tugas /rekap /meja N /diam N /bantuan`; otomatis: makanan > `RCIS_FOOD_LATE_MINUTES` (20) sekali per meja, mesin offline > 5 mnt di jam buka (masa tenggang 5 mnt setelah bot mulai), rekap harian `RCIS_REPORT_AT` (17:30). Token dari `.env` utama, diteruskan `uji.sh`.
 - **Dashboard:** kelompok/area/tunggu per rombongan hanya dari sesi yang sudah ditutup (`party_size` terisi); rata-rata tunggu makanan dari semua sesi.
 
 ## Database
@@ -71,7 +72,7 @@ bash scripts/autostart.sh install|uninstall|status
 python scripts/draw_zones.py --source rtsp   # gambar pintu (engine harus mati)
 ```
 
-**MariaDB sementara (port 3307), untuk test dan uji coba dengan user:**
+**MariaDB sementara (port 3307), untuk test nyata oleh Claude:**
 
 ```bash
 X=/Applications/XAMPP/xamppfiles; T=<scratchpad>/mdb; mkdir -p "$T/data" && cd "$T"   # path socket > 103 karakter gagal: jalankan dari $T
@@ -110,11 +111,13 @@ cd models && YOLO_AUTOINSTALL=False /tmp/cml/bin/python -c "from ultralytics imp
 - PA-100K gender split (4TU / Figshare), CC0 menurut Figshare; syarat penulis asli belum dicek. Model gender: akurasi validasi 81%.
 - Ultralytics YOLO + BYTETracker **AGPL-3.0**: dijual = perlu lisensi Enterprise atau ganti keduanya.
 
-## Status (2026-11-16)
+## Status (2026-11-19)
 
-- Kode restoran selesai; 63 test Python + 12 test Laravel lulus. `main` 13 commit di depan `origin/main` (belum push).
-- Menunggu: user training `colab/train_restaurant_detector.ipynb` → `models/restaurant_detector.pt`. Lalu uji di ruangan user dengan database sementara (`FABLE.md`).
-- IP kamera sering berubah (terakhir `192.168.1.10`); cari port 8554 di subnet Mac, ganti hanya bagian host di `.env`. ONVIF harus dinyalakan ulang di app BARDI setelah pairing; password ONVIF bisa berubah.
+- 69 test Python + 21 test Laravel lulus. Perubahan 17–19 Nov belum di-commit. `main` belum push.
+- Model restoran v2 terpasang (P 0.949, R 0.907, mAP50 0.937). DB `rcis` asli dimigrasi 2026-11-19 (backup `data/backups/rcis_sebelum_bot_2026-11-19.sql`); `data/uji` dihapus.
+- Rencana fitur (asisten manajer): `RANCANGAN.md`. Berikutnya: zona dapur, tunggu disapa, meja dibersihkan, papan tugas.
+- Video macet = Wi-Fi kamera, bukan mesin (diukur 2026-11-19: stream 101 1080p mentah 7 FPS, macet sampai 6,9 dtk, putus; stream 102 640x360 20 FPS stabil). `.env` sekarang pakai `/Streaming/Channels/102`; kembali ke 101 kalau sinyal kamera kuat. Sambung ulang pertama 0,5 dtk (`_retry_delay`). Probe FFmpeg singkat (analyzeduration/probesize/nobuffer) menurunkan FPS: jangan dipakai.
+- IP kamera sering berubah (terakhir `192.168.88.37`); cari port 8554 di subnet Mac, ganti hanya bagian host di `.env`. ONVIF harus dinyalakan ulang di app BARDI setelah pairing; password ONVIF bisa berubah.
 - Belum: auto-start belum dipasang, garis pintu belum digambar, akses dashboard dari HP belum dicoba (firewall macOS).
 
 ## Keterbatasan yang diketahui

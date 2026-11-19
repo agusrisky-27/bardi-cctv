@@ -1,53 +1,47 @@
 #!/bin/bash
-# Uji coba dengan DATABASE SEMENTARA (data uji tidak masuk database asli `rcis`).
-# Satu perintah menyalakan: MariaDB sementara (port 3307) + dashboard (port 8080) + engine CCTV.
+# Satu perintah menyalakan semua, dengan DATABASE ASLI `rcis` (MySQL XAMPP):
+# dashboard (port 8080) + bot Telegram + mesin CCTV.
 #
 #   bash scripts/uji.sh                 kamera (RTSP dari .env)
 #   bash scripts/uji.sh video FILE.mp4  video, diputar berulang
 #
-# Hentikan dengan Ctrl+C: dashboard dan database sementara ikut mati. Data uji tetap di data/uji/
-# (hapus folder itu untuk mulai dari nol). Meja dikenali otomatis (zona meja gambar tangan tidak dipakai).
+# Hentikan dengan Ctrl+C: dashboard dan bot ikut mati. Data tetap di MySQL `rcis` (backup otomatis tiap jam).
+# Meja dikenali otomatis (zona meja gambar tangan di configs/zones.yaml tidak dipakai).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 X=/Applications/XAMPP/xamppfiles
-U="$PWD/data/uji"
-mkdir -p "$U/exports" "$U/alerts" "$U/backups"
-
-db() { "$X/bin/mysql" --no-defaults -h127.0.0.1 -P3307 -uroot "$@"; }
-LARAVEL_DB=(DB_CONNECTION=mysql DB_HOST=127.0.0.1 DB_PORT=3307 DB_USERNAME=root DB_PASSWORD= DB_DATABASE=rcis)
+R="$PWD/data/run"
+# .env yang menentukan; nilai lama yang ter-export di Terminal (env asli menang) membuat mesin salah database.
+unset RCIS_MYSQL_HOST RCIS_MYSQL_PORT RCIS_MYSQL_USER RCIS_MYSQL_PASSWORD RCIS_MYSQL_DATABASE RCIS_RTSP_URL
+mkdir -p "$R"
 
 cleanup() {
-  echo; echo "Mematikan dashboard dan database sementara..."
+  echo; echo "Mematikan dashboard dan bot Telegram..."
   [ -n "${WEB_PID:-}" ] && kill "$WEB_PID" 2>/dev/null || true
-  "$X/bin/mysqladmin" --no-defaults -h127.0.0.1 -P3307 -uroot shutdown 2>/dev/null || true
+  pkill -f "php -S 0.0.0.0:8080" 2>/dev/null || true  # --no-reload workers outlive artisan serve
+  [ -n "${BOT_PID:-}" ] && kill "$BOT_PID" 2>/dev/null || true
 }
 trap cleanup EXIT
 
-# 1) Database sementara
-FIRST=0
-if [ ! -d "$U/data/mysql" ]; then
-  FIRST=1
-  echo "Membuat database sementara di data/uji/ (sekali saja)..."
-  "$X/bin/mysql_install_db" --no-defaults --basedir="$X" --datadir="$U/data" --auth-root-authentication-method=normal >/dev/null
+# 1) MySQL XAMPP harus sudah jalan (ping tetap berhasil tanpa password)
+if ! "$X/bin/mysqladmin" --no-defaults -h127.0.0.1 -P3306 ping >/dev/null 2>&1; then
+  echo "MySQL XAMPP belum jalan. Buka XAMPP, klik Start pada MySQL, lalu ulangi."
+  exit 1
 fi
-if ! "$X/bin/mysqladmin" --no-defaults -h127.0.0.1 -P3307 -uroot ping >/dev/null 2>&1; then
-  (cd "$U" && "$X/sbin/mysqld" --no-defaults --basedir="$X" --datadir="$U/data" --port=3307 --bind-address=127.0.0.1 \
-     --socket=mysql.sock --pid-file="$U/mysqld.pid" >"$U/mysqld.log" 2>&1 &)
-  for _ in $(seq 1 30); do "$X/bin/mysqladmin" --no-defaults -h127.0.0.1 -P3307 -uroot ping >/dev/null 2>&1 && break; sleep 1; done
-fi
-if [ "$FIRST" = 1 ]; then
-  db < dashboard/database/rcis.sql
-  PW=$(openssl rand -hex 6)
-  (cd dashboard && env "${LARAVEL_DB[@]}" ADMIN_NAME="Uji" ADMIN_EMAIL=uji@lokal.test ADMIN_PASSWORD="$PW" php artisan db:seed --force >/dev/null)
-  printf 'email: uji@lokal.test\npassword: %s\n' "$PW" > "$U/login.txt"; chmod 600 "$U/login.txt"
-fi
-(cd dashboard && env "${LARAVEL_DB[@]}" php artisan migrate --force >/dev/null)  # skema terbaru
+(cd dashboard && php artisan migrate --force >/dev/null)  # skema terbaru (hanya menambah kolom/tabel)
 
-# 2) Config engine: hasil heatmap/foto alert ke data/uji, bukan data/exports & data/alerts
-sed -e "s#^\(  exports_dir:\).*#\1 \"$U/exports\"#" -e "s#^\(  alerts_dir:\).*#\1 \"$U/alerts\"#" \
-    configs/detection.yaml > "$U/detection.yaml"
-printf 'coordinate_format: "normalized"\nzones: []\n' > "$U/zones.yaml"
+# 2) Zona dari configs/zones.yaml (dapur = jenis staff, pintu, dll.) TANPA meja gambar tangan: meja dikenali otomatis.
+.venv/bin/python - "$R/zones.yaml" <<'PY'
+import sys, pathlib, yaml
+src = pathlib.Path("configs/zones.yaml")
+data = yaml.safe_load(src.read_text()) if src.exists() else {}
+data = data or {}
+data.setdefault("coordinate_format", "normalized")
+data["zones"] = [z for z in data.get("zones") or [] if z.get("kind") != "table"]
+pathlib.Path(sys.argv[1]).write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False))
+print("Zona dipakai:", ", ".join(f'{z["name"]} ({z["kind"]})' for z in data["zones"]) or "-", "| meja: otomatis")
+PY
 
 # 3) Sumber video
 if [ "${1:-}" = "video" ]; then
@@ -67,16 +61,18 @@ print(f'{p.hostname}:{p.port or 554}')")
   SRC=(--rtsp)
 fi
 
-# 4) Dashboard (latar belakang) + engine (depan)
-(cd dashboard && exec env "${LARAVEL_DB[@]}" PHP_CLI_SERVER_WORKERS=4 php artisan serve --host=0.0.0.0 --port=8080 \
-   >"$U/dashboard.log" 2>&1) &
+# 4) Dashboard + bot Telegram (latar belakang), mesin (depan)
+(cd dashboard && exec env PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload --host=0.0.0.0 --port=8080 >"$R/dashboard.log" 2>&1) &
 WEB_PID=$!
+env_val() { grep -E "^$1=" "$PWD/.env" | tail -1 | cut -d= -f2- | sed 's/^"//;s/"$//'; }  # .env utama; token tidak dicetak
+TG_TOKEN=$(env_val TELEGRAM_TOKEN); TG_CHAT=$(env_val TELEGRAM_CHAT_ID)
+(cd dashboard && exec env TELEGRAM_TOKEN="$TG_TOKEN" TELEGRAM_CHAT_ID="$TG_CHAT" php artisan rcis:bot >"$R/bot.log" 2>&1) &
+BOT_PID=$!
 IP=$(ipconfig getifaddr en0 2>/dev/null || echo "IP-Mac")
 echo "============================================================"
 echo " Dashboard : http://localhost:8080   (HP: http://$IP:8080)"
-echo " Login     : lihat data/uji/login.txt"
+echo " Login     : cat data/run/login.txt"
+echo " Telegram  : kirim /bantuan ke bot (log: data/run/bot.log)"
 echo " Berhenti  : Ctrl+C"
 echo "============================================================"
-env RCIS_MYSQL_HOST=127.0.0.1 RCIS_MYSQL_PORT=3307 RCIS_MYSQL_USER=root RCIS_MYSQL_PASSWORD= RCIS_MYSQL_DATABASE=rcis \
-    RCIS_BACKUP_DIR="$U/backups" TELEGRAM_TOKEN= TELEGRAM_CHAT_ID= PYTHONPATH=src \
-    .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$U/zones.yaml" --detection-config "$U/detection.yaml"
+PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml"

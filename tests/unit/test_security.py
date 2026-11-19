@@ -32,7 +32,7 @@ def _setup(tmp_path, **sec):
     storage = memory_storage()
     zones, line = load_zones(zones_yaml, W, H)
     analytics = RestaurantAnalytics(AnalyticsConfig(exports_dir=str(tmp_path), heatmap_save_every_seconds=1e9,
-                                                    sitting_min_seconds=5, speed_window_seconds=1.0),
+                                                    sitting_min_seconds=5),
                                     (W, H), zones, line, storage)
     sent = []
     security = Security(SecurityConfig(alerts_dir=str(tmp_path / "alerts"), **sec), storage,

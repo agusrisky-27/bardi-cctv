@@ -78,6 +78,10 @@ class RTSPSource(BaseVideoSource):
         logger.info("Connected to RTSP stream: %s (%dx%d @ %.1f FPS)", masked, width, height, fps)
         return True
 
+    def _retry_delay(self, attempt: int) -> float:
+        """Wi-Fi cameras drop now and then: retry almost at once, back off only if the camera stays away."""
+        return 0.5 if attempt == 1 else min(self.reconnect_delay_sec * 2 ** (attempt - 2), 60)
+
     def open(self) -> bool:
         if not self.rtsp_url:
             logger.error("RTSP URL is empty or unconfigured.")
@@ -88,9 +92,9 @@ class RTSPSource(BaseVideoSource):
             attempt += 1
             if self.max_reconnect_attempts > 0 and attempt >= self.max_reconnect_attempts:
                 return False
-            delay = min(self.reconnect_delay_sec * 2 ** (attempt - 1), 60)
+            delay = self._retry_delay(attempt)
             logger.warning("Camera not reachable (is it online in the BARDI app? same Wi-Fi? IP changed?). "
-                           "Retry %d in %ds...", attempt, delay)
+                           "Retry %d in %.1fs...", attempt, delay)
             time.sleep(delay)
         self._start_time = time.time()
         self._current_frame_index = 0
@@ -121,8 +125,8 @@ class RTSPSource(BaseVideoSource):
                 self._failed = True
                 self._new_frame.set()  # wake read() so it can stop
                 return
-            delay = min(self.reconnect_delay_sec * 2 ** (attempt - 1), 60)  # exponential backoff
-            logger.warning("RTSP stream lost. Reconnect %d in %ds...", attempt, delay)
+            delay = self._retry_delay(attempt)
+            logger.warning("RTSP stream lost. Reconnect %d in %.1fs...", attempt, delay)
             if self._stop.wait(delay):
                 return
             self._connect()

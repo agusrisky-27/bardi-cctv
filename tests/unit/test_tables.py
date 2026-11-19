@@ -32,7 +32,7 @@ def _people(*people) -> sv.Detections:
 
 
 def _make(tmp_path, **cfg) -> RestaurantAnalytics:
-    base = dict(exports_dir=str(tmp_path), sitting_min_seconds=30, speed_window_seconds=1.0, visit_timeout_seconds=3,
+    base = dict(exports_dir=str(tmp_path), sitting_min_seconds=30, visit_timeout_seconds=3,
                 table_merge_gap_seconds=120, heatmap_save_every_seconds=1e9, food_confirm_seconds=2)
     return RestaurantAnalytics(AnalyticsConfig(**{**base, **cfg}), (W, H), [], [], memory_storage())
 
@@ -187,3 +187,23 @@ def test_refresh_of_a_busy_window_is_fast(tmp_path):
     a._refresh_tables(T0)
     assert time.perf_counter() - t0 < 0.5
     assert len(a.tables) == 8
+
+
+def test_guest_with_jittery_feet_is_seated_after_touching_table(tmp_path):
+    """Seated guests' footpoints jump around (legs hidden under the table): the person box touching the
+    table for sitting_min_seconds is enough, without being perfectly still."""
+    a = _make(tmp_path, sitting_min_seconds=5)
+    t = _feed_tables(a, T0)
+    rng = np.random.default_rng(0)
+    for i in range(14):  # 7 s; feet jump in and out of the widened table box (y 560-740) and sway left/right
+        a.update(_people((1, 700 + rng.uniform(-40, 40), rng.uniform(690, 820))), t + i * 0.5)
+    assert "meja_1" in a.table_sessions
+
+
+def test_walking_past_table_is_not_seated(tmp_path):
+    a = _make(tmp_path, sitting_min_seconds=5)
+    t = _feed_tables(a, T0)
+    for i in range(6):  # 3 s through the table, then gone
+        a.update(_people((1, 550 + 50 * i, 700)), t + i * 0.5)
+    a.update(sv.Detections.empty(), t + 10)
+    assert a.table_sessions == {}

@@ -27,6 +27,8 @@ from rcis.storage import Storage
 logger = logging.getLogger("rcis.analytics")
 
 ANCHOR = sv.Position.BOTTOM_CENTER
+TABLE_TOUCH = 0.2  # share of a person box over a table box that counts as "at the table"
+ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (boxes flicker)
 ZONE_COLORS = {  # BGR
     "table": (80, 200, 80),
     "door": (255, 180, 0),
@@ -51,10 +53,10 @@ class TrackState:
     first_t: float
     last_t: float
     entry_side: str
-    history: Deque[Tuple[float, float, float]] = field(default_factory=deque)  # (t, x, y)
+    history: Deque[Tuple[float, float, float]] = field(default_factory=lambda: deque(maxlen=2))  # (t, x, y), for relink
     zones: Dict[str, float] = field(default_factory=dict)  # zone name -> enter time
+    zone_last: Dict[str, float] = field(default_factory=dict)  # zone name -> last time seen inside
     sat_in: Set[str] = field(default_factory=set)
-    still_since: Optional[float] = None
     sitting: bool = False
     waiter_hits: int = 0
     waiter_checks: int = 0  # detector rounds this track was seen in
@@ -162,7 +164,8 @@ class RestaurantAnalytics:
             if waiters is not None and len(waiters):
                 waiter_hit = sv.box_iou_batch(detections.xyxy, waiters.xyxy).max(axis=1) > 0.4
             feet = detections.get_anchors_coordinates(ANCHOR)
-            inside = {z.name: z.detector.trigger(detections) for z in self.zones}
+            inside = {z.name: self._touches_table(z, detections.xyxy) if z.kind == "table" else z.detector.trigger(detections)
+                      for z in self.zones}
             crossings = [(name, *line.trigger(detections)) for name, line in self.doors]
             current = {int(tid) for tid in detections.tracker_id}
             for i, tid in enumerate(detections.tracker_id):
@@ -174,7 +177,6 @@ class RestaurantAnalytics:
                         or TrackState(first_t=t, last_t=t, entry_side=self._edge_side(x, y))
                 st.last_t = t
                 st.history.append((t, x, y))
-                self._update_motion(st, t)
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
                 st.waiter_hits += int(waiter_hit[i])
                 st.waiter_checks += waiters is not None
@@ -236,34 +238,30 @@ class RestaurantAnalytics:
                 st.gender = gender
         return st
 
-    def _update_motion(self, st: TrackState, t: float) -> None:
-        """Mark a track 'still' when its footpoint barely moves over the speed window."""
-        while len(st.history) > 2 and t - st.history[0][0] > self.cfg.speed_window_seconds:
-            st.history.popleft()
-        t0, x0, y0 = st.history[0]
-        span = t - t0
-        if span < self.cfg.speed_window_seconds * 0.5:
-            return  # not enough history yet, keep previous state
-        speed = float(np.hypot(st.history[-1][1] - x0, st.history[-1][2] - y0)) / self.h / span
-        if speed <= self.cfg.sitting_max_speed:
-            st.still_since = st.still_since if st.still_since is not None else t0
-        else:
-            st.still_since = None
+    @staticmethod
+    def _touches_table(z: Zone, boxes: np.ndarray) -> np.ndarray:
+        """Person box overlaps the (widened) table box by >= TABLE_TOUCH of its own area. Footpoints of seated
+        guests jump around (legs hidden under the table), the box overlap does not."""
+        x1, y1 = z.polygon.min(axis=0)
+        x2, y2 = z.polygon.max(axis=0)
+        iw = np.clip(np.minimum(boxes[:, 2], x2) - np.maximum(boxes[:, 0], x1), 0, None)
+        ih = np.clip(np.minimum(boxes[:, 3], y2) - np.maximum(boxes[:, 1], y1), 0, None)
+        area = np.maximum((boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1]), 1.0)
+        return iw * ih / area >= TABLE_TOUCH
 
     def _update_zones(self, tid: int, st: TrackState, inside: Dict[str, bool], t: float) -> None:
         for z in self.zones:
-            if inside[z.name] and z.name not in st.zones:
-                st.zones[z.name] = t
-                if z.kind == "table":
-                    st.tables_visited.add(z.name)
-            elif not inside[z.name] and z.name in st.zones:
-                self._close_zone(tid, st, z.name, t)
-        st.sitting = (  # seated = beside a table (table sessions / food wait)
-            not st.is_staff
-            and st.still_since is not None
-            and t - st.still_since >= self.cfg.sitting_min_seconds
-            and any(z.kind == "table" and z.name in st.zones for z in self.zones)
-        )
+            if inside[z.name]:
+                st.zone_last[z.name] = t
+                if z.name not in st.zones:
+                    st.zones[z.name] = t
+                    if z.kind == "table":
+                        st.tables_visited.add(z.name)
+            elif z.name in st.zones and t - st.zone_last[z.name] > ZONE_GRACE_SECONDS:
+                self._close_zone(tid, st, z.name, st.zone_last[z.name])
+        st.sitting = not st.is_staff and any(  # seated = touching a table long enough (table sessions / food wait)
+            z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= self.cfg.sitting_min_seconds
+            for z in self.zones)
         if st.sitting:
             st.sat_in.update(z.name for z in self.zones if z.kind == "table" and z.name in st.zones)
 
@@ -302,6 +300,7 @@ class RestaurantAnalytics:
 
     def _close_zone(self, tid: int, st: TrackState, name: str, t: float) -> None:
         enter_t = st.zones.pop(name)
+        st.zone_last.pop(name, None)
         self._store("add_zone_event", tid, name, enter_t, t, name in st.sat_in)
         st.sat_in.discard(name)
 
@@ -383,7 +382,7 @@ class RestaurantAnalytics:
             sess = self.table_sessions.get(z.name)
             if sitters:
                 if sess is None:
-                    seated_at = min(st.still_since for st in sitters)
+                    seated_at = min(st.zones[z.name] for st in sitters)
                     sid = self._store("open_table_session", z.name, seated_at, self._zone_area(z))
                     # food_blocked=None: decided on the first food-detection round (plate already there?)
                     self.table_sessions[z.name] = {

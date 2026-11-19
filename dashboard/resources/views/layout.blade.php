@@ -6,9 +6,17 @@
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <title>@yield('title', 'CCTV Analitik')</title>
 <script>
-  // Theme before first paint (no flash). Stored per browser: 'light' | 'dark'; missing = follow the system.
-  try { const t = localStorage.getItem('rcis-theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  // Theme before first paint (no flash): saved choice, else the system's on first visit. Only 'light' | 'dark'.
+  (() => {
+    let t = null;
+    try { t = localStorage.getItem('rcis-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root {
     color-scheme: light;
@@ -41,7 +49,7 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text-primary); min-height: 100vh;
-         font: 14px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+         font: 14px/1.5 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
          -webkit-font-smoothing: antialiased; transition: background-color .2s, color .2s; }
   code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2);
          padding: 1px 5px; border-radius: 4px; }
@@ -134,7 +142,6 @@
         </span>
       @endauth
       <button class="iconbtn" id="theme_btn" type="button" aria-label="Ganti tema" title="Tema">
-        <svg data-icon="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
         <svg data-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
         <svg data-icon="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -146,22 +153,19 @@
 </header>
 @yield('content')
 <script>
-  // Theme button cycles Sistem -> Terang -> Gelap. Pages listen for 'themechange' (charts read colors from CSS).
+  // Theme button: light <-> dark. The icon shows the theme you switch TO. Pages listen for 'themechange'.
   (() => {
-    const order = ['system', 'light', 'dark'], names = {system: 'Sistem', light: 'Terang', dark: 'Gelap'};
     const btn = document.getElementById('theme_btn'), root = document.documentElement;
-    const current = () => root.dataset.theme || 'system';
     const paint = () => {
-      btn.querySelectorAll('svg').forEach(s => s.style.display = s.dataset.icon === current() ? '' : 'none');
-      btn.title = btn.ariaLabel = `Tema: ${names[current()]} (klik untuk ganti)`;
+      const dark = root.dataset.theme === 'dark';
+      btn.querySelectorAll('svg').forEach(s => s.style.display = s.dataset.icon === (dark ? 'light' : 'dark') ? '' : 'none');
+      btn.title = btn.ariaLabel = dark ? 'Ganti ke tema terang' : 'Ganti ke tema gelap';
     };
     btn.addEventListener('click', () => {
-      const next = order[(order.indexOf(current()) + 1) % order.length];
-      if (next === 'system') delete root.dataset.theme; else root.dataset.theme = next;
-      try { next === 'system' ? localStorage.removeItem('rcis-theme') : localStorage.setItem('rcis-theme', next); } catch (e) {}
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      try { localStorage.setItem('rcis-theme', root.dataset.theme); } catch (e) {}
       paint(); dispatchEvent(new Event('themechange'));
     });
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => current() === 'system' && dispatchEvent(new Event('themechange')));
     paint();
   })();
 </script>

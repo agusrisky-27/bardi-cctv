@@ -37,7 +37,7 @@ class DashboardTest extends TestCase
     public function test_petugas_sees_dashboard_but_not_user_management(): void
     {
         $petugas = User::factory()->create(['role' => 'petugas']);
-        $this->actingAs($petugas)->get('/')->assertOk()->assertSee('Live CCTV');
+        $this->actingAs($petugas)->get('/')->assertOk()->assertSee('Denah meja');
         $this->actingAs($petugas)->get('/users')->assertForbidden();
     }
 

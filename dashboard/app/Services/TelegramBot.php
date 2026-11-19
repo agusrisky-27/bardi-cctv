@@ -1,0 +1,188 @@
+<?php
+
+namespace App\Services;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Telegram bot text: replies to commands and the messages it sends by itself
+ * (late food, engine offline, daily report). Sending happens in `php artisan rcis:bot`.
+ * Only numbers, table names and times: no photos, no people.
+ */
+class TelegramBot
+{
+    public const HELP = "Perintah RCIS:\n"
+        ."/status - kondisi sekarang\n"
+        ."/tugas - meja yang perlu diurus\n"
+        ."/rekap - rekap hari ini\n"
+        ."/meja 2 - riwayat meja 2 hari ini\n"
+        ."/diam 30 - matikan peringatan 30 menit\n"
+        .'/bantuan - daftar perintah';
+
+    private array $lateFood = [];   // table name => true, alerted while it still waits
+
+    private bool $offline = false;
+
+    private ?CarbonImmutable $mutedUntil = null;
+
+    private ?CarbonImmutable $startedAt = null; // first check: the engine gets offline_minutes to write before "offline"
+
+    public function __construct(private StatsService $stats) {}
+
+    private function cfg(string $key): mixed
+    {
+        return config("services.telegram.$key");
+    }
+
+    public function reply(string $text, CarbonImmutable $now): string
+    {
+        $parts = preg_split('/\s+/', trim($text));
+        $cmd = strtolower(explode('@', $parts[0])[0]); // "/status@NamaBot" in groups
+        $arg = $parts[1] ?? null;
+
+        return match ($cmd) {
+            '/status' => $this->status($now),
+            '/tugas' => $this->tasks($now),
+            '/rekap' => $this->report($now),
+            '/meja' => $this->table($arg, $now),
+            '/diam' => $this->mute((int) ($arg ?: 30), $now),
+            default => self::HELP,
+        };
+    }
+
+    /** @return string[] messages to send now */
+    public function due(CarbonImmutable $now): array
+    {
+        $out = [];
+        $live = DB::table('live_status')->where('id', 1)->first();
+        $muted = $this->mutedUntil && $now->lt($this->mutedUntil);
+
+        $stale = ! $live || CarbonImmutable::parse($live->updated_at)->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
+        $this->startedAt ??= $now;
+        $stale = $stale && $this->startedAt->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
+        $open = $now->hour >= $this->cfg('open_hour') && $now->hour < $this->cfg('close_hour');
+        if ($stale && $open && ! $this->offline) {
+            $this->offline = true;
+            $since = $live ? CarbonImmutable::parse($live->updated_at)->format('H:i') : '?';
+            if (! $muted) {
+                $out[] = "🔌 Mesin/kamera offline sejak $since. Cek MacBook dan kamera.";
+            }
+        } elseif (! $stale && $this->offline) {
+            $this->offline = false;
+            if (! $muted) {
+                $out[] = '✅ Mesin online lagi.';
+            }
+        }
+
+        $waiting = [];
+        foreach ($this->tables($live, $now) as $t) {
+            if ($t['status'] === 'menunggu_makanan' && $t['minutes'] >= $this->cfg('food_late_minutes')) {
+                $waiting[$t['name']] = true;
+                if (! isset($this->lateFood[$t['name']]) && ! $muted) {
+                    $out[] = "⚠️ {$t['name']}: menunggu makanan {$t['minutes']} menit.";
+                }
+            }
+        }
+        $this->lateFood = $muted ? $this->lateFood : $waiting; // muted: alert after the mute if still late
+
+        [$h, $m] = array_map('intval', explode(':', $this->cfg('report_at')));
+        if ($now->gte($now->setTime($h, $m)) && Cache::add('telegram-report-'.$now->toDateString(), 1, 172800)) {
+            $out[] = $this->report($now);
+        }
+
+        return $out;
+    }
+
+    /** Tables from the engine's last live write, with minutes since seated at $now. */
+    private function tables(?object $live, CarbonImmutable $now): array
+    {
+        if (! $live) {
+            return [];
+        }
+        $age = max(0, CarbonImmutable::parse($live->updated_at)->diffInSeconds($now, false));
+
+        return array_map(fn ($t) => $t + ['minutes' => intdiv((int) $t['seated_seconds'] + (int) $age, 60)],
+            json_decode($live->tables_json ?? '[]', true) ?: []);
+    }
+
+    private function status(CarbonImmutable $now): string
+    {
+        $live = DB::table('live_status')->where('id', 1)->first();
+        if (! $live) {
+            return 'Belum ada data dari mesin. Pastikan mesin CCTV sudah jalan.';
+        }
+        $tables = $this->tables($live, $now);
+        $busy = count(array_filter($tables, fn ($t) => $t['status'] !== 'kosong'));
+        $updated = CarbonImmutable::parse($live->updated_at);
+        $engine = $updated->diffInMinutes($now, true) >= $this->cfg('offline_minutes')
+            ? 'OFFLINE sejak '.$updated->format('H:i') : 'online';
+
+        return "📍 Sekarang ({$now->format('H:i')})\n"
+            ."Orang di dalam: {$live->people_now}\n"
+            ."Meja terisi: $busy dari ".count($tables)."\n"
+            ."Menunggu makanan: {$live->tables_waiting_food}\n"
+            ."Mesin: $engine";
+    }
+
+    private function tasks(CarbonImmutable $now): string
+    {
+        $live = DB::table('live_status')->where('id', 1)->first();
+        $rows = array_filter($this->tables($live, $now), fn ($t) => $t['status'] === 'menunggu_makanan');
+        usort($rows, fn ($a, $b) => $b['minutes'] <=> $a['minutes']);
+        if (! $rows) {
+            return '✅ Tidak ada meja yang menunggu makanan.';
+        }
+        $late = $this->cfg('food_late_minutes');
+
+        return "Tugas sekarang:\n".implode("\n", array_map(
+            fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows));
+    }
+
+    public function report(CarbonImmutable $now): string
+    {
+        $s = $this->stats->stats('today', $now);
+        $last = $this->stats->stats('today', $now->subWeek());
+        $series = $s['series'];
+        $peak = $series['in'] ? max($series['in']) : 0;
+        $busiest = $peak ? $series['labels'][array_search($peak, $series['in'], true)].':00 ('.$peak.' orang)' : '-';
+        $top = collect($s['tables'])->first();
+        $wait = $s['avg_food_wait_seconds'] === null ? '-' : round($s['avg_food_wait_seconds'] / 60).' mnt';
+        $day = $now->locale('id');
+
+        return "📊 Rekap {$day->translatedFormat('l, j M Y')} (s.d. {$now->format('H:i')})\n"
+            ."Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\n"
+            ."Jam tersibuk: $busiest\n"
+            .'Meja dipakai: '.collect($s['tables'])->sum('sessions')." kali\n"
+            ."Rata-rata tunggu makanan: $wait\n"
+            .'Meja paling sering: '.($top ? "{$top['table']} ({$top['sessions']} kali)" : '-');
+    }
+
+    private function table(?string $arg, CarbonImmutable $now): string
+    {
+        if (! $arg) {
+            return 'Tulis nomor meja, contoh: /meja 2';
+        }
+        $name = ctype_digit($arg) ? "meja_$arg" : $arg;
+        $rows = DB::table('table_sessions')->where('table_zone', $name)
+            ->where('seated_at', '>=', $now->startOfDay()->format('Y-m-d H:i:s'))->orderBy('seated_at')->get();
+        if ($rows->isEmpty()) {
+            return "$name belum dipakai hari ini.";
+        }
+        $time = fn (?string $at) => $at ? CarbonImmutable::parse($at)->format('H:i') : null;
+
+        return "Riwayat $name hari ini:\n".$rows->map(fn ($r) => '• duduk '.$time($r->seated_at)
+            .' · makanan '.($r->wait_seconds === null ? 'belum' : round($r->wait_seconds / 60).' mnt')
+            .' · '.($r->left_at ? 'pergi '.$time($r->left_at) : 'masih duduk')
+            .($r->party_size ? " · {$r->party_size} orang" : ''))->implode("\n");
+    }
+
+    private function mute(int $minutes, CarbonImmutable $now): string
+    {
+        $minutes = max(1, min($minutes, 720));
+        $this->mutedUntil = $now->addMinutes($minutes);
+
+        return "🔕 Peringatan dimatikan $minutes menit (sampai {$this->mutedUntil->format('H:i')}). Laporan harian tetap dikirim.";
+    }
+}

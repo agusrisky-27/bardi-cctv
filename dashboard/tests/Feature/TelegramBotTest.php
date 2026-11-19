@@ -1,0 +1,116 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\TelegramBot;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class TelegramBotTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function live(string $updated, array $tables = [], int $people = 5): void
+    {
+        DB::table('live_status')->updateOrInsert(['id' => 1], [
+            'people_now' => $people, 'count_in' => 0, 'count_out' => 0, 'fps' => 12.5, 'updated_at' => $updated,
+            'tables_occupied' => count(array_filter($tables, fn ($t) => $t['status'] !== 'kosong')),
+            'tables_waiting_food' => count(array_filter($tables, fn ($t) => $t['status'] === 'menunggu_makanan')),
+            'tables_json' => json_encode($tables),
+        ]);
+    }
+
+    private function table(string $name, string $status, int $seated): array
+    {
+        return ['name' => $name, 'area' => 'ruangan', 'status' => $status, 'box' => [0, 0, 1, 1], 'guests' => 2, 'seated_seconds' => $seated];
+    }
+
+    private function bot(): TelegramBot
+    {
+        config(['services.telegram' => ['food_late_minutes' => 20, 'offline_minutes' => 5, 'open_hour' => 8, 'close_hour' => 17, 'report_at' => '17:30']]);
+
+        return app(TelegramBot::class);
+    }
+
+    public function test_status_shows_live_numbers(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $this->live('2026-11-19 13:59:58', [$this->table('meja_1', 'menunggu_makanan', 300), $this->table('meja_2', 'kosong', 0)]);
+        $text = $this->bot()->reply('/status', $now);
+        $this->assertStringContainsString('Orang di dalam: 5', $text);
+        $this->assertStringContainsString('Meja terisi: 1 dari 2', $text);
+        $this->assertStringContainsString('Mesin: online', $text);
+    }
+
+    public function test_unknown_command_gets_help(): void
+    {
+        $this->assertStringContainsString('/status', $this->bot()->reply('halo', CarbonImmutable::now()));
+    }
+
+    public function test_late_food_alert_is_sent_once_per_table(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 19 * 60)]);
+        $this->assertSame([], $bot->due($now));
+        $this->live('2026-11-19 14:01:00', [$this->table('meja_1', 'menunggu_makanan', 21 * 60)]);
+        $alerts = $bot->due($now->addMinute());
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('meja_1', $alerts[0]);
+        $this->assertSame([], $bot->due($now->addMinutes(2)));
+        $this->assertStringContainsString('meja_1', $bot->reply('/tugas', $now->addMinutes(2)));
+    }
+
+    public function test_offline_alert_only_during_opening_hours_and_once(): void
+    {
+        $bot = $this->bot();
+        $this->live('2026-11-19 13:50:00');
+        $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 13:55:00')));  // bot just started: engine gets time to write
+        $alerts = $bot->due(CarbonImmutable::parse('2026-11-19 14:00:00'));
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('offline', $alerts[0]);
+        $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 14:01:00')));
+        $this->live('2026-11-19 14:02:00');
+        $this->assertStringContainsString('online', $bot->due(CarbonImmutable::parse('2026-11-19 14:02:05'))[0]);
+
+        $this->live('2026-11-19 20:00:00');  // closed: engine off at night is normal (only the daily report goes out)
+        $this->assertStringNotContainsString('offline', implode(' ', $this->bot()->due(CarbonImmutable::parse('2026-11-19 22:00:00'))));
+    }
+
+    public function test_daily_report_is_sent_once_after_report_time(): void
+    {
+        DB::table('visits')->insert(['track_id' => 1, 'entered_at' => '2026-11-19 12:10:00', 'exited_at' => '2026-11-19 12:50:00',
+            'total_seconds' => 2400, 'role' => 'customer']);
+        $this->live('2026-11-19 17:29:00');
+        $bot = $this->bot();
+        $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 17:29:00')));
+        $report = $bot->due(CarbonImmutable::parse('2026-11-19 17:31:00'));
+        $this->assertCount(1, $report);
+        $this->assertStringContainsString('Pengunjung: 1', $report[0]);
+        $this->assertStringContainsString('12:00', $report[0]);
+        $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 17:40:00')));
+    }
+
+    public function test_meja_command_lists_today_sessions(): void
+    {
+        DB::table('table_sessions')->insert(['table_zone' => 'meja_2', 'seated_at' => '2026-11-19 12:02:00',
+            'food_arrived_at' => '2026-11-19 12:17:00', 'wait_seconds' => 900, 'left_at' => '2026-11-19 13:15:00', 'party_size' => 3]);
+        $text = $this->bot()->reply('/meja 2', CarbonImmutable::parse('2026-11-19 14:00:00'));
+        $this->assertStringContainsString('12:02', $text);
+        $this->assertStringContainsString('15 mnt', $text);
+        $this->assertStringContainsString('3 orang', $text);
+    }
+
+    public function test_mute_stops_alerts(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 25 * 60)]);
+        $this->assertStringContainsString('30 menit', $bot->reply('/diam', $now));
+        $this->assertSame([], $bot->due($now->addMinute()));
+        $this->live('2026-11-19 14:31:00', [$this->table('meja_1', 'menunggu_makanan', 56 * 60)]);
+        $this->assertCount(1, $bot->due($now->addMinutes(31)));
+    }
+}

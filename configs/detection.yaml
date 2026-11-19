@@ -38,15 +38,14 @@ analytics:
   zones_path: "configs/zones.yaml"     # doors (and optional zones), create with: python scripts/draw_zones.py
   exports_dir: "data/exports"          # heatmap.npy / heatmap.png land here
   frame_stride: 2                      # process every 2nd frame (target 5-10 FPS on Mac)
-  sitting_max_speed: 0.03              # footpoint speed below this (frame heights / s) = still
-  sitting_min_seconds: 30              # still this long beside a detected table = seated
-  speed_window_seconds: 1.5
+  max_fps: 12                          # camera (RTSP): ~10 frames/s shown (20 FPS camera); the fanless MacBook Air got hot at ~24
+  sitting_min_seconds: 5               # person box touching a detected table this long = seated (feet jump around, uji 2026-11-19)
   visit_timeout_seconds: 20            # track unseen this long = person left (5 split seated guests into many visits, uji 2026-11-17)
   relink_max_distance: 0.3             # new tracker ID within 0.3 frame heights of a just-lost one = same person (0 = off)
   live_recent_seconds: 1               # dashboard "people now" counts only people seen in the last 1 s
   live_update_seconds: 5               # write "people now" etc. to MySQL for the dashboard (database: RCIS_MYSQL_* in .env)
   min_visit_seconds: 10                # ignore shorter tracks (edge / half-visible people; 2 counted many 3-7 s ghosts, uji 2026-11-17)
-  table_merge_gap_seconds: 120         # table empty this long = table session (party) is over
+  table_merge_gap_seconds: 60          # table empty this long = table session (party) is over
   # Tables are detected by the restaurant model (class "table"), never drawn: tables may be moved.
   table_refresh_seconds: 300           # rebuild the table list every 5 minutes (first list after 5 detector rounds)
   table_min_presence: 0.5              # a table must be seen in >= 50% of detector rounds in that window

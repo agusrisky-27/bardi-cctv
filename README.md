@@ -178,9 +178,28 @@ python scripts/draw_zones.py --source rtsp
 3. Unduh `MyDrive/cctv_resto/models/restaurant_detector.pt` ke folder `models/` di Mac.
 4. Model gender dilatih dengan cara yang sama dari `colab/train_gender_classifier.ipynb`.
 
-## Lampiran E. Uji coba (data sementara)
+## Lampiran E. Uji coba
 
-Bilang ke Claude **"mau mulai uji"**, atau jalankan `FABLE.md`. Data uji masuk database sementara, bukan `rcis`, dan dihapus setelah selesai.
+Nyalakan MySQL di XAMPP, lalu satu perintah:
+
+```bash
+bash scripts/uji.sh                  # kamera
+bash scripts/uji.sh video FILE.mp4   # atau video
+```
+
+Perintah ini menyalakan dashboard (port 8080), bot Telegram, dan mesin CCTV. Data masuk database **`rcis` asli**, jadi bisa dipantau di dashboard dan phpMyAdmin. Berhenti: `Ctrl+C`.
+
+**Bot Telegram** (token dan chat id dari `.env`):
+
+| Perintah | Isi |
+|---|---|
+| `/status` | Orang di dalam, meja terisi, menunggu makanan, mesin online/offline |
+| `/tugas` | Meja yang menunggu makanan, yang paling lama di atas |
+| `/rekap` | Rekap hari ini |
+| `/meja 2` | Riwayat meja 2 hari ini (duduk, makanan, pergi) |
+| `/diam 30` | Matikan peringatan 30 menit |
+
+Bot juga mengirim sendiri: makanan belum datang > 20 menit, mesin offline > 5 menit di jam buka, dan rekap harian jam 17:30. Batasnya bisa diubah di `dashboard/.env` (`RCIS_FOOD_LATE_MINUTES`, `RCIS_OFFLINE_MINUTES`, `RCIS_REPORT_AT`).
 
 **Bawa:** Mac + charger, kamera + adaptor 5V, HP (app BARDI, hotspot cadangan), tusuk gigi (tombol reset), kain lensa, penyangga kamera setinggi ±2 m, 1 teman, piring + makanan, stopwatch.
 
@@ -196,7 +215,7 @@ Bilang ke Claude **"mau mulai uji"**, atau jalankan `FABLE.md`. Data uji masuk d
 | # | Skenario | Yang diharapkan |
 |---|---|---|
 | 1 | Program jalan, ruangan siap | Semua meja muncul di video live |
-| 2 | 2 orang masuk, duduk di satu meja 2 menit, lalu pergi | 2 masuk, 2 keluar, 1 rombongan berdua |
+| 2 | 2 orang masuk, duduk di satu meja 2 menit, lalu pergi | 2 masuk, 2 keluar, meja terisi ±5 detik setelah duduk, kosong ±1 menit setelah pergi |
 | 3 | 1 orang duduk sendiri di meja lain 2 menit | 1 rombongan sendiri |
 | 4 | Duduk, setelah ±1 menit piring makanan diletakkan | Tunggu makanan ±60 detik |
 | 5 | Meja kosong digeser, tunggu 5 menit | Meja tetap terdeteksi |

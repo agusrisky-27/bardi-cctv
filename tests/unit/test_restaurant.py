@@ -35,8 +35,7 @@ def _make(tmp_path, zones_extra: str = "") -> RestaurantAnalytics:
         "  - {name: meja_1, kind: table, polygon: [[0.5, 0.5], [0.9, 0.5], [0.9, 0.9], [0.5, 0.9]]}\n"
         "  - {name: meja_2, kind: table, polygon: [[0.0, 0.5], [0.4, 0.5], [0.4, 0.9], [0.0, 0.9]]}\n" + zones_extra
     )
-    cfg = AnalyticsConfig(exports_dir=str(tmp_path), sitting_min_seconds=5, speed_window_seconds=1.0,
-                          visit_timeout_seconds=3, table_merge_gap_seconds=4, heatmap_save_every_seconds=1e9,
+    cfg = AnalyticsConfig(exports_dir=str(tmp_path), sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4, heatmap_save_every_seconds=1e9,
                           food_confirm_seconds=2, staff_min_tables=2)
     zones, line = load_zones(y, W, H)
     return RestaurantAnalytics(cfg, (W, H), zones, line, memory_storage())

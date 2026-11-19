@@ -31,8 +31,7 @@ def _make(tmp_path) -> RestaurantAnalytics:
         "  - {name: meja_1, kind: table, polygon: [[0.5, 0.5], [0.9, 0.5], [0.9, 0.9], [0.5, 0.9]]}\n"
     )
     cfg = AnalyticsConfig(
-        exports_dir=str(tmp_path), sitting_min_seconds=5, speed_window_seconds=1.0,
-        visit_timeout_seconds=3, table_merge_gap_seconds=4, heatmap_save_every_seconds=1e9,
+        exports_dir=str(tmp_path), sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4, heatmap_save_every_seconds=1e9,
     )
     zones, line = load_zones(zones_yaml, W, H)
     return RestaurantAnalytics(cfg, (W, H), zones, line, memory_storage())

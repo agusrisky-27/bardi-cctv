@@ -264,3 +264,24 @@ Belum ada catatan.
 - Kamera tidak terjangkau saat uji (IP berubah lagi), jadi uji memakai video contoh.
 - Model meja belum dilatih (jaringan lambat), jadi meja, rombongan, dan tunggu makanan belum bisa dicek di kamera.
 - Pelindung rumus di CSV mengubah tanda strip kosong menjadi `'-`. Diperbaiki dan diberi test.
+
+### Kamis, 19 November 2026
+
+**Dikerjakan:**
+- `RANCANGAN.md`: rancangan fitur RCIS sebagai asisten manajer (fitur yang ada, yang dikurangi, 11 fitur rekomendasi, ide cadangan, urutan kerja).
+- **Deteksi duduk diperbaiki.** Aturan lama (titik kaki diam 30 detik di area meja) hampir tidak pernah terpenuhi karena titik kaki tamu yang duduk melompat-lompat. Aturan baru: kotak badan menempel ke kotak meja ≥ 5 detik; keluar zona baru dihitung setelah 2 detik; meja kosong setelah 60 detik. Setelan `sitting_max_speed` dan `speed_window_seconds` dihapus.
+- **Bot Telegram** (`php artisan rcis:bot`): perintah `/status`, `/tugas`, `/rekap`, `/meja N`, `/diam N`, `/bantuan`; pesan otomatis makanan telat > 20 menit, mesin offline > 5 menit di jam buka, dan rekap harian jam 17:30. Hanya menjawab chat di `TELEGRAM_CHAT_ID`.
+- `scripts/uji.sh` sekarang memakai **database `rcis` asli** (permintaan user) dan ikut menyalakan bot. Database sementara `data/uji` dihapus.
+- Database `rcis` asli dibackup ke `data/backups/rcis_sebelum_bot_2026-11-19.sql`, lalu dimigrasi (`live_tables`: kolom `tables_json`).
+
+**Hasil:**
+- Test: 69 Python + 21 Laravel lulus.
+- Uji video `uji_01` (43 detik, database sementara): 2 sesi meja tercatat, satu dengan tunggu makanan 18 detik. Sebelumnya meja tidak pernah terisi.
+- Bot tersambung ke Telegram (`getMe` ok, jalan 30 detik tanpa error).
+
+**Kendala:**
+- Bug: `uji.sh` membaca token dari `dashboard/.env` (kosong) karena pindah folder dulu. Diperbaiki sebelum dipakai.
+- Peringatan "tamu belum disapa" dan "meja kotor" belum ada: butuh zona dapur dan fitur meja dibersihkan.
+- Video dashboard sering macet. Diukur bertahap: mesin ±24 FPS (sehat), tapi log menunjukkan `RTSP stream lost` tepat saat video macet ±10 detik. Stream kamera mentah (tanpa mesin) 1080p hanya 7 FPS, macet sampai 6,9 detik, lalu putus; ping kamera naik-turun sampai 92 ms. Stream kedua kamera (`/Streaming/Channels/102`, 640x360) stabil 20 FPS. `.env` dipindah ke stream 102: video dashboard 12–13 FPS tanpa macet selama 60 detik.
+- Perbaikan pendukung: skip frame tidak dipakai untuk kamera (FPS video 2x), dashboard 4 pekerja (`--no-reload`) dan pekerjanya ikut dimatikan saat `uji.sh` berhenti, sambung ulang kamera pertama 0,5 detik (sebelumnya 5 detik), kotak kamera dan denah ditukar (kamera lebih besar). Test: 70 Python + 21 Laravel lulus.
+

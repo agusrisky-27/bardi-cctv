@@ -83,5 +83,5 @@ data/alerts/
 *.mlpackage
 .superpowers/
 
-# Uji coba dengan database sementara (scripts/uji.sh)
-data/uji/
+# Berkas sementara scripts/uji.sh (zona, log)
+data/run/

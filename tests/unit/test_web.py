@@ -21,7 +21,7 @@ def _person(tid: int, x: float = 500, y: float = 700) -> sv.Detections:
 
 
 def _analytics(tmp_path) -> RestaurantAnalytics:
-    cfg = AnalyticsConfig(exports_dir=str(tmp_path), speed_window_seconds=1.0, visit_timeout_seconds=3,
+    cfg = AnalyticsConfig(exports_dir=str(tmp_path), visit_timeout_seconds=3,
                           heatmap_save_every_seconds=1e9)
     return RestaurantAnalytics(cfg, (1000, 1000), [], None, memory_storage())
 

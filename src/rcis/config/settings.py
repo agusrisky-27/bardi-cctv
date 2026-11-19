@@ -82,17 +82,16 @@ class AnalyticsConfig(BaseModel):
     zones_path: str = "configs/zones.yaml"
     exports_dir: str = "data/exports"
     frame_stride: int = Field(default=1, ge=1, le=30)  # process every Nth frame
+    max_fps: float = Field(default=10.0, ge=0.0)  # live camera: process at most this many frames/s (0 = no cap)
     # Speed in "frame heights per second" so it is resolution independent
-    sitting_max_speed: float = Field(default=0.03, ge=0.0)
-    sitting_min_seconds: float = Field(default=30.0, ge=0.0)  # still this long beside a table = seated
-    speed_window_seconds: float = Field(default=1.5, gt=0.0)
+    sitting_min_seconds: float = Field(default=5.0, ge=0.0)  # person box touching a table this long = seated
     visit_timeout_seconds: float = Field(default=5.0, gt=0.0)  # track unseen this long = left
     # A new tracker ID whose footpoint is this close (frame heights) to a just-lost one is the same person; 0 = off
     relink_max_distance: float = Field(default=0.2, ge=0.0)
     live_recent_seconds: float = Field(default=1.0, gt=0.0)  # dashboard "people now" = seen within this
     live_update_seconds: float = Field(default=5.0, gt=0.0)  # write live counters to MySQL for the dashboard
     min_visit_seconds: float = Field(default=2.0, ge=0.0)  # shorter tracks are noise
-    table_merge_gap_seconds: float = Field(default=120.0, ge=0.0)  # table empty this long = session over
+    table_merge_gap_seconds: float = Field(default=60.0, ge=0.0)  # table empty this long = session over
     # Tables come from the restaurant model (class "table"), never drawn, so they may be moved.
     table_refresh_seconds: float = Field(default=300.0, gt=0.0)  # rebuild the table list this often
     table_min_presence: float = Field(default=0.5, gt=0.0, le=1.0)  # seen in this share of detector rounds = table

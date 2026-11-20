@@ -120,7 +120,7 @@ cd models && YOLO_AUTOINSTALL=False /tmp/cml/bin/python -c "from ultralytics imp
 
 ## Status (2026-11-19)
 
-- 86 test Python + 30 test Laravel lulus (2026-11-20). Perubahan 17–19 Nov belum di-commit. `main` belum push.
+- 86 test Python + 30 test Laravel lulus (2026-11-20). Semua perubahan sampai 20 Nov sudah di-commit dan di-push ke `origin/main` (GitHub `agusrisky-27/bardi-cctv`).
 - Model restoran v2 terpasang (P 0.949, R 0.907, mAP50 0.937). DB `rcis` asli dimigrasi 2026-11-19 (backup `data/backups/rcis_sebelum_bot_2026-11-19.sql`); `data/uji` dihapus.
 - Rencana fitur (asisten manajer): `rancangan_ide/`. Berikutnya: zona dapur, tunggu disapa, meja dibersihkan, papan tugas.
 - Video macet = Wi-Fi kamera, bukan mesin (diukur 2026-11-19: stream 101 1080p mentah 7 FPS, macet sampai 6,9 dtk, putus; stream 102 640x360 20 FPS stabil). `.env` sekarang pakai `/Streaming/Channels/102`; kembali ke 101 kalau sinyal kamera kuat. Sambung ulang pertama 0,5 dtk (`_retry_delay`). Probe FFmpeg singkat (analyzeduration/probesize/nobuffer) menurunkan FPS: jangan dipakai.

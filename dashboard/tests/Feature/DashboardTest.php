@@ -127,6 +127,8 @@ class DashboardTest extends TestCase
         $this->assertSame(3, $t[0]['sessions']);
         $this->assertEqualsWithDelta(2700.0, $t[0]['avg_seated_seconds'], 0.01);
         $this->assertEqualsWithDelta(450.0, $t[0]['avg_wait_seconds'], 0.01);
+        // all finished sessions: 30, 60 and 20 minutes
+        $this->assertEqualsWithDelta(2200.0, app(StatsService::class)->stats('today', $now)['avg_seated_seconds'], 0.01);
     }
 
     public function test_stats_without_table_sessions(): void
@@ -160,6 +162,50 @@ class DashboardTest extends TestCase
         $this->actingAs($user)->getJson('/live')->assertJson(['tables' => $tables]);
         DB::table('live_status')->update(['tables_json' => null]); // engine before this version
         $this->actingAs($user)->getJson('/live')->assertJson(['tables' => []]);
+    }
+
+    public function test_report_page_for_every_role(): void
+    {
+        $this->get('/laporan')->assertRedirect('/login');
+        $this->actingAs(User::factory()->create(['role' => 'petugas']))->get('/laporan')
+            ->assertOk()->assertSee('Pelanggan per jam')->assertSee('Meja paling sering dipakai');
+    }
+
+    public function test_table_history_lists_sessions_of_the_range(): void
+    {
+        $user = User::factory()->create();
+        $today = now()->startOfDay();
+        $this->tableSession($today->copy()->addHours(12)->format('Y-m-d H:i:s'), $today->copy()->addHours(13)->format('Y-m-d H:i:s'), 3, 'ruangan', 900);
+        $this->tableSession($today->copy()->addHours(14)->format('Y-m-d H:i:s'), null, 2, 'ruangan', null);
+        $this->tableSession($today->copy()->addHours(12)->format('Y-m-d H:i:s'), null, 1, 'ruangan', null, 'meja_2'); // other table
+        $this->tableSession($today->copy()->subDay()->addHours(12)->format('Y-m-d H:i:s'), null, 1, 'ruangan', null); // yesterday
+
+        $rows = $this->actingAs($user)->getJson('/meja/meja_1?range=today')->assertOk()->json('sessions');
+
+        $this->assertCount(2, $rows);
+        $this->assertSame($today->copy()->addHours(12)->format('Y-m-d H:i:s'), $rows[0]['seated_at']);
+        $this->assertEqualsWithDelta(900.0, $rows[0]['wait_seconds'], 0.01);
+        $this->assertSame(3, $rows[0]['party_size']);
+        $this->assertNull($rows[1]['left_at']); // still seated
+    }
+
+    public function test_live_tells_when_food_counts_as_late(): void
+    {
+        config(['services.telegram.food_late_minutes' => 25]);
+        $this->actingAs(User::factory()->create())->getJson('/live')->assertJson(['food_late_minutes' => 25]);
+    }
+
+    public function test_kitchen_sample_video_for_logged_in_users_only(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'dapur').'.mp4';
+        file_put_contents($file, 'fake-mp4');
+        config(['rcis.kitchen_video' => $file]);
+        $this->get('/media/dapur')->assertRedirect('/login');
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/media/dapur')->assertOk()->assertHeader('content-type', 'video/mp4');
+        $this->actingAs($user)->get('/')->assertSee('CCTV 2')->assertDontSee('CCTV 3')->assertSee(route('kitchen-video'));
+        unlink($file);
+        $this->actingAs($user)->get('/media/dapur')->assertNotFound();
     }
 
     public function test_seeder_needs_admin_credentials_from_env(): void

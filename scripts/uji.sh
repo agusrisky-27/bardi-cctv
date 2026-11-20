@@ -46,7 +46,7 @@ PY
 # 3) Sumber video
 if [ "${1:-}" = "video" ]; then
   [ -f "${2:-}" ] || { echo "File video tidak ada: ${2:-}"; exit 1; }
-  SRC=(--video "$2" --loop)
+  SRC=(--video "$2" --loop --realtime)  # diputar seperti kamera sungguhan
 else
   HOSTPORT=$(.venv/bin/python -c "
 import sys; sys.path.insert(0, 'src')

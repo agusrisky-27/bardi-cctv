@@ -84,6 +84,11 @@ def parse_args() -> argparse.Namespace:
         help="Stop processing after reaching this number of frames",
     )
     parser.add_argument(
+        "--realtime",
+        action="store_true",
+        help="--video: play at the file's own speed, like a live camera (demo without CCTV)",
+    )
+    parser.add_argument(
         "--stride",
         type=int,
         help="Process every Nth frame (overrides analytics.frame_stride)",
@@ -158,6 +163,7 @@ def main() -> int:
         display=args.display,
         output_path=args.output,
         max_frames=args.max_frames,
+        realtime=args.realtime,
     )
 
     print("\n" + "=" * 50)

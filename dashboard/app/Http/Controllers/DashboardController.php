@@ -9,19 +9,47 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DashboardController extends Controller
 {
     public function index(): View
     {
-        return view('dashboard', ['engineUrl' => config('rcis.engine_url'), 'ranges' => StatsService::RANGES]);
+        return view('dashboard', ['engineUrl' => config('rcis.engine_url'), 'kitchenVideo' => is_file((string) config('rcis.kitchen_video'))]);
+    }
+
+    /** CCTV 2 placeholder clip. A file response answers Range requests, which Safari needs to play video. */
+    public function kitchenVideo(): BinaryFileResponse
+    {
+        $path = (string) config('rcis.kitchen_video');
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Content-Type' => 'video/mp4', 'Cache-Control' => 'private, max-age=3600']);
+    }
+
+    public function report(): View
+    {
+        return view('report', ['ranges' => StatsService::RANGES]);
     }
 
     public function stats(Request $request, StatsService $service): JsonResponse
     {
-        $range = $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))]])['range'] ?? 'today';
+        return response()->json($service->stats($this->range($request)));
+    }
 
-        return response()->json($service->stats($range));
+    /** One table's sessions in the range, oldest first: answers "how long did table 5 wait at noon?". */
+    public function history(Request $request, StatsService $service, string $table): JsonResponse
+    {
+        [$start, $end] = $service->bounds($this->range($request));
+
+        return response()->json(['table' => $table, 'sessions' => DB::table('table_sessions')
+            ->where('table_zone', $table)->where('seated_at', '>=', $start)->where('seated_at', '<', $end)
+            ->orderBy('seated_at')->get(['seated_at', 'food_arrived_at', 'wait_seconds', 'left_at', 'party_size'])]);
+    }
+
+    private function range(Request $request): string
+    {
+        return $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))]])['range'] ?? 'today';
     }
 
     /** Current state written by the Python engine every few seconds. */
@@ -41,6 +69,7 @@ class DashboardController extends Controller
             'fps' => $row?->fps,
             'tables' => json_decode($row?->tables_json ?? '[]', true) ?: [], // floor plan: name, status, box, guests
             'engine_query' => $this->engineQuery(),
+            'food_late_minutes' => (int) config('services.telegram.food_late_minutes', 20), // same limit as the Telegram alert
         ]);
     }
 

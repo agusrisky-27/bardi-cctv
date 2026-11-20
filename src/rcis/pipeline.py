@@ -177,6 +177,7 @@ class VideoAnalyticsPipeline:
         output_path: Optional[str | Path] = None,
         max_frames: Optional[int] = None,
         frame_callback: Optional[Callable[[FrameData, sv.Detections], None]] = None,
+        realtime: bool = False,
     ) -> dict:
         """
         Run the analytics pipeline over the video source.
@@ -193,6 +194,7 @@ class VideoAnalyticsPipeline:
         max_fps = self.config.analytics.max_fps
         live_cap = 1 / max_fps if max_fps and isinstance(self.video_source, RTSPSource) else 0.0
         last_proc = 0.0
+        play_start = time.monotonic()
         last_t = self._t0
 
         writer: Optional[cv2.VideoWriter] = None
@@ -215,6 +217,10 @@ class VideoAnalyticsPipeline:
                     break
                 if frame_data.frame_index % stride:
                     continue  # --stride: skip frames to keep 5-10 FPS on the Mac
+                if realtime:  # video file shown like a live camera: never run ahead of the clip's own clock
+                    ahead = frame_data.timestamp_sec - (time.monotonic() - play_start)
+                    if ahead > 0:
+                        time.sleep(ahead)
                 now = time.monotonic()
                 if live_cap and now - last_proc < live_cap:
                     continue  # max_fps: less heat on the fanless Mac, analytics need only ~10 FPS

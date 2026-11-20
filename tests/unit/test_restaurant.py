@@ -132,10 +132,39 @@ def test_occasional_waiter_box_does_not_mark_guest_as_staff(tmp_path):
     assert not a.tracks[1].is_staff
 
 
+def test_guest_passing_in_front_of_waiters_is_not_staff(tmp_path):
+    """Walking past the counter, a guest's box overlaps the waiters behind it for a moment: not enough to be staff."""
+    a = _make(tmp_path)
+    a.cfg.staff_waiter_hits = 10
+    t = 1_700_000_000.0
+    for i in range(30):
+        det = _det(1, 700, 700)
+        waiters = sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0])) \
+            if i < 10 else sv.Detections.empty()  # 10 rounds in front of the counter, then away from it
+        a.update(det, t + i * 0.25, waiters=waiters)
+    assert not a.tracks[1].is_staff
+
+
+def test_guest_mistaken_for_waiter_while_walking_becomes_guest_again(tmp_path):
+    """Dark jacket: the model says 'waiter' for a few seconds, then never again while the guest sits. The share of
+    waiter rounds over the whole visit decides, so the visit ends as a customer."""
+    a = _make(tmp_path)
+    a.cfg.staff_waiter_hits = 10
+    t = 1_700_000_000.0
+    for i in range(80):
+        det = _det(1, 700, 700)
+        waiters = sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0])) \
+            if i < 20 else sv.Detections.empty()
+        a.update(det, t + i * 0.25, waiters=waiters)
+    assert not a.tracks[1].is_staff
+    a.update(sv.Detections.empty(), t + 60)
+    assert a.storage.conn.execute("SELECT role FROM visits").fetchone() == ("customer",)
+
+
 def test_walking_between_tables_marks_staff(tmp_path):
     a = _make(tmp_path)
     t = 1_700_000_000.0
-    for i, x in enumerate([700, 700, 200, 200]):  # meja_1 then meja_2 (staff_min_tables=2)
+    for i, x in enumerate([700, 700, 700, 200, 200, 200]):  # stops 2 s at meja_1, then 2 s at meja_2 (staff_min_tables=2)
         a.update(_det(1, x, 700), t + i)
     assert a.tracks[1].is_staff
 

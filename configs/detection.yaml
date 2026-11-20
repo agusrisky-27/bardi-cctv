@@ -55,7 +55,7 @@ analytics:
   heatmap_scale: 0.25                  # heatmap grid = frame size x this
   heatmap_save_every_seconds: 60
   staff_min_tables: 3                  # walking to >= 3 different tables = waiter, not a guest (0 = off)
-  staff_waiter_hits: 10                # waiter-detector overlaps before a track counts as staff (~3 s of detector rounds)
+  staff_waiter_hits: 10                # waiter-detector overlaps before a track counts as staff, judged over >= 20 detector rounds
   staff_waiter_ratio: 0.6              # ...and in >= 60% of detector rounds (guests got stray 'waiter' boxes, uji 2026-11-17)
   food_confirm_seconds: 3              # plate must stay this long on a seated table = food arrived
   backup_every_hours: 1                # mysqldump of the analytics tables to RCIS_BACKUP_DIR (.env) every hour + at shutdown

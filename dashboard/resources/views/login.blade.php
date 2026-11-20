@@ -1,19 +1,36 @@
 @extends('layout')
-@section('title', 'Masuk · CCTV Analitik')
+@section('title', 'Masuk · RCIS')
+@push('head')
+<style>
+  .auth { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+  .authbox { width: 100%; max-width: 400px; display: grid; gap: 22px; }
+  .authbrand { display: flex; align-items: center; gap: 12px; }
+  .authbrand b { display: block; font: 750 20px/1.1 "Bricolage Grotesque", sans-serif; }
+  .authbrand small { color: var(--ink-3); }
+  .authform { display: grid; gap: 16px; padding: 28px; }
+  .authform h1 { font-size: 26px; }
+  .authform .note { margin-top: 6px; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 400; }
+</style>
+@endpush
 @section('content')
-<main style="max-width: 400px; padding-top: 10vh">
-  <form class="card" method="post" action="{{ route('login') }}" style="display: grid; gap: 14px; padding: 28px">
-    @csrf
-    <div>
-      <h1>Masuk</h1>
-      <p class="note" style="margin-top: 4px">Dashboard analitik CCTV restoran. Data anonim, tanpa pengenalan wajah.</p>
-    </div>
-    <label>Email <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"></label>
-    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
-    <label style="display: flex; gap: 8px; align-items: center; font-weight: 400"><input type="checkbox" name="remember" value="1"> Ingat saya</label>
-    @error('email')<p class="alert err">{{ $message }}</p>@enderror
-    @error('throttle')<p class="alert err">{{ $message }}</p>@enderror
-    <button class="btn" style="justify-content: center; padding: 11px">Masuk</button>
-  </form>
+<main class="auth">
+  <div class="authbox">
+    <div class="authbrand"><span class="mark" aria-hidden="true">R</span><div><b>RCIS</b><small>Asisten manajer restoran</small></div></div>
+    <form class="card authform" method="post" action="{{ route('login') }}">
+      @csrf
+      <div>
+        <h1>Masuk</h1>
+        <p class="note">Pantau meja, pelanggan, dan layanan restoran Anda.</p>
+      </div>
+      <label>Email <input type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username"></label>
+      <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+      <label class="check"><input type="checkbox" name="remember" value="1"> Ingat saya di perangkat ini</label>
+      @error('email')<p class="alert err">{{ $message }}</p>@enderror
+      @error('throttle')<p class="alert err">{{ $message }}</p>@enderror
+      <button class="btn" style="justify-content: center; padding: 11px">Masuk</button>
+    </form>
+    <p class="note" style="text-align: center">Tanpa pengenalan wajah. Video tidak disimpan.</p>
+  </div>
 </main>
 @endsection

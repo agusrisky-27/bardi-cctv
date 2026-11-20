@@ -207,3 +207,69 @@ def test_walking_past_table_is_not_seated(tmp_path):
         a.update(_people((1, 550 + 50 * i, 700)), t + i * 0.5)
     a.update(sv.Detections.empty(), t + 10)
     assert a.table_sessions == {}
+
+
+def _two_tables() -> sv.Detections:
+    return sv.Detections(xyxy=np.array([_box(500, 500, 200, 120), _box(760, 500, 200, 120)], dtype=float),
+                         confidence=np.array([0.8, 0.8]), class_id=np.array([1, 1]))
+
+
+def test_person_between_two_tables_sits_only_at_the_closer_one(tmp_path):
+    """Widened table boxes overlap: one guest must not open a session at both tables."""
+    a = _make(tmp_path, sitting_min_seconds=5)
+    t = _feed_tables(a, T0, tables=_two_tables())
+    assert len(a.tables) == 2
+    _stay(a, t, 7, (1, 640, 500))  # box x 600-680: covers the right table more than the left one
+    assert len(a.table_sessions) == 1
+
+
+def test_guest_walking_past_tables_is_not_staff(tmp_path):
+    """Walking through three table zones on the way in is not a waiter's round (stays < 2 s at each)."""
+    a = _make(tmp_path, staff_min_tables=3)
+    tables = sv.Detections(xyxy=np.array([_box(x, 500, 200, 120) for x in (250, 550, 850)], dtype=float),
+                           confidence=np.array([0.8] * 3), class_id=np.array([1] * 3))
+    t = _feed_tables(a, T0, tables=tables)
+    for i in range(12):  # 150 px/s past all three tables
+        a.update(_people((1, 150 + 75 * i, 500)), t + i * 0.5)
+    assert not a.tracks[1].is_staff
+
+
+
+def test_newcomer_does_not_inherit_a_long_lost_track(tmp_path):
+    """A waiter left the view 10 s ago; a guest appearing near that spot is a new person, not the waiter."""
+    a = _make(tmp_path, visit_timeout_seconds=20, relink_max_distance=0.3)
+    a.update(_people((1, 500, 500)), T0)
+    a.tracks[1].staff_place = True  # e.g. came out of the kitchen
+    a.update(_people((1, 500, 500)), T0 + 0.5)
+    a.update(_people((2, 560, 500)), T0 + 10)
+    assert not a.tracks[2].is_staff
+    a.update(_people((3, 590, 500)), T0 + 11)  # ID switch right after losing #2 still relinks (same person)
+    assert 2 not in a.tracks and 3 in a.tracks
+
+
+def test_newcomer_of_very_different_size_is_not_relinked(tmp_path):
+    """A far-away waiter (small box) vanishes; a guest close to the camera (big box) appears nearby: different people."""
+    a = _make(tmp_path, visit_timeout_seconds=20, relink_max_distance=0.3)
+    far = sv.Detections(xyxy=np.array([[480.0, 440.0, 500.0, 500.0]]), confidence=np.array([0.9]),
+                        class_id=np.array([0]), tracker_id=np.array([1]))
+    a.update(far, T0)
+    a.tracks[1].staff_place = True  # e.g. came out of the kitchen
+    a.update(_people((2, 560, 520)), T0 + 1)  # 200 px tall vs 60 px
+    assert not a.tracks[2].is_staff
+
+
+def test_floor_plan_shows_empty_table_while_session_waits_to_close(tmp_path):
+    """Guests gone (or the demo video looped): the plan says 'kosong' after 10 s, but the session only closes after
+    table_merge_gap_seconds, so a guest back from the restroom is still the same visit."""
+    a = _make(tmp_path, sitting_min_seconds=5, table_merge_gap_seconds=60)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 7, (1, 700, 700))
+    live = lambda: {x["name"]: x for x in a.live_summary()["tables"]}["meja_1"]
+    assert live()["status"] == "menunggu_makanan"
+    for i in range(1, 16):
+        a.update(sv.Detections.empty(), t + i)
+    assert live()["status"] == "kosong" and live()["seated_seconds"] == 0
+    assert "meja_1" in a.table_sessions  # still the same visit
+    _stay(a, t + 20, 7, (1, 700, 700))
+    assert live()["status"] == "menunggu_makanan"
+    assert a.storage.conn.execute("SELECT COUNT(*) FROM table_sessions").fetchone()[0] == 1

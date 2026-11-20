@@ -119,6 +119,7 @@ class StatsService
                     'snapshot' => $a->snapshot_path_blurred ? basename($a->snapshot_path_blurred) : null,
                 ]),
             'avg_food_wait_seconds' => $avgOrNull($allSessions, 'wait_seconds'), // includes tables still eating
+            'avg_seated_seconds' => ($v = $allSessions->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),
         ];
     }
 

@@ -29,6 +29,9 @@ logger = logging.getLogger("rcis.analytics")
 ANCHOR = sv.Position.BOTTOM_CENTER
 TABLE_TOUCH = 0.2  # share of a person box over a table box that counts as "at the table"
 ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (boxes flicker)
+TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
+LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
+RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
 ZONE_COLORS = {  # BGR
     "table": (80, 200, 80),
     "door": (255, 180, 0),
@@ -56,12 +59,14 @@ class TrackState:
     history: Deque[Tuple[float, float, float]] = field(default_factory=lambda: deque(maxlen=2))  # (t, x, y), for relink
     zones: Dict[str, float] = field(default_factory=dict)  # zone name -> enter time
     zone_last: Dict[str, float] = field(default_factory=dict)  # zone name -> last time seen inside
+    box_h: float = 0.0  # last box height (px): a relinked ID must be about the same size
     sat_in: Set[str] = field(default_factory=set)
     sitting: bool = False
     waiter_hits: int = 0
     waiter_checks: int = 0  # detector rounds this track was seen in
     tables_visited: Set[str] = field(default_factory=set)
-    is_staff: bool = False  # sticky: waiter detector, staff zone, or walks between many tables
+    is_staff: bool = False  # staff place (sticky) or waiter detector (share over the whole visit)
+    staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
 
 
@@ -164,29 +169,35 @@ class RestaurantAnalytics:
             if waiters is not None and len(waiters):
                 waiter_hit = sv.box_iou_batch(detections.xyxy, waiters.xyxy).max(axis=1) > 0.4
             feet = detections.get_anchors_coordinates(ANCHOR)
-            inside = {z.name: self._touches_table(z, detections.xyxy) if z.kind == "table" else z.detector.trigger(detections)
-                      for z in self.zones}
+            inside = {z.name: z.detector.trigger(detections) for z in self.zones if z.kind != "table"}
+            inside.update(self._at_table(detections.xyxy))
             crossings = [(name, *line.trigger(detections)) for name, line in self.doors]
             current = {int(tid) for tid in detections.tracker_id}
             for i, tid in enumerate(detections.tracker_id):
                 tid = int(tid)
                 x, y = float(feet[i, 0]), float(feet[i, 1])
+                box_h = float(detections.xyxy[i, 3] - detections.xyxy[i, 1])
                 st = self.tracks.get(tid)
                 if st is None:
-                    st = self.tracks[tid] = self._take_back(tid, current) or self._relink(tid, x, y, t, current) \
+                    st = self.tracks[tid] = self._take_back(tid, current) or self._relink(tid, x, y, t, current, box_h) \
                         or TrackState(first_t=t, last_t=t, entry_side=self._edge_side(x, y))
                 st.last_t = t
                 st.history.append((t, x, y))
+                st.box_h = box_h
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
                 st.waiter_hits += int(waiter_hit[i])
                 st.waiter_checks += waiters is not None
-                st.is_staff = (
-                    st.is_staff
-                    or (st.waiter_hits >= self.cfg.staff_waiter_hits
-                        and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
+                st.staff_place = (
+                    st.staff_place
                     or 0 < self.cfg.staff_min_tables <= len(st.tables_visited)
                     or any(z.kind == "staff" and z.name in st.zones for z in self.zones)
                 )
+                # The waiter detector is not sticky: a dark-jacket guest called 'waiter' for a few seconds becomes
+                # a guest again once the share of waiter rounds drops (real waiters stay near 100%).
+                st.is_staff = st.staff_place or (
+                    st.waiter_hits >= self.cfg.staff_waiter_hits
+                    and st.waiter_checks >= 2 * self.cfg.staff_waiter_hits  # seen long enough: not a guest passing the counter
+                    and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
                 self._add_heat(x, y)
                 for door, crossed_in, crossed_out in crossings:
                     if crossed_in[i]:
@@ -216,15 +227,17 @@ class RestaurantAnalytics:
             self.tracks[holder] = TrackState(first_t=since, last_t=st.last_t, entry_side=st.entry_side)
         return st
 
-    def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int]) -> Optional[TrackState]:
+    def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int], box_h: float = 0.0) -> Optional[TrackState]:
         """Tracker ID switch (occlusion, arms raised): give the new ID the state of the nearest just-lost
         track, so one person stays one visit with one entry side, dwell time and sitting timer."""
         if self.cfg.relink_max_distance <= 0:
             return None
         best, best_d = None, self.cfg.relink_max_distance * self.h
         for old, st in self.tracks.items():  # lost tracks stay here until visit_timeout_seconds
-            if old in current or not st.history:
-                continue
+            if old in current or not st.history or t - st.last_t > RELINK_MAX_SECONDS:
+                continue  # lost long ago: someone appearing there now is a new person
+            if st.box_h and box_h and not 0.6 <= box_h / st.box_h <= 1.67:
+                continue  # much bigger or smaller: another person (e.g. guest near the camera vs waiter far away)
             d = float(np.hypot(st.history[-1][1] - x, st.history[-1][2] - y))
             if d <= best_d:
                 best, best_d = old, d
@@ -238,25 +251,30 @@ class RestaurantAnalytics:
                 st.gender = gender
         return st
 
-    @staticmethod
-    def _touches_table(z: Zone, boxes: np.ndarray) -> np.ndarray:
-        """Person box overlaps the (widened) table box by >= TABLE_TOUCH of its own area. Footpoints of seated
-        guests jump around (legs hidden under the table), the box overlap does not."""
-        x1, y1 = z.polygon.min(axis=0)
-        x2, y2 = z.polygon.max(axis=0)
-        iw = np.clip(np.minimum(boxes[:, 2], x2) - np.maximum(boxes[:, 0], x1), 0, None)
-        ih = np.clip(np.minimum(boxes[:, 3], y2) - np.maximum(boxes[:, 1], y1), 0, None)
+    def _at_table(self, boxes: np.ndarray) -> Dict[str, np.ndarray]:
+        """Per table: which people are at it. A person is at the ONE table their box covers most, if that share of
+        their box is >= TABLE_TOUCH. Footpoints of seated guests jump around (legs hidden), the box overlap does not;
+        widened boxes of neighbouring tables overlap, so one guest must not count at two tables."""
+        tables = [z for z in self.zones if z.kind == "table"]
+        if not tables:
+            return {}
+        share = np.zeros((len(tables), len(boxes)))
         area = np.maximum((boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1]), 1.0)
-        return iw * ih / area >= TABLE_TOUCH
+        for k, z in enumerate(tables):
+            (x1, y1), (x2, y2) = z.polygon.min(axis=0), z.polygon.max(axis=0)
+            iw = np.clip(np.minimum(boxes[:, 2], x2) - np.maximum(boxes[:, 0], x1), 0, None)
+            ih = np.clip(np.minimum(boxes[:, 3], y2) - np.maximum(boxes[:, 1], y1), 0, None)
+            share[k] = iw * ih / area
+        best = share.argmax(axis=0)
+        return {z.name: (best == k) & (share[k] >= TABLE_TOUCH) for k, z in enumerate(tables)}
 
     def _update_zones(self, tid: int, st: TrackState, inside: Dict[str, bool], t: float) -> None:
         for z in self.zones:
             if inside[z.name]:
                 st.zone_last[z.name] = t
-                if z.name not in st.zones:
-                    st.zones[z.name] = t
-                    if z.kind == "table":
-                        st.tables_visited.add(z.name)
+                st.zones.setdefault(z.name, t)
+                if z.kind == "table" and t - st.zones[z.name] >= TABLE_VISIT_SECONDS:
+                    st.tables_visited.add(z.name)  # a stop, not walking past (staff_min_tables)
             elif z.name in st.zones and t - st.zone_last[z.name] > ZONE_GRACE_SECONDS:
                 self._close_zone(tid, st, z.name, st.zone_last[z.name])
         st.sitting = not st.is_staff and any(  # seated = touching a table long enough (table sessions / food wait)
@@ -270,15 +288,16 @@ class RestaurantAnalytics:
         # Only people actually seen just now; lost tracks are kept up to visit_timeout for the visit log,
         # but counting them here showed "2 people" when someone walked out and straight back in.
         seen = [st for st in self.tracks.values() if self._now - st.last_t <= self.cfg.live_recent_seconds]
+        tables = self._live_tables(seen)  # counters below agree with the floor plan
         return {
             "people_now": len(seen),
             "count_in": self.count_in,
             "count_out": self.count_out,
-            "tables_occupied": len(self.table_sessions),
-            "tables_waiting_food": sum(1 for sess in self.table_sessions.values() if not sess["food_done"]),
+            "tables_occupied": sum(1 for x in tables if x["status"] != "kosong"),
+            "tables_waiting_food": sum(1 for x in tables if x["status"] == "menunggu_makanan"),
             "sitting_now": sum(1 for st in seen if st.sitting),
             "zones": {z.name: sum(1 for st in seen if z.name in st.zones) for z in self.zones},
-            "tables": self._live_tables(seen),
+            "tables": tables,
         }
 
     def _live_tables(self, seen: List[TrackState]) -> List[dict]:
@@ -289,6 +308,8 @@ class RestaurantAnalytics:
                 continue
             box = self.tables[z.name]["box"] if z.name in self.tables else [*z.polygon.min(axis=0), *z.polygon.max(axis=0)]
             sess = self.table_sessions.get(z.name)
+            if sess is not None and self._now - sess["last_occupied"] > LIVE_EMPTY_SECONDS:
+                sess = None  # nobody seated for a while: show empty now; the session itself closes after the merge gap
             status = "kosong" if sess is None else ("terisi" if sess["food_done"] else "menunggu_makanan")
             out.append({
                 "name": z.name, "area": self._zone_area(z), "status": status,

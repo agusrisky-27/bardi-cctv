@@ -37,6 +37,7 @@ class DashboardTest extends TestCase
     public function test_petugas_sees_dashboard_but_not_user_management(): void
     {
         $petugas = User::factory()->create(['role' => 'petugas']);
+        $this->camera(1, 'ruang_makan', ['R4']);
         $this->actingAs($petugas)->get('/')->assertOk()->assertSee('Denah meja');
         $this->actingAs($petugas)->get('/users')->assertForbidden();
     }
@@ -203,6 +204,7 @@ class DashboardTest extends TestCase
         $this->get('/media/dapur')->assertRedirect('/login');
         $user = User::factory()->create();
         $this->actingAs($user)->get('/media/dapur')->assertOk()->assertHeader('content-type', 'video/mp4');
+        $this->camera(2, 'dapur', ['D1']);
         $this->actingAs($user)->get('/')->assertSee('CCTV 2')->assertDontSee('CCTV 3')->assertSee(route('kitchen-video'));
         unlink($file);
         $this->actingAs($user)->get('/media/dapur')->assertNotFound();
@@ -258,5 +260,74 @@ class DashboardTest extends TestCase
         parse_str($this->actingAs($user)->getJson('/live')->json('engine_query'), $q);
         $this->assertGreaterThan(time(), (int) $q['exp']);
         $this->assertSame(hash_hmac('sha256', $q['exp'], 'rahasia'), $q['sig']); // checked by sign() in src/rcis/web
+    }
+
+    private function camera(int $id, string $location, array $features): void
+    {
+        DB::table('cameras')->insert(['id' => $id, 'location' => $location, 'features' => json_encode($features), 'updated_at' => now()]);
+    }
+
+    public function test_unset_camera_tab_asks_admin_to_choose_location_and_features(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/')->assertOk()
+            ->assertSee('Atur CCTV 1')->assertSee('name="location"', false)->assertSee('value="R4"', false)
+            ->assertSee('value="D1"', false)->assertDontSee('Denah meja');
+        $this->actingAs(User::factory()->create(['role' => 'petugas']))->get('/')->assertOk()
+            ->assertSee('CCTV ini belum diatur')->assertDontSee('name="location"', false);
+    }
+
+    public function test_admin_saves_camera_once_and_tab_shows_only_checked_features(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R6', 'R1']])
+            ->assertSessionHasNoErrors()->assertRedirect('/?cam=1');
+        $row = DB::table('cameras')->where('id', 1)->first();
+        $this->assertSame('ruang_makan', $row->location);
+        $this->assertSame(['R1', 'R6'], json_decode($row->features, true));
+
+        $this->actingAs($admin)->get('/')->assertOk()
+            ->assertSee('CCTV 1 · Ruang makan')->assertSee('Perlu ditangani sekarang') // R6: task rail
+            ->assertSee('Pengunjung per jam')->assertDontSee('Denah meja')         // R1 on Laporan, R4 unchecked
+            ->assertSee('Ubah pengaturan');
+
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'dapur', 'features' => ['D1']])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->get('/')->assertSee('CCTV 1 · Dapur')->assertDontSee('Perlu ditangani sekarang')
+            ->assertSee('data-live="people_now"', false)->assertSee('Pegawai di dapur')       // D1 = people count of this CCTV
+            ->assertSee('berlaku setelah mesin CCTV ini dinyalakan ulang');
+    }
+
+    public function test_camera_settings_are_validated_and_admin_only(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'dapur', 'features' => ['R4']])->assertSessionHasErrors('features.0');
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'gudang', 'features' => []])->assertSessionHasErrors('location');
+        $this->actingAs($admin)->put('/cctv/9', ['location' => 'dapur', 'features' => ['D1']])->assertNotFound(); // RCIS_CAMERAS = 2
+        $this->actingAs(User::factory()->create(['role' => 'petugas']))
+            ->put('/cctv/1', ['location' => 'dapur', 'features' => ['D1']])->assertForbidden();
+        $this->assertSame(0, DB::table('cameras')->count());
+    }
+
+    public function test_live_reads_the_requested_camera(): void
+    {
+        $user = User::factory()->create();
+        DB::table('live_status')->insert([
+            ['id' => 1, 'people_now' => 3, 'updated_at' => now()],
+            ['id' => 2, 'people_now' => 7, 'updated_at' => now()],
+        ]);
+        $this->actingAs($user)->getJson('/live')->assertJson(['available' => true, 'people_now' => 3]);
+        $this->actingAs($user)->getJson('/live?cam=2')->assertJson(['available' => true, 'people_now' => 7]);
+        $this->actingAs($user)->getJson('/live?cam=9')->assertUnprocessable();
+    }
+
+    public function test_parking_tab_shows_vehicles_now(): void
+    {
+        $user = User::factory()->create();
+        $this->camera(2, 'parkiran', ['P8']);
+        $this->actingAs($user)->get('/?cam=2')->assertOk()->assertSee('CCTV 2 · Parkiran')
+            ->assertSee('data-live="veh_motor"', false)->assertSee('data-live="veh_mobil"', false)->assertDontSee('Denah meja');
+        DB::table('live_status')->insert(['id' => 2, 'people_now' => 3, 'updated_at' => now(),
+            'counts_json' => json_encode(['motor' => 2, 'mobil' => 1])]);
+        $this->actingAs($user)->getJson('/live?cam=2')->assertJson(['vehicles' => ['motor' => 2, 'mobil' => 1]]);
     }
 }

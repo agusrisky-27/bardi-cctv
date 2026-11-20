@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CameraController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\UserController;
@@ -22,6 +23,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/export', ExportController::class)->name('export');
 
     Route::middleware('can:admin')->group(function () {
+        Route::put('/cctv/{cam}', [CameraController::class, 'update'])->whereNumber('cam')->name('cameras.update');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');

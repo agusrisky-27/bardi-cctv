@@ -14,6 +14,9 @@ detection:
   iou_threshold: 0.50
   input_size: 960
   half_precision: false # PyTorch MPS handles FP32 natively; quantize=16 where supported
+  # CCTV set as "Parkiran" in the dashboard detects vehicles. "" = YOLO bawaan (better for low/close cameras),
+  # "models/vehicle_detector.pt" = our Kaggle model (better for high cameras looking down). Tested 2026-11-20.
+  parking_model_path: ""
 
 tracking:
   tracker_type: "bytetrack"

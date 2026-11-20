@@ -11,4 +11,33 @@ return [
     'kitchen_video' => env('RCIS_KITCHEN_VIDEO', base_path('../data/videos/dapur_contoh.mp4')),
     // live_status older than this = engine is off
     'live_stale_seconds' => 30,
+
+    // Number of CCTVs installed here (tabs CCTV 1..N). CCTV N's engine serves video on port 8000 + N - 1.
+    'cameras' => max(1, (int) env('RCIS_CAMERAS', 2)),
+    'locations' => ['ruang_makan' => 'Ruang makan', 'dapur' => 'Dapur', 'parkiran' => 'Parkiran'],
+    // Version-1 features per location (codes from rancangan_ide/FITUR.md). show: where the owner sees it:
+    // beranda = own section on this tab, laporan = on the Laporan page, segera = not built yet.
+    'features' => [
+        'ruang_makan' => [
+            'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
+            'R4' => ['label' => 'Status meja: kosong, terisi, menunggu makanan', 'show' => 'beranda'],
+            'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda'],
+            'R1' => ['label' => 'Pengunjung per jam', 'show' => 'laporan'],
+            'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
+            'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
+            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung', 'show' => 'segera'],
+        ],
+        'dapur' => [
+            'D1' => ['label' => 'Pegawai di dapur sekarang', 'show' => 'beranda'],
+            'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'segera'],
+            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'segera'],
+            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'segera'],
+        ],
+        'parkiran' => [
+            'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],
+            'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'segera'],
+            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'segera'],
+            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'segera'],
+        ],
+    ],
 ];

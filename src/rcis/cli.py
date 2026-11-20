@@ -9,8 +9,10 @@ import logging
 import os
 import sys
 
+from rcis.camera import apply_features, apply_location, rtsp_env, video_port
 from rcis.config.settings import AppConfig, load_dotenv
 from rcis.pipeline import VideoAnalyticsPipeline
+from rcis.storage import Storage
 
 logging.basicConfig(
     level=logging.INFO,
@@ -103,7 +105,14 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="Serve live video, heatmap and alert photos for the Laravel dashboard at http://127.0.0.1:PORT",
     )
-    parser.add_argument("--port", type=int, default=8000, help="Video server port (with --web); dashboard RCIS_ENGINE_URL must match")
+    parser.add_argument("--port", type=int, help="Video server port (with --web); default 8000 + camera - 1, as the dashboard expects")
+    parser.add_argument(
+        "--camera",
+        type=int,
+        default=1,
+        help="CCTV number (dashboard tab): its location and ticked features come from the dashboard; "
+             "--rtsp without a URL reads RCIS_RTSP_URL (1) or RCIS_RTSP_URL_N",
+    )
     parser.add_argument(
         "--loop",
         action="store_true",
@@ -132,7 +141,7 @@ def main() -> int:
         config.camera.webcam.device_index = args.webcam
     elif args.rtsp is not None:
         config.camera.source_type = "rtsp"
-        config.camera.rtsp.url = args.rtsp or os.environ.get("RCIS_RTSP_URL", "")
+        config.camera.rtsp.url = args.rtsp or os.environ.get(rtsp_env(args.camera), "")
 
     if args.stride:
         config.analytics.frame_stride = args.stride
@@ -148,6 +157,23 @@ def main() -> int:
     if args.conf is not None:
         config.detection.confidence_threshold = args.conf
 
+    if args.camera < 1:
+        raise SystemExit("--camera harus 1 atau lebih")
+    # Location + ticked features of this CCTV (saved in the dashboard). Also fails fast when MySQL is off.
+    db = Storage.from_env()
+    settings = db.camera_settings(args.camera)
+    db.close()
+    location, features = settings or (None, None)
+    off = apply_features(config.models, features)
+    if apply_location(config.detection, location):
+        logger.info("CCTV %d parkiran: mendeteksi kendaraan (%s, kelas %s)", args.camera,
+                    config.detection.model_path, config.detection.target_classes)
+    if location is None:
+        logger.warning("CCTV %d belum diatur di dashboard: semua fitur aktif.", args.camera)
+    else:
+        logger.info("CCTV %d · %s · fitur %s%s", args.camera, location, sorted(features) or "-",
+                    f" · dimatikan: {', '.join(off)}" if off else "")
+
     live = None
     if args.web:
         from rcis.web import LiveState, create_app, start_server, web_password
@@ -155,10 +181,12 @@ def main() -> int:
         live = LiveState()
         password = web_password()
         app = create_app(live, config.analytics.exports_dir, password, config.security.alerts_dir)
-        start_server(app, args.port, password)
+        start_server(app, args.port or video_port(args.camera), password)
 
     # Instantiate and run pipeline
-    pipeline = VideoAnalyticsPipeline(config=config, live=live)
+    pipeline = VideoAnalyticsPipeline(config=config, live=live, camera=args.camera,
+                                      live_only=location not in (None, "ruang_makan"),
+                                      count_vehicles=location == "parkiran")
     summary = pipeline.run(
         display=args.display,
         output_path=args.output,

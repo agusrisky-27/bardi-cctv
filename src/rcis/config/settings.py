@@ -54,6 +54,7 @@ class DetectionConfig(BaseModel):
     iou_threshold: float = Field(default=0.50, ge=0.0, le=1.0)
     input_size: int = Field(default=640, ge=320, le=1920)
     half_precision: bool = False
+    parking_model_path: str = ""  # parking CCTV: "" = YOLO bawaan vehicles, or models/vehicle_detector.pt
 
 
 class TrackingConfig(BaseModel):

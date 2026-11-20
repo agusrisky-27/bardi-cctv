@@ -55,6 +55,8 @@ class Storage:
         self._settings = settings or {}
         self._pending: deque = deque(maxlen=PENDING_MAX)
         self._retry_at = 0.0
+        self.camera_id = 1  # live_status row = CCTV number (dashboard tab)
+        self.live_only = False  # kitchen / parking CCTV: only live counts, never restaurant visits or tables
         self.conn = connect()  # fail fast: the pipeline must not start while MySQL is off
 
     @classmethod
@@ -73,6 +75,8 @@ class Storage:
     # ------------------------------------------------------------------ writing
     def _write(self, sql: str, params: tuple) -> Optional[int]:
         """Queue one statement and send everything waiting. Returns the new row id, or None if MySQL is down."""
+        if self.live_only and not sql.startswith("REPLACE INTO live_status"):
+            return None  # staff in the kitchen must not be counted as restaurant guests
         if self._placeholder != "%s":
             sql = sql.replace("%s", self._placeholder)
         self._pending.append((sql, params))
@@ -161,14 +165,27 @@ class Storage:
         )
 
     def set_live(self, stats: dict) -> None:
-        """Current counters for the dashboard's "Saat ini" panel (one row, id 1)."""
+        """Current counters for this CCTV's dashboard tab (row id = camera number)."""
         self._write(
             "REPLACE INTO live_status (id, people_now, tables_occupied, tables_waiting_food, count_in, count_out, fps,"
-            " tables_json, updated_at) VALUES (1, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (stats.get("people_now", 0), stats.get("tables_occupied", 0), stats.get("tables_waiting_food", 0),
+            " tables_json, counts_json, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (self.camera_id, stats.get("people_now", 0), stats.get("tables_occupied", 0), stats.get("tables_waiting_food", 0),
              stats.get("count_in", 0), stats.get("count_out", 0), stats.get("fps"),
-             json.dumps(stats.get("tables", [])), _dt(time.time())),
+             json.dumps(stats.get("tables", [])),
+             json.dumps(stats["vehicles"]) if "vehicles" in stats else None, _dt(time.time())),
         )
+
+    def camera_settings(self, camera: int) -> Optional[tuple[str, set[str]]]:
+        """(location, ticked feature codes) saved in the dashboard for this CCTV; None = not set up yet."""
+        sql = "SELECT location, features FROM cameras WHERE id = %s".replace("%s", self._placeholder)
+        try:
+            cur = self.conn.cursor()
+            cur.execute(sql, (camera,))
+            row = cur.fetchone()
+        except Exception as e:  # database from before the dashboard had the cameras table
+            logger.warning("Pengaturan CCTV tidak terbaca (%s): semua fitur aktif.", e)
+            return None
+        return (row[0], set(json.loads(row[1] or "[]"))) if row else None
 
     # ------------------------------------------------------------------ retention
     def purge_old(self, event_days: int, visit_days: int, now: Optional[float] = None) -> None:

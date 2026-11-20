@@ -42,6 +42,9 @@ class GenderVoter:
         self.names: list[str] = []
         self._history: Dict[int, Deque[np.ndarray]] = {}
         self._n = 0
+        if not cfg.gender_path:
+            logger.info("Gender estimate off (gender_path empty).")
+            return
         path = Path(cfg.gender_path)
         if not path.exists():
             logger.warning("Gender weights not found at %s: gender estimate disabled (train in Colab).", path)

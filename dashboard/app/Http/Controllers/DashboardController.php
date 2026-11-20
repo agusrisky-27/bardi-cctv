@@ -13,9 +13,40 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DashboardController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('dashboard', ['engineUrl' => config('rcis.engine_url'), 'kitchenVideo' => is_file((string) config('rcis.kitchen_video'))]);
+        $saved = DB::table('cameras')->get()->keyBy('id');
+        $cameras = [];
+        foreach (range(1, config('rcis.cameras')) as $n) {
+            $row = $saved[$n] ?? null;
+            $cameras[$n] = [
+                'id' => $n,
+                'location' => $row?->location,
+                'features' => $row ? (json_decode($row->features, true) ?: []) : [],
+                'engine' => $this->engineUrl($n),
+            ];
+        }
+        $active = (int) $request->query('cam', 1);
+
+        return view('dashboard', [
+            'cameras' => $cameras,
+            'active' => isset($cameras[$active]) ? $active : 1,
+            'locations' => config('rcis.locations'),
+            'catalog' => config('rcis.features'),
+            'kitchenVideo' => is_file((string) config('rcis.kitchen_video')),
+        ]);
+    }
+
+    /** CCTV n's engine serves video on the configured port + n - 1 (8000, 8001, ...). */
+    private function engineUrl(int $n): string
+    {
+        $base = config('rcis.engine_url');
+        $u = $base === '' ? false : parse_url($base);
+        if (! $u || ! isset($u['host'])) {
+            return '';
+        }
+
+        return ($u['scheme'] ?? 'http').'://'.$u['host'].':'.(($u['port'] ?? 8000) + $n - 1);
     }
 
     /** CCTV 2 placeholder clip. A file response answers Range requests, which Safari needs to play video. */
@@ -52,10 +83,11 @@ class DashboardController extends Controller
         return $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))]])['range'] ?? 'today';
     }
 
-    /** Current state written by the Python engine every few seconds. */
-    public function live(): JsonResponse
+    /** Current state of one CCTV, written by its Python engine every few seconds (live_status.id = CCTV number). */
+    public function live(Request $request): JsonResponse
     {
-        $row = DB::table('live_status')->where('id', 1)->first();
+        $cam = $request->validate(['cam' => ['nullable', 'integer', 'between:1,'.config('rcis.cameras')]])['cam'] ?? 1;
+        $row = DB::table('live_status')->where('id', $cam)->first();
         $age = $row ? CarbonImmutable::parse($row->updated_at)->diffInSeconds(CarbonImmutable::now(), true) : null;
 
         return response()->json([
@@ -68,6 +100,7 @@ class DashboardController extends Controller
             'count_out' => $row?->count_out,
             'fps' => $row?->fps,
             'tables' => json_decode($row?->tables_json ?? '[]', true) ?: [], // floor plan: name, status, box, guests
+            'vehicles' => json_decode($row?->counts_json ?? '[]', true) ?: [], // parking CCTV: {"motor": 2, "mobil": 1}
             'engine_query' => $this->engineQuery(),
             'food_late_minutes' => (int) config('services.telegram.food_late_minutes', 20), // same limit as the Telegram alert
         ]);

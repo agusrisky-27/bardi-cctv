@@ -14,6 +14,7 @@ import numpy as np
 import supervision as sv
 
 from rcis.analytics import RestaurantAnalytics, load_zones
+from rcis.camera import vehicle_counts
 from rcis.config.settings import AppConfig, camera_rotation
 from rcis.detection.base import BaseDetector
 from rcis.detection.yolo_detector import YOLODetector
@@ -50,8 +51,15 @@ class VideoAnalyticsPipeline:
         tracker: Optional[BaseTracker] = None,
         analytics: Optional[RestaurantAnalytics] = None,
         live: Optional["LiveState"] = None,
+        camera: int = 1,
+        live_only: bool = False,
+        count_vehicles: bool = False,
     ) -> None:
         self.config = config or AppConfig()
+        self.camera = camera  # CCTV number: its dashboard tab / live_status row
+        self.live_only = live_only  # kitchen / parking CCTV: write live counts only (rcis.camera)
+        self.count_vehicles = count_vehicles  # parking CCTV: vehicles per type for the dashboard
+        self._vehicles: dict = {}
         self.video_source = video_source or create_video_source(self.config.camera)
         self.detector = detector or YOLODetector(self.config.detection)
         self.tracker = tracker or ByteTrackTracker(self.config.tracking)
@@ -112,6 +120,7 @@ class VideoAnalyticsPipeline:
             logger.warning("%s not found: running without zones / doors. Draw them with scripts/draw_zones.py",
                            cfg.zones_path)
         storage = Storage.from_env()
+        storage.camera_id, storage.live_only = self.camera, self.live_only
         logger.info("Analytics: %d zones, doors: %s, DB: MySQL %s/%s", len(zones), [n for n, _ in doors] or "-",
                     os.environ.get("RCIS_MYSQL_HOST") or "127.0.0.1", os.environ.get("RCIS_MYSQL_DATABASE") or "rcis")
         analytics = RestaurantAnalytics(cfg, (meta.width, meta.height), zones, doors, storage)
@@ -136,6 +145,8 @@ class VideoAnalyticsPipeline:
         # 2. Tracking
         t_track_start = time.perf_counter()
         tracked_detections = self.tracker.update(raw_detections)
+        if self.count_vehicles:
+            self._vehicles = vehicle_counts(tracked_detections.class_id, self.detector.names)
         track_ms = (time.perf_counter() - t_track_start) * 1000.0
 
         # 2b. Optional restaurant detector (tables/food/waiters) and gender voting
@@ -256,6 +267,8 @@ class VideoAnalyticsPipeline:
                     self._last_live = time.time()
                     live = self.analytics.live_summary()
                     live["fps"] = self.profiler.get_summary().get("fps")
+                    if self.count_vehicles:
+                        live["vehicles"] = self._vehicles
                     self.analytics.storage.set_live(live)  # dashboard "Saat ini"; stale = engine off
 
                 every = self.config.analytics.backup_every_hours * 3600

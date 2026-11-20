@@ -68,6 +68,11 @@ class YOLODetector(BaseDetector):
         logger.info("YOLO model '%s' loaded onto device '%s'", target_source, self._device)
         return model
 
+    @property
+    def names(self) -> dict:
+        """Class id -> name of the loaded model (COCO for YOLO bawaan)."""
+        return self._model.names
+
     def detect(self, frame: np.ndarray) -> sv.Detections:
         """
         Run person detection on a frame (BGR image).

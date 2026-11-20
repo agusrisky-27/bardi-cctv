@@ -40,7 +40,7 @@
   .soon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
 
   /* Now: one strip of four numbers */
-  .strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
+  .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
            border-radius: 16px; box-shadow: var(--lift); }
   .strip > div { padding: 18px 22px; border-left: 1px solid var(--line); min-width: 0; }
   .strip > div:first-child { border-left: 0; }
@@ -85,6 +85,26 @@
   .tlist em { font-style: normal; color: var(--ink-3); margin-left: auto; text-align: right; font-size: 13px; }
   .privacy { color: var(--ink-3); font-size: 13px; display: flex; gap: 8px; align-items: center; }
   .privacy .i { width: 16px; height: 16px; }
+
+  /* Per-CCTV tabs: settings form and the features without a Beranda section */
+  .campanel { display: grid; gap: 22px; }
+  .floor.solo { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
+  .camform { display: grid; gap: 16px; }
+  .camform .locpick { max-width: 320px; }
+  .camform fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px 14px; display: grid; gap: 4px; }
+  .camform legend { font-weight: 600; font-size: 13.5px; padding: 0 6px; color: var(--ink-2); }
+  .check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 400; color: var(--ink); padding: 7px 0; cursor: pointer; }
+  .check .tag { margin-left: auto; }
+  .settings > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .settings > summary::-webkit-details-marker { display: none; }
+  .settings > summary::after { content: "▾"; color: var(--ink-3); }
+  .settings[open] > summary { margin-bottom: 16px; }
+  .featgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .feat { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); color: inherit; text-decoration: none; }
+  .feat b { font-weight: 600; }
+  .feat span { font-size: 13px; color: var(--ink-3); }
+  a.feat:hover { outline: 2px solid var(--basil-soft); }
+  a.feat span { color: var(--basil); font-weight: 600; }
 </style>
 @endpush
 @section('content')
@@ -94,76 +114,120 @@
       <h1>Beranda</h1>
       <p class="status"><span class="livepill" id="live_pill"><i></i><span id="live_label">Offline</span></span><span id="live_note">Menghubungkan ke kamera…</span></p>
     </div>
+    <div class="seg" role="tablist" aria-label="Pilih CCTV">
+      @foreach ($cameras as $c)
+        <button role="tab" data-cam="{{ $c['id'] }}" aria-pressed="{{ $c['id'] === $active ? 'true' : 'false' }}">CCTV {{ $c['id'] }} · {{ $c['location'] ? $locations[$c['location']] : 'belum diatur' }}</button>
+      @endforeach
+    </div>
   </div>
+  @if (session('status'))<p class="alert ok">{{ session('status') }}</p>@endif
+  @if ($errors->any())<p class="alert err">{{ $errors->first() }}</p>@endif
 
   <div class="banner" id="offline_banner" hidden>
     @include('icon', ['n' => 'alert'])
     <div><b>Kamera belum aktif</b><span id="offline_text">Angka di halaman ini muncul lagi setelah mesin analitik tersambung ke kamera.</span></div>
   </div>
 
-  <section class="rail-wrap" aria-labelledby="tasks_title">
-    <div class="railhead">
-      <h2 id="tasks_title">Perlu ditangani sekarang</h2>
-      <p>Meja yang menunggu makanan. Merah = lewat <span id="late_min">20</span> menit, sama seperti peringatan Telegram.</p>
-    </div>
-    <div class="rail" id="tasks" aria-live="polite">
-      <div class="slip calm">@include('icon', ['n' => 'check'])<div><b>Menunggu data kamera</b><span>Tugas muncul otomatis di sini.</span></div></div>
-    </div>
-    <p class="soon"><span class="tag">Segera</span> Tamu yang belum disapa pelayan dan meja yang belum dibersihkan juga akan muncul di papan ini.</p>
-  </section>
+  @foreach ($cameras as $c)
+  @php
+    $f = $c['features'];
+    $loc = $c['location'];
+    $others = $loc ? array_filter(array_intersect_key($catalog[$loc], array_flip($f)), fn ($x) => $x['show'] !== 'beranda') : [];
+  @endphp
+  <div class="campanel" data-campanel="{{ $c['id'] }}" data-engine="{{ $c['engine'] }}" @if ($c['id'] !== $active) hidden @endif>
+    @if (! $loc)
+      @can('admin')
+        <section class="panel">
+          <div class="panelhead"><div><h2>Atur CCTV {{ $c['id'] }}</h2><p>Pilih di mana kamera ini dipasang, lalu centang angka yang ingin dilihat. Cukup sekali, bisa diubah kapan saja.</p></div></div>
+          @include('camera-form', ['c' => $c])
+        </section>
+      @else
+        <div class="banner">@include('icon', ['n' => 'cam'])<div><b>CCTV ini belum diatur</b><span>Minta admin memilih lokasi dan fitur untuk CCTV {{ $c['id'] }}.</span></div></div>
+      @endcan
+    @endif
 
-  <section class="strip" id="live_strip" aria-label="Kondisi sekarang">
-    <div><div class="v num" id="people_now">-</div><div class="l">Orang di dalam</div></div>
-    <div style="--c: var(--blue)"><div class="v num" id="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>
-    <div style="--c: var(--saffron)"><div class="v num" id="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div></div>
-    <div style="--c: var(--basil)"><div class="v num" id="tables_free">-</div><div class="l"><i></i>Meja kosong</div></div>
-  </section>
+    @if (in_array('R6', $f, true))
+    <section class="rail-wrap">
+      <div class="railhead">
+        <h2>Perlu ditangani sekarang</h2>
+        <p>Meja yang menunggu makanan. Merah = lewat <span data-live="late_min">20</span> menit, sama seperti peringatan Telegram.</p>
+      </div>
+      <div class="rail" data-live="tasks" aria-live="polite">
+        <div class="slip calm">@include('icon', ['n' => 'check'])<div><b>Menunggu data kamera</b><span>Tugas muncul otomatis di sini.</span></div></div>
+      </div>
+    </section>
+    @endif
 
-  <section class="floor">
-    <div class="panel">
-      <div class="panelhead">
-        <h2>Kamera</h2>
-        <div class="seg" role="tablist" aria-label="Pilih CCTV">
-          <button role="tab" data-cam="1" aria-pressed="true">CCTV 1 · Ruang makan</button>
-          <button role="tab" data-cam="2" aria-pressed="false">CCTV 2 · Dapur</button>
-        </div>
-      </div>
-      <div data-campanel="1">
-        <div id="video_box" class="novideo">
-          {{ $engineUrl ? 'Menunggu mesin analitik…' : 'Video belum diatur: isi RCIS_ENGINE_URL di pengaturan dashboard.' }}
-        </div>
-      </div>
-      <div data-campanel="2" hidden>
-        @if ($kitchenVideo)
-          <video class="video" id="kitchen_video" src="{{ route('kitchen-video') }}" muted loop playsinline preload="none"
-                 aria-label="Contoh rekaman dapur"></video>
+    @if (array_intersect(['R2', 'R4', 'R6', 'D1', 'P8'], $f))
+    <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ 3 * (int) in_array('P8', $f, true) + (int) in_array('R2', $f, true) + (int) in_array('D1', $f, true) + 2 * (int) in_array('R4', $f, true) + (int) in_array('R6', $f, true) }}">
+      @if (in_array('R2', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div></div>@endif
+      @if (in_array('P8', $f, true))
+        <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
+        <div style="--c: var(--blue)"><div class="v num" data-live="veh_mobil">-</div><div class="l"><i></i>Mobil</div></div>
+        <div style="--c: var(--saffron)"><div class="v num" data-live="veh_besar">-</div><div class="l"><i></i>Bus / truk</div></div>
+      @endif
+      @if (in_array('D1', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Pegawai di dapur</div></div>@endif
+      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
+      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div></div>@endif
+      @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div></div>@endif
+    </section>
+    @endif
+
+    <section class="floor{{ in_array('R4', $f, true) ? '' : ' solo' }}">
+      <div class="panel">
+        <div class="panelhead"><h2>Kamera</h2><p>CCTV {{ $c['id'] }}{{ $loc ? ' · '.$locations[$loc] : '' }}</p></div>
+        @if ($loc === 'dapur' && $kitchenVideo)
+          <video class="video" data-kitchen src="{{ route('kitchen-video') }}" muted loop playsinline preload="none" aria-label="Contoh rekaman dapur"></video>
           <div class="kitchen-note">
             <p><span class="tag">Contoh</span> Rekaman CCTV counter dan dapur sebuah kafe, belum dianalisis. Kamera dapur restoran ini belum dipasang.</p>
-            <p class="muted">Nanti kamera ini mencatat jumlah piring keluar per hari dan berapa lama makanan menunggu di meja saji sebelum diantar. Status pesanan untuk pembeli memakai tablet dapur (tombol Mulai dan Selesai).</p>
           </div>
         @else
-          <div class="planned">
-            <h3>@include('icon', ['n' => 'cam']) CCTV dapur belum dipasang <span class="tag">Segera</span></h3>
-            <p class="muted">Kamera ini akan mencatat jumlah piring keluar per hari dan berapa lama makanan menunggu di meja saji sebelum diantar.</p>
-          </div>
+          <div data-live="video" class="novideo">{{ $c['engine'] ? 'Menunggu mesin analitik…' : 'Video belum diatur: isi RCIS_ENGINE_URL di pengaturan dashboard.' }}</div>
         @endif
       </div>
-    </div>
 
-    <div class="panel">
-      <div class="panelhead">
-        <h2>Denah meja</h2>
-        <div class="legend">
-          <span><i class="sw s-kosong"></i>Kosong</span>
-          <span><i class="sw s-menunggu_makanan"></i>Menunggu</span>
-          <span><i class="sw s-terlambat"></i>Terlambat</span>
-          <span><i class="sw s-terisi"></i>Makan</span>
+      @if (in_array('R4', $f, true))
+      <div class="panel">
+        <div class="panelhead">
+          <h2>Denah meja</h2>
+          <div class="legend">
+            <span><i class="sw s-kosong"></i>Kosong</span>
+            <span><i class="sw s-menunggu_makanan"></i>Menunggu</span>
+            <span><i class="sw s-terlambat"></i>Terlambat</span>
+            <span><i class="sw s-terisi"></i>Makan</span>
+          </div>
         </div>
+        <div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div>
+        <div class="tlist" data-live="tlist"></div>
       </div>
-      <div class="plan" id="plan"><div class="empty">Menunggu data meja…</div></div>
-      <div class="tlist" id="tlist"></div>
-    </div>
-  </section>
+      @endif
+    </section>
+
+    @if ($others)
+    <section class="panel">
+      <div class="panelhead"><h2>Fitur lain di CCTV ini</h2></div>
+      <div class="featgrid">
+        @foreach ($others as $x)
+          @if ($x['show'] === 'laporan')
+            <a class="feat" href="{{ route('report') }}"><b>{{ $x['label'] }}</b><span>Lihat di Laporan</span></a>
+          @else
+            <div class="feat"><b>{{ $x['label'] }}</b><span><span class="tag">Segera</span> Belum dihitung mesin.</span></div>
+          @endif
+        @endforeach
+      </div>
+    </section>
+    @endif
+
+    @if ($loc)
+      @can('admin')
+        <details class="panel settings">
+          <summary>Ubah pengaturan CCTV {{ $c['id'] }}</summary>
+          @include('camera-form', ['c' => $c])
+        </details>
+      @endcan
+    @endif
+  </div>
+  @endforeach
 
   <p class="privacy">@include('icon', ['n' => 'lock']) Tanpa pengenalan wajah. Video tidak disimpan, yang tersimpan hanya angka dan jam.</p>
 </main>
@@ -171,14 +235,17 @@
 @push('scripts')
 <script>
 // 127.0.0.1 only works on this Mac; from a phone/laptop the engine is on the same host as this page.
-const ENGINE = (raw => {
+const engineBase = raw => {
   if (!raw) return '';
   const u = new URL(raw), local = ['127.0.0.1', 'localhost'];
   if (local.includes(u.hostname) && !local.includes(location.hostname)) u.hostname = location.hostname;
   return u.origin;
-})(@json($engineUrl));
+};
 let ENGINE_Q = '';  // signed ?exp=&sig= from /live, so logged-in users need no second password
-const engine = path => `${ENGINE}${path}${ENGINE_Q ? '?' + ENGINE_Q : ''}`;
+let active = @json($active);
+const panelOf = n => document.querySelector(`[data-campanel="${n}"]`);
+const part = (p, name) => p.querySelector(`[data-live="${name}"]`);
+const setText = (p, name, v) => { const el = part(p, name); if (el) el.textContent = v; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const tableName = n => esc(String(n).replace(/^meja_/, 'Meja '));
 const fmtTime = t => String(t ?? '').slice(11, 16);
@@ -190,8 +257,9 @@ let LATE = 20;
 const statusOf = t => t.status === 'menunggu_makanan' && mins(t.seated_seconds) >= LATE ? 'terlambat' : t.status;
 const LABEL = {kosong: 'Kosong', menunggu_makanan: 'Menunggu makanan', terlambat: 'Terlambat', terisi: 'Sedang makan'};
 
-function renderTasks(tables, on) {
-  const box = document.getElementById('tasks');
+function renderTasks(p, tables, on) {
+  const box = part(p, 'tasks');
+  if (!box) return;  // R6 not ticked for this CCTV
   const waiting = tables.filter(t => t.status === 'menunggu_makanan').sort((a, b) => b.seated_seconds - a.seated_seconds);
   if (!on || !waiting.length) {
     box.innerHTML = `<div class="slip calm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
@@ -207,8 +275,9 @@ function renderTasks(tables, on) {
   }).join('');
 }
 
-function renderPlan(tables, on) {
-  const plan = document.getElementById('plan'), list = document.getElementById('tlist');
+function renderPlan(p, tables, on) {
+  const plan = part(p, 'plan'), list = part(p, 'tlist');
+  if (!plan) return;  // R4 not ticked for this CCTV
   plan.classList.toggle('stale', !on);
   tables = [...tables].sort((a, b) => String(a.name).localeCompare(String(b.name), 'id', {numeric: true}));
   if (!on || !tables.length) {
@@ -227,46 +296,80 @@ function renderPlan(tables, on) {
 }
 
 async function loadLive() {
+  const cam = active, p = panelOf(cam);
   try {
-    const r = await fetch(@json(route('live')), {cache: 'no-store', headers: {Accept: 'application/json'}});
+    const r = await fetch(`${@json(route('live'))}?cam=${cam}`, {cache: 'no-store', headers: {Accept: 'application/json'}});
     if (r.status === 401 || r.redirected) return location.reload();
     const l = await r.json();
+    if (cam !== active) return;  // tab changed while waiting
     ENGINE_Q = l.engine_query || ''; LATE = l.food_late_minutes || 20;
-    document.getElementById('late_min').textContent = LATE;
+    setText(p, 'late_min', LATE);
     const on = !!l.available, tables = on ? l.tables || [] : [], total = tables.length;
     document.getElementById('live_pill').classList.toggle('on', on);
     document.getElementById('live_label').textContent = on ? 'Live' : 'Offline';
     document.getElementById('live_note').textContent = on
-      ? `Kamera aktif${l.fps ? ` · ${l.fps.toFixed(0)} FPS` : ''}`
-      : (l.updated_at ? `Data terakhir pukul ${fmtTime(l.updated_at)}` : 'Mesin analitik belum mengirim data');
+      ? `CCTV ${cam} aktif${l.fps ? ` · ${l.fps.toFixed(0)} FPS` : ''}`
+      : (l.updated_at ? `Data terakhir CCTV ${cam} pukul ${fmtTime(l.updated_at)}` : `Mesin analitik CCTV ${cam} belum mengirim data`);
     document.getElementById('offline_banner').hidden = on;
     if (!on) document.getElementById('offline_text').textContent = l.updated_at
       ? `Data terakhir pukul ${fmtTime(l.updated_at)}. Nyalakan mesin analitik atau cek koneksi kamera.`
-      : 'Mesin analitik belum pernah mengirim data.';
-    document.getElementById('live_strip').classList.toggle('stale', !on);
-    document.getElementById('people_now').textContent = on ? (l.people_now ?? 0) : '-';
-    document.getElementById('tables_occupied').innerHTML = !on ? '-' : total ? `${l.tables_occupied ?? 0}<small>/${total}</small>` : (l.tables_occupied ?? 0);
-    document.getElementById('tables_waiting_food').textContent = on ? (l.tables_waiting_food ?? 0) : '-';
-    document.getElementById('tables_free').textContent = on && total ? tables.filter(t => t.status === 'kosong').length : '-';
-    renderTasks(tables, on);
-    renderPlan(tables, on);
-    if (on && ENGINE && !document.querySelector('#video_box img')) {
-      const box = document.getElementById('video_box'), img = new Image();
-      img.className = 'video'; img.alt = 'Video CCTV 1 dengan kotak deteksi';
+      : 'Mesin analitik untuk CCTV ini belum pernah mengirim data.';
+    part(p, 'strip')?.classList.toggle('stale', !on);
+    setText(p, 'people_now', on ? (l.people_now ?? 0) : '-');
+    const occ = part(p, 'tables_occupied');
+    if (occ) occ.innerHTML = !on ? '-' : total ? `${l.tables_occupied ?? 0}<small>/${total}</small>` : (l.tables_occupied ?? 0);
+    const veh = l.vehicles || {};  // parking CCTV
+    setText(p, 'veh_motor', on ? (veh.motor ?? 0) : '-');
+    setText(p, 'veh_mobil', on ? (veh.mobil ?? 0) : '-');
+    setText(p, 'veh_besar', on ? (veh.bus ?? 0) + (veh.truk ?? 0) : '-');
+    setText(p, 'tables_waiting_food', on ? (l.tables_waiting_food ?? 0) : '-');
+    setText(p, 'tables_free', on && total ? tables.filter(t => t.status === 'kosong').length : '-');
+    renderTasks(p, tables, on);
+    renderPlan(p, tables, on);
+    const sample = p.querySelector('[data-kitchen]');
+    if (on && sample) {  // this CCTV's engine is running: its real stream replaces the sample clip
+      sample.pause(); p.querySelector('.kitchen-note')?.remove();
+      sample.outerHTML = '<div data-live="video" class="novideo">Menunggu mesin analitik…</div>';
+    }
+    const box = part(p, 'video'), base = engineBase(p.dataset.engine);
+    if (on && box && base && !box.querySelector('img')) {
+      const img = new Image();
+      img.className = 'video'; img.alt = `Video CCTV ${cam} dengan kotak deteksi`;
       img.onerror = () => { box.className = 'novideo'; box.textContent = 'Video tidak bisa dibuka dari perangkat ini.'; };
-      img.src = engine('/video');
+      img.src = `${base}/video${ENGINE_Q ? '?' + ENGINE_Q : ''}`;
       box.className = ''; box.replaceChildren(img);  // MJPEG streams may never fire onload
     }
   } catch (e) { /* engine or server restarting: try again next tick */ }
 }
 
-document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('[data-cam]').forEach(x => x.setAttribute('aria-pressed', x === b));
-  document.querySelectorAll('[data-campanel]').forEach(p => p.hidden = p.dataset.campanel !== b.dataset.cam);
-  const kv = document.getElementById('kitchen_video');  // play the sample only while its tab is open
-  if (kv) b.dataset.cam === '2' ? kv.play().catch(() => {}) : kv.pause();
-}));
-loadLive();
+function showCam(n) {
+  active = n;
+  document.querySelectorAll('[data-cam]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.cam) === n));
+  document.querySelectorAll('[data-campanel]').forEach(p => {
+    const on = Number(p.dataset.campanel) === n;
+    p.hidden = !on;
+    const box = part(p, 'video');  // hidden tab: close its stream, the engine only encodes video while someone watches
+    if (!on && box?.querySelector('img')) { box.replaceChildren(); box.className = 'novideo'; box.textContent = 'Menunggu mesin analitik…'; }
+    const kv = p.querySelector('[data-kitchen]');
+    if (kv) on ? kv.play().catch(() => {}) : kv.pause();
+  });
+  history.replaceState(null, '', `?cam=${n}`);
+  loadLive();
+}
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => showCam(Number(b.dataset.cam))));
+
+// Settings form: only the chosen location's features are shown and sent
+document.querySelectorAll('[data-camform]').forEach(form => {
+  const sel = form.querySelector('[data-locselect]');
+  const sync = () => {
+    form.querySelectorAll('fieldset[data-loc]').forEach(fs => { fs.hidden = fs.disabled = fs.dataset.loc !== sel.value; });
+    form.querySelector('.pickhint').hidden = !!sel.value;
+  };
+  sel.addEventListener('change', sync);
+  sync();
+});
+
+showCam(active);
 setInterval(loadLive, 3000);
 </script>
 @endpush

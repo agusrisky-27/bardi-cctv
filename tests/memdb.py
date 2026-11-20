@@ -22,7 +22,8 @@ CREATE TABLE line_crossings (id INTEGER PRIMARY KEY AUTOINCREMENT, track_id INTE
     entry_side TEXT, crossed_at TEXT NOT NULL, door TEXT);
 CREATE TABLE live_status (id INTEGER PRIMARY KEY, people_now INTEGER, tables_occupied INTEGER,
     tables_waiting_food INTEGER, count_in INTEGER,
-    count_out INTEGER, fps REAL, tables_json TEXT, updated_at TEXT NOT NULL);
+    count_out INTEGER, fps REAL, tables_json TEXT, counts_json TEXT, updated_at TEXT NOT NULL);
+CREATE TABLE cameras (id INTEGER PRIMARY KEY, location TEXT NOT NULL, features TEXT NOT NULL, updated_at TEXT NOT NULL);
 """
 
 

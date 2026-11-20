@@ -1,0 +1,228 @@
+# Notulen: video dan data yang perlu dicari
+
+Catatan untuk rekan yang mencari video CCTV dan data. Diperbarui 20 November 2026. Kode fitur (R1, D3, P2, ...) ada di `FITUR.md`.
+
+---
+
+## 0. Data untuk fitur versi 1 (untuk tim data)
+
+Daftar fitur versi 1 ada di `FITUR.md` bagian "Versi 1". Untuk tiap lokasi: benda yang harus dikenali model, dan apakah datanya sudah ada.
+
+### Ruang makan
+
+1. Orang: sudah ada (model YOLO bawaan). Tidak perlu dicari.
+2. Meja: sudah ada model, tapi di CCTV asli baru separuh meja terbaca. Cari video ruang makan 1 jam, nanti sebagian frame-nya diberi label meja.
+3. Piring berisi makanan: sudah ada model. Video yang sama dipakai untuk uji.
+4. Pelayan: sudah ada model untuk pelayan berseragam. Pelayan tanpa seragam memakai zona area staf (tanpa data).
+5. Jenis kelamin: sudah ada model (akurasi 81%). Perlu video untuk uji di kamera.
+6. Kelompok usia (anak, dewasa, lansia): dataset sudah ditemukan (PA-100K lengkap + children-detector), notebook `colab/train_age_classifier.ipynb`. Detail di `DATA_TRAINING.md`. Lisensi PA-100K untuk produk dijual masih perlu dicek. Kelas "muda" tetap perlu label sendiri dari video restoran.
+
+### Dapur
+
+1. Orang (pegawai): sudah ada. Cukup video seluruh area dapur, 30 menit.
+2. Piring berisi makanan di meja saji, dilihat dari atas: **perlu dicari atau direkam.** Data publik yang cocok belum ada (bagian 8).
+3. Wajan dan panci: **tidak perlu untuk versi 1.** Baru dibutuhkan kalau nanti ada fitur "kompor sedang dipakai".
+
+### Parkiran
+
+1. Mobil, motor, truk: YOLO bawaan melewatkan motor yang parkir rapat (diuji 20 Nov). Dataset CCTV parkiran Indonesia sudah ditemukan, notebook `MODEL = "parkir"` (lihat `DATA_TRAINING.md`).
+2. Video parkiran restoran 1 jam, kalau bisa banyak motor: **perlu dicari**, untuk menguji hitungan.
+3. Slot parkir: tidak perlu dataset. Slot digambar sekali saat pemasangan.
+
+---
+
+## 1. Ringkasan yang dicari
+
+1. Ruang makan: 1 video 1 jam saat ramai, ditambah 4 video pendek (10–15 menit).
+2. Dapur: 1 video meja saji 30 menit, 1 video seluruh dapur 30 menit, ditambah 3 video pilihan.
+3. Parkiran: 1 video 1 jam saat ramai, ditambah 1 video malam 30 menit.
+4. Foto berlabel untuk training dapur: 300–500 foto meja saji.
+
+Kirim dulu video yang bertanda prioritas.
+
+---
+
+## 2. Syarat semua video
+
+1. Rekaman CCTV asli. Bukan buatan AI, bukan vlog, bukan video promosi.
+2. Kamera diam di posisi tinggi (pojok langit-langit), menghadap ke bawah atau miring.
+3. Satu rekaman utuh, tanpa potongan atau edit.
+4. Resolusi minimal 720p (1280×720). 1080p lebih baik. Video 480p yang sudah dicoba hanya membaca separuh meja.
+5. Format MP4.
+6. Cahaya cukup. Kalau ada, kirim rekaman siang dan malam.
+7. Rekam saat ramai: makan siang (11.00–14.00) atau makan malam (18.00–20.00).
+8. Video 1 jam 1080p sekitar 1–3 GB. Kirim lewat Google Drive, bukan WhatsApp.
+
+---
+
+## 3. Izin dan privasi
+
+1. Rekaman dari restoran harus seizin pemiliknya.
+2. Wajah tamu dan staf terlihat. Jangan diunggah ke grup publik atau media sosial.
+3. Kirim lewat link Google Drive yang tidak publik (hanya untuk email tim).
+4. Video hanya dipakai untuk uji, lalu dihapus setelah selesai.
+5. Video dari YouTube hanya untuk simulasi internal. Catat link sumbernya.
+6. Foto dapur untuk training diunggah ke Roboflow (layanan luar). Minta izin pemilik restoran dulu.
+
+---
+
+## 4. Ruang makan
+
+1. Prioritas: ruang makan saat ramai
+    - Durasi: 1 jam tanpa putus (minimal 30 menit).
+    - Sudut: pojok langit-langit, pintu masuk dan minimal 4 meja terlihat jelas.
+    - Harus terlihat: tamu datang, duduk, makanan datang, makan, lalu pergi.
+    - Untuk fitur: R1–R10.
+2. Prioritas: setelah tamu pergi
+    - Durasi: 10–15 menit (boleh sudah termasuk dalam video 1 jam).
+    - Harus terlihat: piring kotor masih di meja, lalu staf datang membersihkan.
+    - Untuk fitur: R14.
+3. Tamu duduk lalu pelayan menghampiri
+    - Durasi: biasanya sudah ada di video 1 jam.
+    - Harus terlihat: tamu duduk, lalu pelayan datang membawa menu atau mencatat pesanan.
+    - Untuk fitur: R13.
+4. Pagi sebelum buka
+    - Durasi: 15 menit.
+    - Harus terlihat: staf menata dan membersihkan meja.
+    - Untuk fitur: R15.
+5. Restoran penuh
+    - Durasi: 15 menit.
+    - Harus terlihat: semua meja terisi, tamu menunggu di dekat pintu.
+    - Untuk fitur: R16, R18.
+6. Antrean kasir
+    - Durasi: 15 menit.
+    - Sudut: antrean di depan kasir terlihat dari samping atau atas.
+    - Untuk fitur: R21.
+
+---
+
+## 5. Dapur
+
+Area masak sering tertutup badan pegawai. Karena itu yang utama adalah meja saji (pass) dilihat dari atas. Video sudut lain tetap dicari, siapa tahu bisa dipakai.
+
+1. Prioritas: meja saji dari atas
+    - Durasi: 30 menit saat ramai.
+    - Sudut: kamera tepat di atas meja saji, menghadap lurus ke bawah.
+    - Harus terlihat: piring siap diletakkan, lalu diambil pelayan.
+    - Untuk fitur: D3, D4, D5, dan bahan training.
+2. Prioritas: seluruh area dapur
+    - Durasi: 30 menit saat ramai.
+    - Sudut: pojok langit-langit, sebanyak mungkin area dapur terlihat.
+    - Harus terlihat: pegawai bekerja. Boleh saling menutupi.
+    - Untuk fitur: D1, D2.
+3. Pilihan: jendela saji dilihat dari ruang makan
+    - Durasi: 30 menit.
+    - Sudut: dari sisi ruang makan, menghadap jendela atau meja saji.
+    - Dipakai kalau tidak ada kamera di atas meja saji.
+    - Untuk fitur: D3, D4, D5.
+4. Pilihan: area masak
+    - Durasi: 30 menit.
+    - Sudut: di atas kompor kalau bisa.
+    - Untuk dicoba saja. Mungkin tidak bisa dipakai karena tertutup.
+5. Pilihan: area cuci piring
+    - Durasi: 15 menit.
+    - Harus terlihat: piring kotor menumpuk lalu dicuci.
+    - Untuk fitur: D6.
+6. Pilihan: asap dari kompor
+    - Durasi: beberapa menit saja.
+    - Untuk fitur: D9 (prioritas rendah).
+
+Video dapur dari YouTube jarang punya sudut dari atas meja saji. Rekaman dari restoran klien kemungkinan lebih cocok.
+
+---
+
+## 6. Parkiran
+
+1. Prioritas: parkiran saat ramai
+    - Durasi: 1 jam.
+    - Sudut: tinggi, jalan masuk dan slot parkir terlihat.
+    - Harus terlihat: mobil dan motor masuk, parkir, lalu keluar.
+    - Untuk fitur: P1–P6.
+2. Malam setelah tutup
+    - Durasi: 30 menit.
+    - Untuk fitur: P7.
+3. Pilihan: saat hujan atau gelap
+    - Durasi: 15 menit.
+    - Untuk menguji batas kamera.
+4. Plat nomor boleh terlihat, tapi tidak dibaca dan tidak disimpan.
+
+---
+
+## 7. Foto untuk training
+
+1. Dapur, piring di meja saji (D3–D5)
+    - Jumlah: 300–500 foto, diambil dari video dapur no. 1, satu foto tiap 3–5 detik.
+    - Label: kotak `plate_food` di Roboflow.
+2. Dapur, piring kotor (D6)
+    - Jumlah: 200–300 foto area cuci.
+    - Label: `dirty_plates`.
+3. Ruang makan: tidak perlu training baru. Model sekarang sudah mengenali meja, piring berisi makanan, dan pelayan.
+4. Parkiran: tidak perlu training.
+5. Training hanya di Colab atau Kaggle, dijalankan user. Tidak di Mac.
+
+---
+
+## 8. Dataset publik yang sudah dicek (20 November 2026)
+
+Dataset usia dan parkiran, plus video YouTube untuk uji, ada di `DATA_TRAINING.md`.
+
+Dicek lewat API Roboflow (jumlah gambar, kelas, lisensi) dan dengan melihat 2 contoh gambar per dataset. Lisensi CC BY 4.0 wajib mencantumkan sumber. Dataset ini hanya tambahan: rekaman dari lokasi sendiri tetap dibutuhkan, karena sudut dan cahaya tiap restoran berbeda.
+
+### Dipakai
+
+1. Meja kotor untuk R14: [table-detection-gomjy](https://universe.roboflow.com/varun-qlsfy/table-detection-gomjy)
+    - 1711 gambar, CC BY 4.0.
+    - CCTV asli restoran, dari atas dan miring.
+    - Kelas: `occupied` 4211, `unoccupied-clean` 4896, `unoccupied-dirty` 1105.
+    - Paling cocok dari semua yang dicek.
+2. Piring dilihat dari atas untuk D3–D5: [dishes-detection](https://universe.roboflow.com/bukovel/dishes-detection-cdk9n)
+    - 513 gambar, CC BY 4.0.
+    - Nampan kantin difoto tegak lurus dari atas, jaraknya lebih dekat dari CCTV.
+    - Kelas: `plate` 482, `salad-bowl`, `soup-bowl`, `cup`, `bread`.
+    - Dipakai sebagai tambahan. Tetap perlu foto meja saji sendiri.
+3. Gambar CCTV dapur untuk D1–D2: [violations](https://universe.roboflow.com/tru-kitchen/violations-yftqf) dan [Kitchen_Annotation_C5](https://universe.roboflow.com/project1-b4nka/kitchen_annotation_c5)
+    - 141 dan 50 gambar, CC BY 4.0.
+    - CCTV asli dapur restoran, dari pojok atas.
+    - Untuk menguji hitung pegawai di dapur (D1, D2) sebelum ada video sendiri. Tidak perlu training, karena model orang sudah ada.
+4. Api dan asap untuk D9: [KitchenFire](https://universe.roboflow.com/compvision-bfglv/kitchenfire-lqkel)
+    - 1177 gambar, CC BY 4.0.
+    - Kelas: `fire` 3698, `smoke` 1087. Sebagian gambar dari dapur.
+
+### Hati-hati
+
+1. [restuarant_item_detection](https://universe.roboflow.com/dineflowmonitor/restuarant_item_detection-nzq7x)
+    - 3088 gambar, CC BY 4.0, kelas `plate of food`, `waiter`, `glass`, `cup`.
+    - Banyak foto stok dengan watermark (alamy). Lisensinya diragukan, jadi jangan dipakai untuk produk yang dijual.
+
+### Ditolak
+
+1. [dishware](https://universe.roboflow.com/facescan-x5mjo/dishware-cnyhg): foto produk dan foto meja kerja, bukan sudut CCTV.
+2. [dirty-plate](https://universe.roboflow.com/project-ca838/dirty-plate): foto dekat hitam-putih satu piring, 90 gambar.
+3. [dishwasher-status](https://universe.roboflow.com/provisioning/dishwasher-status): kelas `Dirty-Dishes` berisi 0 label.
+4. [RestoInsight-Detection](https://universe.roboflow.com/cctv-ql3ww/restoinsight-detection): potongan film, bukan CCTV.
+5. [restaurant-objects](https://universe.roboflow.com/datalytica-tech/restaurant-objects): foto produk.
+6. [foh-table-detection](https://universe.roboflow.com/yerramsetti-laahir/foh-table-detection): 137 gambar, semuanya tercatat belum dilabeli.
+
+### Belum ada data publik yang cocok
+
+1. Piring di meja saji (pass) dilihat CCTV dari atas (D3–D5). Harus direkam sendiri.
+2. Piring kotor menumpuk di area cuci (D6). Harus direkam sendiri.
+3. Gelas atau minuman di bar coffee shop dari sudut CCTV (R22). Coba kelas `cup` COCO dulu.
+
+---
+
+## 9. Cara mengirim
+
+1. Nama file: `resto-<kode>_<ruangmakan|dapur|parkiran|kasir>_<tanggal>_<jam>.mp4`
+    - Contoh: `resto-A_parkiran_2026-11-20_1200.mp4`
+2. Catatan per video:
+    - kode fitur yang terlihat
+    - jam rekaman
+    - posisi kamera (contoh: pojok kanan atas, menghadap pintu)
+    - sumber (restoran mana, atau link YouTube)
+3. Cek sebelum kirim:
+    - [ ] CCTV asli, kamera diam, tanpa potongan
+    - [ ] Minimal 720p, durasi sesuai daftar di atas
+    - [ ] Sudah ada izin pemilik restoran
+    - [ ] Nama file dan catatan sudah diisi
+    - [ ] Dikirim lewat link tidak publik

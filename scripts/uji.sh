@@ -4,6 +4,7 @@
 #
 #   bash scripts/uji.sh                 kamera (RTSP dari .env)
 #   bash scripts/uji.sh video FILE.mp4  video, diputar berulang
+#   bash scripts/uji.sh demo            3 CCTV dari video contoh: 1 ruang makan, 2 dapur, 3 parkiran
 #
 # Hentikan dengan Ctrl+C: dashboard dan bot ikut mati. Data tetap di MySQL `rcis` (backup otomatis tiap jam).
 # Meja dikenali otomatis (zona meja gambar tangan di configs/zones.yaml tidak dipakai).
@@ -15,12 +16,14 @@ R="$PWD/data/run"
 # .env yang menentukan; nilai lama yang ter-export di Terminal (env asli menang) membuat mesin salah database.
 unset RCIS_MYSQL_HOST RCIS_MYSQL_PORT RCIS_MYSQL_USER RCIS_MYSQL_PASSWORD RCIS_MYSQL_DATABASE RCIS_RTSP_URL
 mkdir -p "$R"
+bash scripts/bersihkan.sh | grep -E "Mematikan|Dipaksa" || true  # sisa uji sebelumnya (terminal ditutup paksa)
 
 cleanup() {
   echo; echo "Mematikan dashboard dan bot Telegram..."
   [ -n "${WEB_PID:-}" ] && kill "$WEB_PID" 2>/dev/null || true
   pkill -f "php -S 0.0.0.0:8080" 2>/dev/null || true  # --no-reload workers outlive artisan serve
   [ -n "${BOT_PID:-}" ] && kill "$BOT_PID" 2>/dev/null || true
+  for p in ${DEMO_PIDS:-}; do kill "$p" 2>/dev/null || true; done  # CCTV 2/3 of demo (background jobs ignore Ctrl+C)
 }
 trap cleanup EXIT
 
@@ -44,7 +47,23 @@ print("Zona dipakai:", ", ".join(f'{z["name"]} ({z["kind"]})' for z in data["zon
 PY
 
 # 3) Sumber video
-if [ "${1:-}" = "video" ]; then
+DEMO=(data/videos/uji_12_jane_restoran.mp4 data/videos/uji_13_dapur_restoran.mp4 data/videos/uji_15_parkir_motor.mp4)
+if [ "${1:-}" = "demo" ]; then
+  for v in "${DEMO[@]}"; do [ -f "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/DATA_TRAINING.md bagian 3)"; exit 1; }; done
+  export RCIS_CAMERAS=3  # dashboard shows 3 tabs
+  # Settings only for CCTVs not set yet in the web (INSERT IGNORE): the owner's own choice always wins.
+  .venv/bin/python - <<'PY'
+import json, sys; sys.path.insert(0, "src")
+from rcis.config.settings import load_dotenv; load_dotenv()
+from rcis.storage import Storage
+s = Storage.from_env(); cur = s.conn.cursor()
+for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11"]), (2, "dapur", ["D1"]), (3, "parkiran", ["P8"])):
+    cur.execute("INSERT IGNORE INTO cameras (id, location, features, updated_at) VALUES (%s, %s, %s, NOW())", (cam, loc, json.dumps(feats)))
+s.conn.commit(); s.close()
+print("Demo: CCTV 1 ruang makan, 2 dapur, 3 parkiran (pengaturan yang sudah ada di web tidak diubah)")
+PY
+  SRC=(--video "${DEMO[0]}" --loop --realtime)
+elif [ "${1:-}" = "video" ]; then
   [ -f "${2:-}" ] || { echo "File video tidak ada: ${2:-}"; exit 1; }
   SRC=(--video "$2" --loop --realtime)  # diputar seperti kamera sungguhan
 else
@@ -68,6 +87,15 @@ env_val() { grep -E "^$1=" "$PWD/.env" | tail -1 | cut -d= -f2- | sed 's/^"//;s/
 TG_TOKEN=$(env_val TELEGRAM_TOKEN); TG_CHAT=$(env_val TELEGRAM_CHAT_ID)
 (cd dashboard && exec env TELEGRAM_TOKEN="$TG_TOKEN" TELEGRAM_CHAT_ID="$TG_CHAT" php artisan rcis:bot >"$R/bot.log" 2>&1) &
 BOT_PID=$!
+if [ "${1:-}" = "demo" ]; then  # CCTV 2 and 3 in the background, CCTV 1 in front; --stride 3 = lighter for the fanless Mac
+  printf 'coordinate_format: normalized\nzones: []\n' >"$R/zones_kosong.yaml"  # no restaurant doors/zones there
+  for n in 2 3; do
+    PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" --loop --realtime --stride 3 --web \
+      --zones "$R/zones_kosong.yaml" >"$R/cctv$n.log" 2>&1 &
+    DEMO_PIDS="${DEMO_PIDS:-} $!"
+  done
+  echo " Log CCTV 2/3 : data/run/cctv2.log, data/run/cctv3.log"
+fi
 IP=$(ipconfig getifaddr en0 2>/dev/null || echo "IP-Mac")
 echo "============================================================"
 echo " Dashboard : http://localhost:8080   (HP: http://$IP:8080)"

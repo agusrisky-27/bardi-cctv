@@ -9,6 +9,9 @@ return [
     'engine_link_seconds' => 3600,
     // Sample kitchen clip shown in the CCTV 2 tab until a kitchen camera is installed (not analysed yet)
     'kitchen_video' => env('RCIS_KITCHEN_VIDEO', base_path('../data/videos/dapur_contoh.mp4')),
+    // Red numbers on the kitchen tab: keep equal to kitchen_empty_minutes / plate_late_minutes in configs/detection.yaml
+    'kitchen_empty_minutes' => (float) env('RCIS_KITCHEN_EMPTY_MINUTES', 5),
+    'plate_late_minutes' => (float) env('RCIS_PLATE_LATE_MINUTES', 5),
     // live_status older than this = engine is off
     'live_stale_seconds' => 30,
 
@@ -16,7 +19,7 @@ return [
     'cameras' => max(1, (int) env('RCIS_CAMERAS', 2)),
     'locations' => ['ruang_makan' => 'Ruang makan', 'dapur' => 'Dapur', 'parkiran' => 'Parkiran'],
     // Version-1 features per location (codes from rancangan_ide/FITUR.md). show: where the owner sees it:
-    // beranda = own section on this tab, laporan = on the Laporan page, segera = not built yet.
+    // beranda = own section on this tab, laporan = on the Laporan page, segera = not built yet (none left since 2026-11-21).
     'features' => [
         'ruang_makan' => [
             'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
@@ -25,19 +28,20 @@ return [
             'R1' => ['label' => 'Pengunjung per jam', 'show' => 'laporan'],
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
             'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
-            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung', 'show' => 'segera'],
+            'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan'],
+            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung', 'show' => 'laporan'],
         ],
         'dapur' => [
             'D1' => ['label' => 'Pegawai di dapur sekarang', 'show' => 'beranda'],
-            'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'segera'],
-            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'segera'],
-            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'segera'],
+            'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'beranda'],
+            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda'],
+            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan'],
         ],
         'parkiran' => [
             'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],
-            'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'segera'],
-            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'segera'],
-            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'segera'],
+            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'beranda'],
+            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda'],
+            'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'laporan'],
         ],
     ],
 ];

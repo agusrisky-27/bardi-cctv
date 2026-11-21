@@ -1,5 +1,5 @@
 """
-Gender estimate per track: aggregate statistics only.
+Gender or age-group estimate per track (prefix "gender" / "age" in ModelsConfig).
 
 Privacy: body crops exist only in memory for one inference call and are never
 written to disk. Only the voted label (male / female / None) and its confidence
@@ -34,27 +34,30 @@ def aggregate_votes(
 
 
 class GenderVoter:
-    def __init__(self, cfg: ModelsConfig, device: str) -> None:
+    def __init__(self, cfg: ModelsConfig, device: str, prefix: str = "gender") -> None:
         self.cfg = cfg
         self.device = device
+        self.prefix = prefix
+        self.input_size = getattr(cfg, f"{prefix}_input_size")
         self.available = False
         self._model = None
         self.names: list[str] = []
         self._history: Dict[int, Deque[np.ndarray]] = {}
         self._n = 0
-        if not cfg.gender_path:
-            logger.info("Gender estimate off (gender_path empty).")
+        model_path = getattr(cfg, f"{prefix}_path")
+        if not model_path:
+            logger.info("%s estimate off (%s_path empty).", prefix, prefix)
             return
-        path = Path(cfg.gender_path)
+        path = Path(model_path)
         if not path.exists():
-            logger.warning("Gender weights not found at %s: gender estimate disabled (train in Colab).", path)
+            logger.warning("%s weights not found at %s: %s estimate disabled (train in Colab).", prefix, path, prefix)
             return
         from ultralytics import YOLO
 
         self._model = YOLO(str(path))
         self.names = [str(n).lower() for _, n in sorted(self._model.names.items())]
         self.available = True
-        logger.info("Gender classifier loaded: %s (classes: %s)", path, self.names)
+        logger.info("%s classifier loaded: %s (classes: %s)", prefix, path, self.names)
 
     def update(self, frame: np.ndarray, detections: sv.Detections) -> None:
         """Classify a subset of tracks this frame (spread over frames) and store their probabilities."""
@@ -75,7 +78,7 @@ class GenderVoter:
                 tids.append(int(tid))
         if not crops:
             return
-        results = self._model.predict(crops, imgsz=self.cfg.gender_input_size, device=self.device, verbose=False)
+        results = self._model.predict(crops, imgsz=self.input_size, device=self.device, verbose=False)
         for tid, res in zip(tids, results):
             hist = self._history.setdefault(tid, deque(maxlen=self.cfg.gender_max_history))
             hist.append(res.probs.data.cpu().numpy())

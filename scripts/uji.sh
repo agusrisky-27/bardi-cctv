@@ -47,7 +47,7 @@ print("Zona dipakai:", ", ".join(f'{z["name"]} ({z["kind"]})' for z in data["zon
 PY
 
 # 3) Sumber video
-DEMO=(data/videos/uji_12_jane_restoran.mp4 data/videos/uji_13_dapur_restoran.mp4 data/videos/uji_15_parkir_motor.mp4)
+DEMO=(data/videos/uji_05_anuj_sample.mp4 data/videos/uji_13_dapur_restoran.mp4 data/videos/uji_15_parkir_motor.mp4)
 if [ "${1:-}" = "demo" ]; then
   for v in "${DEMO[@]}"; do [ -f "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/DATA_TRAINING.md bagian 3)"; exit 1; }; done
   export RCIS_CAMERAS=3  # dashboard shows 3 tabs
@@ -57,7 +57,7 @@ import json, sys; sys.path.insert(0, "src")
 from rcis.config.settings import load_dotenv; load_dotenv()
 from rcis.storage import Storage
 s = Storage.from_env(); cur = s.conn.cursor()
-for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11"]), (2, "dapur", ["D1"]), (3, "parkiran", ["P8"])):
+for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R28"]), (2, "dapur", ["D1", "D2", "D3", "D4"]), (3, "parkiran", ["P1", "P2", "P3", "P8"])):
     cur.execute("INSERT IGNORE INTO cameras (id, location, features, updated_at) VALUES (%s, %s, %s, NOW())", (cam, loc, json.dumps(feats)))
 s.conn.commit(); s.close()
 print("Demo: CCTV 1 ruang makan, 2 dapur, 3 parkiran (pengaturan yang sudah ada di web tidak diubah)")

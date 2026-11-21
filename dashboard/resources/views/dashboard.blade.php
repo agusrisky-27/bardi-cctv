@@ -70,6 +70,10 @@
   .s-menunggu_makanan { --c: var(--saffron); --cs: var(--saffron-soft); }
   .s-terlambat { --c: var(--chili); --cs: var(--chili-soft); }
   .s-terisi { --c: var(--blue); --cs: var(--blue-soft); }
+  .s-penuh { --c: var(--chili); --cs: var(--chili-soft); }
+  .banner.full { background: var(--chili-soft); border-color: color-mix(in srgb, var(--chili) 30%, transparent); }
+  .banner.full .i { color: var(--chili); }
+  .strip .warn .v { color: var(--chili); }
   .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 12px; overflow: hidden;
           background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
           background-size: 24px 24px; }
@@ -133,6 +137,9 @@
     $f = $c['features'];
     $loc = $c['location'];
     $others = $loc ? array_filter(array_intersect_key($catalog[$loc], array_flip($f)), fn ($x) => $x['show'] !== 'beranda') : [];
+    // numbers in the "now" strip per ticked feature
+    $cols = array_sum(array_intersect_key(['R2' => 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3, 'P2' => 1], array_flip($f)));
+    $plan = in_array('R4', $f, true) || in_array('P2', $f, true);
   @endphp
   <div class="campanel" data-campanel="{{ $c['id'] }}" data-engine="{{ $c['engine'] }}" @if ($c['id'] !== $active) hidden @endif>
     @if (! $loc)
@@ -158,22 +165,35 @@
     </section>
     @endif
 
-    @if (array_intersect(['R2', 'R4', 'R6', 'D1', 'P8'], $f))
-    <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ 3 * (int) in_array('P8', $f, true) + (int) in_array('R2', $f, true) + (int) in_array('D1', $f, true) + 2 * (int) in_array('R4', $f, true) + (int) in_array('R6', $f, true) }}">
+    @if (in_array('P3', $f, true))
+    <div class="banner full" data-live="full_banner" hidden>
+      @include('icon', ['n' => 'alert'])
+      <div><b>Parkir penuh</b><span>Semua slot terisi. Peringatan juga dikirim ke Telegram.</span></div>
+    </div>
+    @endif
+
+    @if ($cols)
+    <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
       @if (in_array('R2', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div></div>@endif
       @if (in_array('P8', $f, true))
         <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
         <div style="--c: var(--blue)"><div class="v num" data-live="veh_mobil">-</div><div class="l"><i></i>Mobil</div></div>
         <div style="--c: var(--saffron)"><div class="v num" data-live="veh_besar">-</div><div class="l"><i></i>Bus / truk</div></div>
       @endif
+      @if (in_array('P2', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="slots_used">-</div><div class="l"><i></i>Slot terisi</div></div>@endif
       @if (in_array('D1', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Pegawai di dapur</div></div>@endif
+      @if (in_array('D2', $f, true))<div data-live="empty_cell"><div class="v num" data-live="kitchen_empty">-</div><div class="l">Menit dapur kosong</div></div>@endif
+      @if (in_array('D3', $f, true))
+        <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar</div></div>
+        <div data-live="plate_cell"><div class="v num" data-live="plate_wait_max">-</div><div class="l">Menit piring terlama</div></div>
+      @endif
       @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
       @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div></div>@endif
     </section>
     @endif
 
-    <section class="floor{{ in_array('R4', $f, true) ? '' : ' solo' }}">
+    <section class="floor{{ $plan ? '' : ' solo' }}">
       <div class="panel">
         <div class="panelhead"><h2>Kamera</h2><p>CCTV {{ $c['id'] }}{{ $loc ? ' · '.$locations[$loc] : '' }}</p></div>
         @if ($loc === 'dapur' && $kitchenVideo)
@@ -199,6 +219,16 @@
         </div>
         <div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div>
         <div class="tlist" data-live="tlist"></div>
+      </div>
+      @endif
+
+      @if (in_array('P2', $f, true))
+      <div class="panel">
+        <div class="panelhead">
+          <h2>Slot parkir</h2>
+          <div class="legend"><span><i class="sw s-kosong"></i>Kosong</span><span><i class="sw s-terisi"></i>Terisi</span></div>
+        </div>
+        <div class="plan" data-live="slots"><div class="empty">Menunggu data parkir…</div></div>
       </div>
       @endif
     </section>
@@ -252,6 +282,7 @@ const fmtTime = t => String(t ?? '').slice(11, 16);
 const mins = s => Math.floor((s || 0) / 60);
 const fmtSeat = s => s < 60 ? 'baru duduk' : s < 3600 ? `${mins(s)} mnt` : `${Math.floor(s / 3600)} j ${Math.floor(s % 3600 / 60)} m`;
 let LATE = 20;
+const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes')), PLATE_LATE = @json((float) config('rcis.plate_late_minutes'));
 
 // kosong / menunggu_makanan / terisi from the engine; "terlambat" = waiting longer than the Telegram limit
 const statusOf = t => t.status === 'menunggu_makanan' && mins(t.seated_seconds) >= LATE ? 'terlambat' : t.status;
@@ -295,6 +326,20 @@ function renderPlan(p, tables, on) {
     return `<div><i class="sw s-${st}"></i><b>${tableName(t.name)}</b><em>${LABEL[st]}${t.status === 'kosong' ? '' : ' · ' + fmtSeat(t.seated_seconds)}</em></div>`; }).join('');
 }
 
+function renderSlots(p, slots, on) {
+  const plan = part(p, 'slots');
+  if (!plan) return;  // P2 not ticked for this CCTV
+  plan.classList.toggle('stale', !on);
+  if (!on || !slots.length) {
+    plan.innerHTML = `<div class="empty">${on ? 'Belum ada slot. Gambar slot sekali dengan scripts/draw_zones.py (jenis "slot").' : 'Slot muncul saat kamera aktif.'}</div>`;
+    return;
+  }
+  plan.innerHTML = slots.map(s => {
+    const [x1, y1, x2, y2] = s.box.map(v => Math.min(1, Math.max(0, v)) * 100), st = s.occupied ? 'terisi' : 'kosong';
+    return `<div class="tbl s-${st}" style="left:${x1}%;top:${y1}%;width:${x2 - x1}%;height:${y2 - y1}%"><b>${esc(s.name)}</b><span>${s.occupied ? 'Terisi' : 'Kosong'}</span></div>`;
+  }).join('');
+}
+
 async function loadLive() {
   const cam = active, p = panelOf(cam);
   try {
@@ -318,11 +363,20 @@ async function loadLive() {
     setText(p, 'people_now', on ? (l.people_now ?? 0) : '-');
     const occ = part(p, 'tables_occupied');
     if (occ) occ.innerHTML = !on ? '-' : total ? `${l.tables_occupied ?? 0}<small>/${total}</small>` : (l.tables_occupied ?? 0);
-    const veh = l.vehicles || {};  // parking CCTV
+    const veh = l.counts || {};  // kitchen / parking CCTV numbers (counts_json)
     setText(p, 'veh_motor', on ? (veh.motor ?? 0) : '-');
     setText(p, 'veh_mobil', on ? (veh.mobil ?? 0) : '-');
     setText(p, 'veh_besar', on ? (veh.bus ?? 0) + (veh.truk ?? 0) : '-');
     setText(p, 'tables_waiting_food', on ? (l.tables_waiting_food ?? 0) : '-');
+    setText(p, 'slots_used', on ? `${veh.slot_used ?? 0}/${veh.slot_total ?? 0}` : '-');
+    setText(p, 'kitchen_empty', on ? mins(veh.empty_seconds) : '-');
+    setText(p, 'plates_waiting', on ? (veh.plates_waiting ?? 0) : '-');
+    setText(p, 'plate_wait_max', on ? mins(veh.plate_wait_max) : '-');
+    part(p, 'empty_cell')?.classList.toggle('warn', on && mins(veh.empty_seconds) >= KITCHEN_EMPTY);
+    part(p, 'plate_cell')?.classList.toggle('warn', on && mins(veh.plate_wait_max) >= PLATE_LATE);
+    const banner = part(p, 'full_banner');
+    if (banner) banner.hidden = !(on && veh.full);
+    renderSlots(p, veh.slots || [], on);
     setText(p, 'tables_free', on && total ? tables.filter(t => t.status === 'kosong').length : '-');
     renderTasks(p, tables, on);
     renderPlan(p, tables, on);

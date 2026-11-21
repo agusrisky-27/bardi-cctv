@@ -104,6 +104,14 @@ class AnalyticsConfig(BaseModel):
     staff_waiter_hits: int = Field(default=2, ge=1)  # waiter-detector overlaps before a track is staff
     staff_waiter_ratio: float = Field(default=0.6, ge=0.0, le=1.0)  # ...and in at least this share of detector rounds
     food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
+    # Kitchen CCTV (rcis.kitchen): plates on the pass counter, empty kitchen in opening hours
+    plate_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate on the pass this long = ready (not a hand passing)
+    plate_gone_seconds: float = Field(default=3.0, gt=0.0)  # unseen this long = taken by a waiter (arms hide plates briefly)
+    plate_late_minutes: float = Field(default=5.0, ge=0.0)  # D3 alert: plate waiting longer than this (0 = off)
+    kitchen_empty_minutes: float = Field(default=5.0, ge=0.0)  # D2 alert: nobody in the kitchen this long while open (0 = off)
+    # Parking CCTV (rcis.parking)
+    slot_confirm_seconds: float = Field(default=3.0, ge=0.0)  # vehicle in a slot this long = occupied (passing cars do not count)
+    parking_capacity: int = Field(default=0, ge=0)  # P3 without drawn slots: full at this many vehicles (0 = slots only)
     # DB backup to a cloud-synced folder (RCIS_BACKUP_DIR in .env, default data/backups). 0 = only at shutdown.
     backup_every_hours: float = Field(default=1.0, ge=0.0)
     # Retention promised in README.md (Prinsip privasi): older rows (and alert snapshots) are deleted daily. 0 = keep forever.
@@ -127,6 +135,11 @@ class ModelsConfig(BaseModel):
     gender_min_votes: int = Field(default=5, ge=1)
     gender_min_confidence: float = Field(default=0.65, ge=0.0, le=1.0)
     gender_max_history: int = Field(default=30, ge=1)
+    # Age group (anak / dewasa / lansia), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
+    age_path: str = "models/age_classifier.pt"
+    age_input_size: int = Field(default=128, ge=32)
+    # Kitchen CCTV: plate model from colab/train_kitchen_and_table_state.ipynb (MODEL="dapur"); missing = restaurant model
+    kitchen_path: str = "models/kitchen_detector.pt"
 
 
 class SecurityConfig(BaseModel):

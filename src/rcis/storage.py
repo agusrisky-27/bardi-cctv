@@ -21,13 +21,17 @@ from typing import Any, Callable, Optional
 
 logger = logging.getLogger("rcis.storage")
 
-ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status")
+ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
+                    "kitchen_plates", "vehicle_crossings")
+# kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
+LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT INTO kitchen_plates",
+                    "INSERT INTO vehicle_crossings")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
-                "table_sessions": "seated_at"}
+                "table_sessions": "seated_at", "kitchen_plates": "ready_at", "vehicle_crossings": "crossed_at"}
 VISIT_TABLES = {"visits": "entered_at"}
 
 
@@ -75,7 +79,7 @@ class Storage:
     # ------------------------------------------------------------------ writing
     def _write(self, sql: str, params: tuple) -> Optional[int]:
         """Queue one statement and send everything waiting. Returns the new row id, or None if MySQL is down."""
-        if self.live_only and not sql.startswith("REPLACE INTO live_status"):
+        if self.live_only and not sql.startswith(LIVE_ONLY_WRITES):
             return None  # staff in the kitchen must not be counted as restaurant guests
         if self._placeholder != "%s":
             sql = sql.replace("%s", self._placeholder)
@@ -122,13 +126,25 @@ class Storage:
         gender_est: Optional[str] = None,
         gender_conf: Optional[float] = None,
         role: str = "customer",
+        age_est: Optional[str] = None,
+        age_conf: Optional[float] = None,
     ) -> Optional[int]:
         return self._write(
-            "INSERT INTO visits (track_id, entered_at, exited_at, entry_side, gender_est, gender_conf, total_seconds, role)"
-            " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            "INSERT INTO visits (track_id, entered_at, exited_at, entry_side, gender_est, gender_conf, total_seconds, role,"
+            " age_est, age_conf) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (track_id, _dt(entered_at), _dt(exited_at), entry_side, gender_est, gender_conf,
-             round(exited_at - entered_at, 2), role),
+             round(exited_at - entered_at, 2), role, age_est, age_conf),
         )
+
+    def add_kitchen_plate(self, ready_at: float, picked_at: float) -> Optional[int]:
+        """One plate taken from the kitchen pass (D3 wait, D4 plates per hour)."""
+        return self._write("INSERT INTO kitchen_plates (ready_at, picked_at, wait_seconds) VALUES (%s, %s, %s)",
+                           (_dt(ready_at), _dt(picked_at), round(picked_at - ready_at, 2)))
+
+    def add_vehicle_crossing(self, vehicle: str, direction: str, gate: str, crossed_at: float) -> Optional[int]:
+        """One vehicle over a parking gate line (P1)."""
+        return self._write("INSERT INTO vehicle_crossings (vehicle, direction, gate, crossed_at) VALUES (%s, %s, %s, %s)",
+                           (vehicle, direction, gate, _dt(crossed_at)))
 
     def add_zone_event(self, track_id: int, zone_name: str, enter_at: float, exit_at: float, is_sitting: bool) -> Optional[int]:
         return self._write(
@@ -164,15 +180,21 @@ class Storage:
             (_dt(arrived_at), round(wait_seconds, 2), session_id),
         )
 
+    def set_table_cleaned(self, session_id: int, cleaned_at: float, clean_seconds: float) -> None:
+        """R14: leftover plates gone after the guests left."""
+        self._write("UPDATE table_sessions SET cleaned_at = %s, clean_seconds = %s WHERE id = %s",
+                    (_dt(cleaned_at), round(clean_seconds, 2), session_id))
+
     def set_live(self, stats: dict) -> None:
-        """Current counters for this CCTV's dashboard tab (row id = camera number)."""
+        """Current counters for this CCTV's dashboard tab (row id = camera number). stats["counts"] = kitchen /
+        parking numbers (vehicles per type, slots, plates waiting) -> counts_json."""
         self._write(
             "REPLACE INTO live_status (id, people_now, tables_occupied, tables_waiting_food, count_in, count_out, fps,"
             " tables_json, counts_json, updated_at) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
             (self.camera_id, stats.get("people_now", 0), stats.get("tables_occupied", 0), stats.get("tables_waiting_food", 0),
              stats.get("count_in", 0), stats.get("count_out", 0), stats.get("fps"),
              json.dumps(stats.get("tables", [])),
-             json.dumps(stats["vehicles"]) if "vehicles" in stats else None, _dt(time.time())),
+             json.dumps(stats["counts"]) if "counts" in stats else None, _dt(time.time())),
         )
 
     def camera_settings(self, camera: int) -> Optional[tuple[str, set[str]]]:

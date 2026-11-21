@@ -26,7 +26,7 @@ Pemilik restoran mengatur sendiri tiap CCTV: CCTV ini di mana, dan angka apa yan
 6. Daftar fitur memakai kode `FITUR.md` versi 1. Tiap fitur punya status tampilan:
     - **Beranda**: sudah punya bagian di Beranda (R2 orang di dalam, R4 denah meja, R6 waktu tunggu dan papan tugas).
     - **Laporan**: datanya ada di halaman Laporan (R1, R7, R11). Tab menampilkan tautan ke Laporan.
-    - **Segera**: belum dibuat (R28, semua fitur dapur dan parkiran). Tetap bisa dicentang; tab menampilkan kartu "Segera".
+    - **Segera**: belum dibuat. Sejak 21 Nov tidak ada lagi fitur Segera (R14, R28, D2–D4, P1–P3 sudah dibuat). Tetap bisa dicentang; tab menampilkan kartu "Segera".
 7. Video kamera selalu tampil di tiap tab (bukan pilihan).
 
 ## Tahap

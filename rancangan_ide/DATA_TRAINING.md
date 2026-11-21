@@ -54,11 +54,28 @@ Uji di gambar yang tidak ikut training (motor yang terdeteksi dari jumlah motor 
 2. Kamera gerbang parkir dari dekat (`license-plate-parking-area`, 33 gambar, 24 motor): YOLO bawaan 11, model kita 1. Dengan conf 0,2 dan 960: bawaan 16, model kita 9. **Model kita lebih buruk:** data training tidak punya sudut dekat seperti ini.
 3. Kesimpulan: pakai model ini untuk kamera parkiran yang dipasang tinggi melihat ke bawah (sesuai `RANCANGAN.md` bagian 10). Untuk sudut gerbang perlu tambahan foto dari sudut itu. Pakai conf ±0,2 dan ukuran 960 untuk motor.
 
-### 1.3 Yang sudah ada sebelumnya
+### 1.3 Detektor orang khusus CCTV (hitung pengunjung): `MODEL = "orang"`
+
+Hasil: `person_detector.pt`, satu kelas `person` (tamu, pelayan, staf digabung).
+
+Kenapa perlu: di `uji_12` (21 Nov) tamu yang duduk di area gelap diberi skor 0,05–0,15 oleh YOLO bawaan (COCO), jadi tidak terhitung. Data:
+
+1. AI Smart Restaurant Surveillance (`visionspace-adnsg/ai-smart-restaurant-surveillance-veh3i`): 3000 gambar CCTV restoran dari atas, CC BY 4.0. `customer` 42631, `person` 5788, `waiter` 4643, `staff` 2492.
+2. restaurant-surveillance (`restsurv/restaurant-surveillance`): 101 gambar CCTV restoran, CC BY 4.0, `human` 1613.
+
+Catatan: dataset 1 dari satu kamera, jadi skor validasi terlalu bagus. Ukur ulang di `uji_12` dan `uji_05`. Setelah training: ekspor ke CoreML (perintah di `CLAUDE.md`), lalu isi `detection.model_path: models/person_detector.mlpackage` di `configs/detection.yaml`. CCTV parkiran tetap memakai YOLO bawaan.
+
+### 1.4 Yang sudah ada sebelumnya
 
 1. Meja kotor/bersih/terisi: `MODEL = "meja"` (sudah di-training, lemah di kamera kita).
 2. Piring meja saji dapur: `MODEL = "dapur"`. Tidak ada dataset baru yang cocok (lihat bagian 2).
 3. Gender: `colab/train_gender_classifier.ipynb` (sudah di-training, 81%).
+
+### 1.5 Kandidat baru (21 Nov, dari pencarian web; isi dan label belum dicek)
+
+1. Lansia untuk model usia (F1 lansia 0,132): [PETA](https://mmlab.ie.cuhk.edu.hk/projects/PETA.html), 19.000 gambar orang dari kamera jauh, 61 atribut. Seingat saya ada atribut usia di atas 60 tahun (`personalLarger60`), tapi belum dicek di file anotasinya. Lisensi: hanya untuk riset, tidak boleh dipakai komersial. Boleh untuk magang; jangan dipakai kalau sistem dijual.
+2. Piring untuk D3/D4 (meja saji dapur): [restuarant_item_detection](https://universe.roboflow.com/dineflowmonitor/restuarant_item_detection-nzq7x) (DineFlowMonitor, CC BY 4.0, 2025). Sebelum dipakai, cek sudut gambarnya mirip CCTV atau tidak, dan apa saja nama kelasnya.
+3. Sampai model dapur ada, mesin memakai kelas `plate_food` dari detektor restoran (`models/restaurant_detector.*`). Begitu `models/kitchen_detector.pt` ditaruh, mesin otomatis memakainya untuk CCTV dapur (`models.kitchen_path`).
 
 ---
 
@@ -129,7 +146,7 @@ Video parkir motor mentah belum ketemu: semua hasil pencarian adalah berita (ada
 1. `data/videos/uji_12_jane_restoran.mp4`: ruang makan (FsKal7K2zJY), 9,9 menit, 720p. Diuji: 8 meja dikenali.
 2. `data/videos/uji_13_dapur_restoran.mp4`: dapur (nQht56i2Xkg), 1,9 menit, 720p.
 3. `data/videos/uji_15_parkir_motor.mp4`: CCTV parkiran motor (QLbkyDCyPEE, Hendri channel), 28 menit, 360p. Rekaman mentah, motor datang dan pergi.
-4. `data/videos/uji_14_parkir_kantor.mp4`: halaman parkir kantor tanpa motor (juF37YxR7kg). Cadangan.
+4. `uji_14_parkir_kantor.mp4` dihapus 2026-11-21 (tanpa motor).
 
 Video hanya untuk uji internal, tidak masuk git (`data/videos` diabaikan git).
 

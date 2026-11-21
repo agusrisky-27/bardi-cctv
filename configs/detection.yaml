@@ -10,7 +10,10 @@ detection:
   target_classes: [0]
   
   # Inference parameters
-  confidence_threshold: 0.35
+  # Low on purpose: weak boxes (seated / half-hidden people) only keep EXISTING tracks alive (ByteTrack 2nd stage);
+  # a NEW person still needs track_activation_threshold. Measured on uji_12 (2026-11-21): box flicker -52%,
+  # people tracked per frame 2.0 -> 3.1, track life 38 -> 65 frames vs 0.35 here.
+  confidence_threshold: 0.10
   iou_threshold: 0.50
   input_size: 960
   half_precision: false # PyTorch MPS handles FP32 natively; quantize=16 where supported
@@ -20,7 +23,7 @@ detection:
 
 tracking:
   tracker_type: "bytetrack"
-  track_activation_threshold: 0.30
+  track_activation_threshold: 0.35 # a new person needs this score; weaker boxes only continue a track
   lost_track_buffer_frames: 50 # processed frames to keep a lost track (~5 s: 20 FPS camera / frame_stride 2)
   minimum_matching_threshold: 0.80
   minimum_consecutive_frames: 3 # Minimum detections before confirming track
@@ -67,7 +70,7 @@ analytics:
 
 # Optional models trained in Colab (see colab/*.ipynb). Missing file = feature off, nothing crashes.
 models:
-  restaurant_path: "models/restaurant_detector.pt"  # table / plate_food / waiter, trained in colab/train_restaurant_detector.ipynb
+  restaurant_path: "models/restaurant_detector.mlpackage"  # CoreML (Neural Engine): GPU 82% -> ~30% with 3 CCTVs (2026-11-21); missing = .pt  # table / plate_food / waiter, trained in colab/train_restaurant_detector.ipynb
   restaurant_conf: 0.35
   restaurant_every_n: 3                # run every 3rd processed frame
   food_classes: ["plate_food"]

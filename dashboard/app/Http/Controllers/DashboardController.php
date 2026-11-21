@@ -60,7 +60,10 @@ class DashboardController extends Controller
 
     public function report(): View
     {
-        return view('report', ['ranges' => StatsService::RANGES]);
+        // Kitchen / parking / visitor-profile sections only when some CCTV has that feature ticked
+        $ticked = DB::table('cameras')->pluck('features')->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all();
+
+        return view('report', ['ranges' => StatsService::RANGES, 'ticked' => $ticked]);
     }
 
     public function stats(Request $request, StatsService $service): JsonResponse
@@ -100,7 +103,8 @@ class DashboardController extends Controller
             'count_out' => $row?->count_out,
             'fps' => $row?->fps,
             'tables' => json_decode($row?->tables_json ?? '[]', true) ?: [], // floor plan: name, status, box, guests
-            'vehicles' => json_decode($row?->counts_json ?? '[]', true) ?: [], // parking CCTV: {"motor": 2, "mobil": 1}
+            // kitchen: plates_waiting, plate_wait_max, empty_seconds; parking: {"motor": 2, ...}, slots, slot_used, full
+            'counts' => json_decode($row?->counts_json ?? '[]', true) ?: [],
             'engine_query' => $this->engineQuery(),
             'food_late_minutes' => (int) config('services.telegram.food_late_minutes', 20), // same limit as the Telegram alert
         ]);

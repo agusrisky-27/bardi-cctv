@@ -15,7 +15,10 @@ class StatsService
 {
     public const RANGES = ['today' => 'Hari ini', 'yesterday' => 'Kemarin', '7d' => '7 hari terakhir', '30d' => '30 hari terakhir'];
 
-    /** party_size -> group kind; ages or relationships are never guessed */
+    /** Age groups of models/age_classifier.pt (R28). Relationships between guests are never guessed. */
+    public const AGES = ['anak', 'dewasa', 'lansia'];
+
+    /** party_size -> group kind */
     public const GROUPS = ['sendiri' => 'Sendiri (1)', 'berdua' => 'Berdua (2)', 'kelompok' => 'Kelompok (3-4)', 'rombongan' => 'Rombongan (5+)'];
 
     public static function group(int $party): string
@@ -48,7 +51,7 @@ class StatsService
         $in = fn (string $table, string $col) => DB::table($table)->where($col, '>=', $start)->where($col, '<', $end);
 
         $visits = $in('visits', 'entered_at')->where('role', 'customer')
-            ->get(['entered_at', 'exited_at', 'entry_side', 'gender_est', 'total_seconds']);
+            ->get(['entered_at', 'exited_at', 'entry_side', 'gender_est', 'age_est', 'total_seconds']);
         $male = $visits->where('gender_est', 'male')->count();
         $female = $visits->where('gender_est', 'female')->count();
 
@@ -61,9 +64,12 @@ class StatsService
             $key = fn (?string $at) => substr((string) $at, 0, 10);
         }
         $ins = $visits->countBy(fn ($v) => $key($v->entered_at));
+        $perBucket = fn (Collection $rows, string $col) => array_map(fn ($l) => $rows->countBy(fn ($r) => $key($r->$col))->get($l, 0), $labels);
+        $plates = $in('kitchen_plates', 'picked_at')->get(['picked_at', 'wait_seconds']);
+        $vehicles = $in('vehicle_crossings', 'crossed_at')->get(['vehicle', 'direction', 'crossed_at']);
         $outs = $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
-        $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds']);
+        $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds', 'clean_seconds']);
         $sessions = $allSessions->whereNotNull('party_size'); // party size is known once the table is left
         $avgOrNull = fn (Collection $rows, string $col) => ($v = $rows->whereNotNull($col)->avg($col)) === null ? null : round((float) $v, 1);
         $seated = fn ($s) => $s->left_at
@@ -76,6 +82,18 @@ class StatsService
             'peak_people' => $this->peak($visits),
             'avg_dwell_seconds' => round((float) $visits->avg('total_seconds'), 1),
             'gender' => ['male' => $male, 'female' => $female, 'unknown' => $visits->count() - $male - $female],
+            'age' => array_merge(array_map(fn ($a) => $visits->where('age_est', $a)->count(), array_combine(self::AGES, self::AGES)),
+                ['unknown' => $visits->whereNotIn('age_est', self::AGES)->count()]),
+            // Kitchen pass (D3 / D4): plates taken by a waiter, per hour/day by the time they left the pass
+            'kitchen' => ['plates' => $plates->count(), 'avg_wait_seconds' => $avgOrNull($plates, 'wait_seconds'),
+                'series' => $perBucket($plates, 'picked_at')],
+            // Parking gate (P1): vehicles in / out, per type and per hour/day
+            'parking' => [
+                'in' => $vehicles->where('direction', 'in')->countBy('vehicle')->sortDesc()->all(),
+                'out' => $vehicles->where('direction', 'out')->countBy('vehicle')->sortDesc()->all(),
+                'series' => ['in' => $perBucket($vehicles->where('direction', 'in'), 'crossed_at'),
+                    'out' => $perBucket($vehicles->where('direction', 'out'), 'crossed_at')],
+            ],
             'series' => [
                 'labels' => $labels,
                 'in' => array_map(fn ($l) => $ins->get($l, 0), $labels),
@@ -119,6 +137,7 @@ class StatsService
                     'snapshot' => $a->snapshot_path_blurred ? basename($a->snapshot_path_blurred) : null,
                 ]),
             'avg_food_wait_seconds' => $avgOrNull($allSessions, 'wait_seconds'), // includes tables still eating
+            'avg_clean_seconds' => $avgOrNull($allSessions, 'clean_seconds'), // R14: only tables left with plates
             'avg_seated_seconds' => ($v = $allSessions->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),
         ];
     }

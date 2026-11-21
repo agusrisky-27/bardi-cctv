@@ -74,6 +74,7 @@ data/*.db
 data/*.db*
 data/exports/heatmap.*
 configs/zones.yaml
+configs/zones_cctv*.yaml
 data/backups/
 data/alerts/
 
@@ -85,3 +86,4 @@ data/alerts/
 
 # Berkas sementara scripts/uji.sh (zona, log)
 data/run/
+models/backup/

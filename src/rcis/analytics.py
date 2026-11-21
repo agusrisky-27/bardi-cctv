@@ -68,6 +68,7 @@ class TrackState:
     is_staff: bool = False  # staff place (sticky) or waiter detector (share over the whole visit)
     staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
+    age: Tuple[Optional[str], Optional[float]] = (None, None)  # same, for the age group (anak / dewasa / lansia)
 
 
 Door = Tuple[str, sv.LineZone]
@@ -141,7 +142,9 @@ class RestaurantAnalytics:
         self._last_save_t: Optional[float] = None
         # track_id -> (gender label, confidence); wired to GenderVoter.pop by the pipeline
         self.gender_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
+        self.age_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # age GenderVoter.pop
         self._food_seen: Dict[str, float] = {}
+        self._cleaning: Dict[str, dict] = {}  # table -> watch for leftover plates after the guests left (R14)
         self._now = 0.0
         self._last_food = np.empty((0, 4))
 
@@ -245,10 +248,11 @@ class RestaurantAnalytics:
             return None
         st = self.tracks.pop(best)
         self._lent[best] = (tid, t)
-        if self.gender_lookup:
-            gender = self.gender_lookup(best)  # frees the old ID's votes
-            if gender[0] is not None:
-                st.gender = gender
+        for attr in ("gender", "age"):
+            lookup = getattr(self, f"{attr}_lookup")
+            vote = lookup(best) if lookup else (None, None)  # frees the old ID's votes
+            if vote[0] is not None:
+                setattr(st, attr, vote)
         return st
 
     def _at_table(self, boxes: np.ndarray) -> Dict[str, np.ndarray]:
@@ -402,6 +406,7 @@ class RestaurantAnalytics:
             sitters = [st for st in self.tracks.values() if st.sitting and z.name in st.zones]
             sess = self.table_sessions.get(z.name)
             if sitters:
+                self._cleaning.pop(z.name, None)  # guests (back) at the table: not waiting to be cleaned
                 if sess is None:
                     seated_at = min(st.zones[z.name] for st in sitters)
                     sid = self._store("open_table_session", z.name, seated_at, self._zone_area(z))
@@ -415,6 +420,33 @@ class RestaurantAnalytics:
                     sess["party"] = max(sess["party"], len(sitters))  # party size = most people seated at once
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
+            elif sess is not None and t - sess["last_occupied"] > LIVE_EMPTY_SECONDS:
+                self._watch_cleaning(z.name, sess)
+
+    def _watch_cleaning(self, name: str, sess: dict) -> None:
+        if name not in self._cleaning:
+            self._cleaning[name] = {"id": sess["id"], "left_at": sess["last_occupied"], "start": self._now,
+                                    "plate": False, "clear_since": None}
+
+    def _update_cleaning(self, t: float, centers: list) -> None:
+        """R14: after the guests left, the leftover plates gone for food_confirm_seconds = table cleaned.
+        No plate left on the table = nothing to clean, nothing stored."""
+        polys = {z.name: z.polygon.astype(np.float32) for z in self.zones if z.kind == "table"}
+        for name, w in list(self._cleaning.items()):
+            poly = polys.get(name)
+            present = poly is not None and any(cv2.pointPolygonTest(poly, (float(cx), float(cy)), False) >= 0
+                                               for cx, cy in centers)
+            if present:
+                w["plate"], w["clear_since"] = True, None
+            elif poly is None or not w["plate"]:
+                if poly is None or t - w["start"] >= self.cfg.food_confirm_seconds:  # one missed round is not "empty"
+                    del self._cleaning[name]
+            else:
+                w["clear_since"] = w["clear_since"] or t
+                if t - w["clear_since"] >= self.cfg.food_confirm_seconds:
+                    del self._cleaning[name]
+                    if w["id"] is not None:
+                        self._store("set_table_cleaned", w["id"], w["clear_since"], w["clear_since"] - w["left_at"])
 
     def _update_food(self, t: float, food: Optional[sv.Detections]) -> None:
         """First plate/food that stays in a seated table's zone sets food_arrived_at (-> wait_seconds)."""
@@ -422,6 +454,7 @@ class RestaurantAnalytics:
             return
         self._last_food = food.xyxy
         centers = [((x1 + x2) / 2, (y1 + y2) / 2) for x1, y1, x2, y2 in food.xyxy]
+        self._update_cleaning(t, centers)
         for z in self.zones:
             sess = self.table_sessions.get(z.name) if z.kind == "table" else None
             if sess is None or sess["food_done"]:
@@ -444,6 +477,7 @@ class RestaurantAnalytics:
 
     def _close_table(self, name: str) -> None:
         sess = self.table_sessions.pop(name)
+        self._watch_cleaning(name, sess)
         if sess["id"] is not None:
             self._store("close_table_session", sess["id"], sess["last_occupied"], sess["party"])
 
@@ -456,11 +490,14 @@ class RestaurantAnalytics:
             gender, conf = self.gender_lookup(tid) if self.gender_lookup else (None, None)  # also frees memory
             if gender is None:
                 gender, conf = st.gender
+            age, age_conf = self.age_lookup(tid) if self.age_lookup else (None, None)
+            if age is None:
+                age, age_conf = st.age
             if st.last_t - st.first_t >= self.cfg.min_visit_seconds:
                 role = "staff" if st.is_staff else "customer"
                 if st.is_staff:
-                    gender, conf = None, None  # gender stats are for customers only
-                self._store("add_visit", tid, st.first_t, st.last_t, st.entry_side, gender, conf, role)
+                    gender, conf, age, age_conf = None, None, None, None  # gender / age stats are for customers only
+                self._store("add_visit", tid, st.first_t, st.last_t, st.entry_side, gender, conf, role, age, age_conf)
             del self.tracks[tid]
             self._lent = {old: v for old, v in self._lent.items() if v[0] != tid}
 

@@ -155,7 +155,7 @@ def test_restaurant_detector_splits_food_waiters_tables(tmp_path, monkeypatch):
     class FakeYOLO:
         names = {0: "waiter", 1: "table", 2: "plate_food"}
 
-        def __init__(self, path):
+        def __init__(self, path, task=None):
             pass
 
         def __call__(self, *a, **kw):

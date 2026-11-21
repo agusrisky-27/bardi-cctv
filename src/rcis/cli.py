@@ -9,7 +9,7 @@ import logging
 import os
 import sys
 
-from rcis.camera import apply_features, apply_location, rtsp_env, video_port
+from rcis.camera import apply_features, apply_location, location_max_fps, rtsp_env, video_port
 from rcis.config.settings import AppConfig, load_dotenv
 from rcis.pipeline import VideoAnalyticsPipeline
 from rcis.storage import Storage
@@ -147,6 +147,8 @@ def main() -> int:
         config.analytics.frame_stride = args.stride
     if args.zones:
         config.analytics.zones_path = args.zones
+    elif args.camera > 1:  # each CCTV sees another room: its own doors / slots / pass counter
+        config.analytics.zones_path = f"configs/zones_cctv{args.camera}.yaml"
 
     if args.loop:
         config.camera.file.loop = True
@@ -165,7 +167,8 @@ def main() -> int:
     db.close()
     location, features = settings or (None, None)
     off = apply_features(config.models, features)
-    if apply_location(config.detection, location):
+    config.analytics.max_fps = location_max_fps(location, config.analytics.max_fps)
+    if apply_location(config.detection, location, config.models):
         logger.info("CCTV %d parkiran: mendeteksi kendaraan (%s, kelas %s)", args.camera,
                     config.detection.model_path, config.detection.target_classes)
     if location is None:
@@ -186,7 +189,7 @@ def main() -> int:
     # Instantiate and run pipeline
     pipeline = VideoAnalyticsPipeline(config=config, live=live, camera=args.camera,
                                       live_only=location not in (None, "ruang_makan"),
-                                      count_vehicles=location == "parkiran")
+                                      count_vehicles=location == "parkiran", location=location)
     summary = pipeline.run(
         display=args.display,
         output_path=args.output,

@@ -28,8 +28,24 @@ def test_unticked_features_switch_their_models_off():
     assert m.restaurant_path == "" and m.gender_path == "" and len(off) == 2
 
     m = ModelsConfig(restaurant_path="models/r.pt", gender_path="models/g.pt")
-    assert apply_features(m, {"R6", "R28"}) == []  # food wait needs tables, R28 needs gender
-    assert m.restaurant_path and m.gender_path
+    assert apply_features(m, {"R6", "R28"}) == []  # food wait needs tables, R28 needs gender + age
+    assert m.restaurant_path and m.gender_path and m.age_path
+
+    m = ModelsConfig(restaurant_path="models/r.pt")
+    apply_features(m, {"D1", "D3"})  # kitchen plates need the plate detector, no gender / age
+    assert m.restaurant_path and m.gender_path == "" and m.age_path == ""
+
+
+def test_kitchen_uses_trained_plate_model_only_when_present(tmp_path):
+    from rcis.camera import apply_location
+    from rcis.config.settings import DetectionConfig
+
+    m = ModelsConfig(restaurant_path="models/r.pt", kitchen_path=str(tmp_path / "kitchen_detector.pt"))
+    apply_location(DetectionConfig(), "dapur", m)
+    assert m.restaurant_path == "models/r.pt"  # not trained yet: restaurant model's plate class
+    (tmp_path / "kitchen_detector.pt").write_bytes(b"x")
+    apply_location(DetectionConfig(), "dapur", m)
+    assert m.restaurant_path == m.kitchen_path
 
 
 def test_gender_voter_with_empty_path_is_off():
@@ -73,6 +89,10 @@ def test_parking_camera_detects_vehicles_instead_of_people():
     assert d.target_classes == [2, 3, 5, 7] and d.model_path == "models/yolo11s.mlpackage"
     assert d.confidence_threshold <= 0.25  # small motorbikes far from the camera
 
+    d = DetectionConfig(model_path="models/person_detector.mlpackage", target_classes=[0])
+    apply_location(d, "parkiran")  # people model has no vehicles: parking always uses YOLO bawaan (COCO)
+    assert d.model_path == "models/yolo11s.mlpackage" and d.target_classes == [2, 3, 5, 7]
+
     d = DetectionConfig(parking_model_path="models/vehicle_detector.pt")
     apply_location(d, "parkiran")  # our Kaggle model: motor, mobil, truk
     assert d.model_path == "models/vehicle_detector.pt" and d.target_classes == [0, 1, 2]
@@ -91,5 +111,13 @@ def test_vehicle_counts_by_type():
 
 def test_live_row_keeps_vehicle_counts():
     s = memory_storage()
-    s.set_live({"people_now": 3, "vehicles": {"motor": 2, "mobil": 1}})
+    s.set_live({"people_now": 3, "counts": {"motor": 2, "mobil": 1}})
     assert json.loads(s.conn.execute("SELECT counts_json FROM live_status").fetchone()[0]) == {"motor": 2, "mobil": 1}
+
+
+def test_kitchen_and_parking_run_at_five_fps():
+    from rcis.camera import location_max_fps
+
+    assert location_max_fps("dapur", 12) == 5 and location_max_fps("parkiran", 12) == 5  # RANCANGAN.md bagian 6
+    assert location_max_fps("ruang_makan", 12) == 12 and location_max_fps(None, 12) == 12
+    assert location_max_fps("dapur", 3) == 3  # never raise a lower limit

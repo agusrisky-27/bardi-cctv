@@ -328,6 +328,64 @@ class DashboardTest extends TestCase
             ->assertSee('data-live="veh_motor"', false)->assertSee('data-live="veh_mobil"', false)->assertDontSee('Denah meja');
         DB::table('live_status')->insert(['id' => 2, 'people_now' => 3, 'updated_at' => now(),
             'counts_json' => json_encode(['motor' => 2, 'mobil' => 1])]);
-        $this->actingAs($user)->getJson('/live?cam=2')->assertJson(['vehicles' => ['motor' => 2, 'mobil' => 1]]);
+        $this->actingAs($user)->getJson('/live?cam=2')->assertJson(['counts' => ['motor' => 2, 'mobil' => 1]]);
+    }
+
+    public function test_stats_age_kitchen_plates_and_parking_gate(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-21 15:00:00');
+        DB::table('visits')->insert([
+            ['track_id' => 1, 'entered_at' => '2026-11-21 10:00:00', 'role' => 'customer', 'age_est' => 'anak'],
+            ['track_id' => 2, 'entered_at' => '2026-11-21 10:05:00', 'role' => 'customer', 'age_est' => 'dewasa'],
+            ['track_id' => 3, 'entered_at' => '2026-11-21 10:06:00', 'role' => 'customer', 'age_est' => null],
+            ['track_id' => 4, 'entered_at' => '2026-11-21 10:06:00', 'role' => 'staff', 'age_est' => null],
+        ]);
+        DB::table('kitchen_plates')->insert([
+            ['ready_at' => '2026-11-21 12:00:00', 'picked_at' => '2026-11-21 12:01:00', 'wait_seconds' => 60],
+            ['ready_at' => '2026-11-21 12:10:00', 'picked_at' => '2026-11-21 12:13:00', 'wait_seconds' => 180],
+            ['ready_at' => '2026-11-20 12:10:00', 'picked_at' => '2026-11-20 12:13:00', 'wait_seconds' => 999], // yesterday
+        ]);
+        DB::table('vehicle_crossings')->insert([
+            ['vehicle' => 'motor', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 11:00:00'],
+            ['vehicle' => 'motor', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 11:30:00'],
+            ['vehicle' => 'mobil', 'direction' => 'out', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 13:00:00'],
+        ]);
+
+        $s = app(StatsService::class)->stats('today', $now);
+
+        $this->assertSame(['anak' => 1, 'dewasa' => 1, 'lansia' => 0, 'unknown' => 1], $s['age']);
+        $this->assertSame(2, $s['kitchen']['plates']);
+        $this->assertEqualsWithDelta(120.0, $s['kitchen']['avg_wait_seconds'], 0.01);
+        $this->assertSame(2, $s['kitchen']['series'][12]);
+        $this->assertSame(['motor' => 2], $s['parking']['in']);
+        $this->assertSame(['mobil' => 1], $s['parking']['out']);
+        $this->assertSame([2, 0, 1], [$s['parking']['series']['in'][11], $s['parking']['series']['in'][13], $s['parking']['series']['out'][13]]);
+        $this->assertNull($s['avg_clean_seconds']);
+        DB::table('table_sessions')->insert([
+            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-21 12:00:00', 'clean_seconds' => 120],
+            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-21 12:00:00', 'clean_seconds' => null], // nothing left to clean
+        ]);
+        $this->assertEqualsWithDelta(120.0, app(StatsService::class)->stats('today', $now)['avg_clean_seconds'], 0.01);
+    }
+
+    public function test_kitchen_and_parking_tabs_show_new_numbers_and_no_feature_is_coming_soon(): void
+    {
+        $user = User::factory()->create();
+        $this->camera(1, 'dapur', ['D1', 'D2', 'D3', 'D4']);
+        $this->camera(2, 'parkiran', ['P1', 'P2', 'P3', 'P8']);
+        $this->actingAs($user)->get('/?cam=1')->assertOk()
+            ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)
+            ->assertSee('data-live="slots"', false)->assertSee('data-live="full_banner"', false)
+            ->assertDontSee('Belum dihitung mesin');
+        foreach (config('rcis.features') as $features) {
+            foreach ($features as $code => $f) {
+                $this->assertNotSame('segera', $f['show'], $code);
+            }
+        }
+        $this->actingAs($user)->get('/laporan')->assertOk()
+            ->assertSee('id="c_kitchen"', false)->assertSee('id="c_parking"', false)->assertDontSee('id="age_bars"', false);
+        DB::table('live_status')->insert(['id' => 1, 'updated_at' => now(),
+            'counts_json' => json_encode(['plates_waiting' => 2, 'plate_wait_max' => 400, 'empty_seconds' => null])]);
+        $this->actingAs($user)->getJson('/live?cam=1')->assertJson(['counts' => ['plates_waiting' => 2, 'plate_wait_max' => 400]]);
     }
 }

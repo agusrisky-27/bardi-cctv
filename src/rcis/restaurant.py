@@ -32,12 +32,16 @@ class RestaurantDetector:
             logger.info("Restaurant detector off (restaurant_path empty): no food-wait / waiter detection.")
             return
         path = Path(cfg.restaurant_path)
+        if not path.exists() and path.with_suffix(".pt").exists():
+            # CoreML export missing (models/ is not in git): the PyTorch weights run on the GPU instead
+            logger.warning("%s not found, using %s instead.", path, path.with_suffix(".pt"))
+            path = path.with_suffix(".pt")
         if not path.exists():
             logger.warning("Restaurant weights not found at %s: food-wait & waiter detection disabled.", path)
             return
         from ultralytics import YOLO
 
-        self._model = YOLO(str(path))
+        self._model = YOLO(str(path), task="detect")  # task: exported CoreML has no .pt metadata guess
         names = {int(i): str(n).lower() for i, n in self._model.names.items()}
         food, waiter = {c.lower() for c in cfg.food_classes}, {c.lower() for c in cfg.waiter_classes}
         table = {c.lower() for c in cfg.table_classes}

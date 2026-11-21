@@ -172,11 +172,13 @@ def test_walking_between_tables_marks_staff(tmp_path):
 def test_gender_goes_to_visit_for_customers(tmp_path):
     a = _make(tmp_path)
     a.gender_lookup = lambda tid: ("female", 0.91)
+    a.age_lookup = lambda tid: ("anak", 0.7)
     t = 1_700_000_000.0
     for i in range(10):
         a.update(_det(1, 700, 700), t + i * 0.5)
     a.update(sv.Detections.empty(), t + 20)
-    assert a.storage.conn.execute("SELECT role, gender_est, gender_conf FROM visits").fetchone() == ("customer", "female", 0.91)
+    assert a.storage.conn.execute("SELECT role, gender_est, gender_conf, age_est, age_conf FROM visits").fetchone() \
+        == ("customer", "female", 0.91, "anak", 0.7)
 
 
 def test_staff_by_table_count_off_when_zero(tmp_path):
@@ -190,14 +192,15 @@ def test_staff_by_table_count_off_when_zero(tmp_path):
 def test_id_switch_is_relinked_into_one_visit(tmp_path):
     a = _make(tmp_path)
     a.gender_lookup = lambda tid: ("male", 0.8) if tid == 1 else (None, None)
+    a.age_lookup = lambda tid: ("lansia", 0.7) if tid == 1 else (None, None)
     t = 1_700_000_000.0
     for i in range(10):
         a.update(_det(1, 700, 700), t + i * 0.5)
     for i in range(10):  # tracker lost ID 1 and gave the same person ID 2, a few pixels away
         a.update(_det(2, 710, 705), t + 6 + i * 0.5)
     a.update(sv.Detections.empty(), t + 30)
-    rows = a.storage.conn.execute("SELECT entered_at, exited_at, gender_est FROM visits").fetchall()
-    assert len(rows) == 1 and rows[0][2] == "male"
+    rows = a.storage.conn.execute("SELECT entered_at, exited_at, gender_est, age_est FROM visits").fetchall()
+    assert len(rows) == 1 and rows[0][2:] == ("male", "lansia")
 
 
 def test_returning_id_takes_its_state_back(tmp_path):
@@ -222,3 +225,26 @@ def test_far_new_id_is_a_new_person(tmp_path):
         a.update(_det(2, 100, 300), t + 3 + i * 0.5)
     a.update(sv.Detections.empty(), t + 30)
     assert a.storage.conn.execute("SELECT COUNT(*) FROM visits").fetchone()[0] == 2
+
+
+def test_table_cleaned_time_after_guests_leave_with_plates(tmp_path):
+    # R14: guests leave at ~t+8, leftover plate stays, a waiter clears it at ~t+40 -> about 30 s to clean
+    a = _make(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    for i in range(1, 8):
+        a.update(_det(1, 700, 700), t + i, food=_box(700, 650))
+    left = t + 7
+    for i in range(1, 33):  # nobody seated, plate still on the table
+        a.update(sv.Detections.empty(), left + i, food=_box(700, 650))
+    for i in range(33, 40):  # cleared
+        a.update(sv.Detections.empty(), left + i, food=sv.Detections.empty())
+    row = a.storage.conn.execute("SELECT cleaned_at, clean_seconds FROM table_sessions").fetchone()
+    assert row[0] is not None and 28 <= row[1] <= 36  # left = last seen seated (track ends ~3 s later)
+
+
+def test_no_clean_time_when_no_plate_was_left(tmp_path):
+    a = _make(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    for i in range(1, 30):
+        a.update(sv.Detections.empty(), t + i, food=sv.Detections.empty())
+    assert a.storage.conn.execute("SELECT clean_seconds FROM table_sessions").fetchone()[0] is None

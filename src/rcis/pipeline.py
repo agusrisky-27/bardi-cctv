@@ -19,6 +19,8 @@ from rcis.config.settings import AppConfig, camera_rotation
 from rcis.detection.base import BaseDetector
 from rcis.detection.yolo_detector import YOLODetector
 from rcis.gender import GenderVoter
+from rcis.kitchen import Kitchen
+from rcis.parking import Parking
 from rcis.restaurant import RestaurantDetector
 from rcis.security import Security, purge_snapshots
 from rcis.storage import Storage
@@ -54,12 +56,16 @@ class VideoAnalyticsPipeline:
         camera: int = 1,
         live_only: bool = False,
         count_vehicles: bool = False,
+        location: Optional[str] = None,
     ) -> None:
         self.config = config or AppConfig()
         self.camera = camera  # CCTV number: its dashboard tab / live_status row
         self.live_only = live_only  # kitchen / parking CCTV: write live counts only (rcis.camera)
         self.count_vehicles = count_vehicles  # parking CCTV: vehicles per type for the dashboard
         self._vehicles: dict = {}
+        self.location = location  # "dapur" / "parkiran": their own counters (rcis.kitchen / rcis.parking)
+        self.kitchen: Optional[Kitchen] = None
+        self.parking: Optional[Parking] = None
         self.video_source = video_source or create_video_source(self.config.camera)
         self.detector = detector or YOLODetector(self.config.detection)
         self.tracker = tracker or ByteTrackTracker(self.config.tracking)
@@ -72,6 +78,7 @@ class VideoAnalyticsPipeline:
         # Optional Colab-trained models: each is disabled (with a warning) if its weights are missing
         self.restaurant = RestaurantDetector(self.config.models, self.detector.device, self.config.detection.input_size)
         self.gender = GenderVoter(self.config.models, self.detector.device)
+        self.age = GenderVoter(self.config.models, self.detector.device, prefix="age")
         self._processed = 0
         self._rotate_180 = camera_rotation() == 180
         self.security: Optional[Security] = None  # created with analytics (needs the DB)
@@ -121,12 +128,35 @@ class VideoAnalyticsPipeline:
                            cfg.zones_path)
         storage = Storage.from_env()
         storage.camera_id, storage.live_only = self.camera, self.live_only
+        if self.location == "dapur":
+            self.kitchen = Kitchen(cfg, [z.polygon for z in zones if z.kind == "pass"], storage)
+        elif self.location == "parkiran":  # gate lines count vehicles here, not people at a door
+            self.parking = Parking(cfg, [z for z in zones if z.kind == "slot"], doors, self.detector.names, storage,
+                                   (meta.width, meta.height))
+            doors = []
         logger.info("Analytics: %d zones, doors: %s, DB: MySQL %s/%s", len(zones), [n for n, _ in doors] or "-",
                     os.environ.get("RCIS_MYSQL_HOST") or "127.0.0.1", os.environ.get("RCIS_MYSQL_DATABASE") or "rcis")
         analytics = RestaurantAnalytics(cfg, (meta.width, meta.height), zones, doors, storage)
         analytics.gender_lookup = self.gender.pop
+        analytics.age_lookup = self.age.pop
         self.security = Security(self.config.security, analytics.storage)
         return analytics
+
+    def _live_row(self) -> dict:
+        """Counters for live_status: people/tables, plus kitchen or parking numbers in counts_json."""
+        live = self.analytics.live_summary()
+        live["fps"] = self.profiler.get_summary().get("fps")
+        counts: dict = {}
+        if self.count_vehicles:
+            counts.update(self._vehicles)
+        if self.parking is not None:
+            counts.update(self.parking.live())
+            live["count_in"], live["count_out"] = self.parking.count_in, self.parking.count_out
+        if self.kitchen is not None:
+            counts.update(self.kitchen.live())
+        if counts or self.count_vehicles:
+            live["counts"] = counts
+        return live
 
     def process_frame(
         self,
@@ -155,6 +185,7 @@ class VideoAnalyticsPipeline:
             food, waiters, tables = self.restaurant.detect(frame)
         self._processed += 1
         self.gender.update(frame, tracked_detections)
+        self.age.update(frame, tracked_detections)
 
         # 3. Visualization
         t_vis_start = time.perf_counter()
@@ -166,9 +197,21 @@ class VideoAnalyticsPipeline:
         )
         if self.analytics is not None:
             t_now = self._t0 + frame_data.timestamp_sec
+            alerts = []
+            if self.kitchen is not None:  # plates on the pass, not food on tables; staff are not guests
+                plates = None if food is None else food.xyxy
+                alerts = self.kitchen.update(t_now, len(tracked_detections), plates,
+                                             self.security is None or not self.security._after_hours(t_now))
+                food = waiters = tables = None
+            if self.parking is not None:
+                alerts = self.parking.update(tracked_detections, t_now)
             self.analytics.update(tracked_detections, t_now, frame, food, waiters, tables)
             if self.security is not None:
-                self.security.check(frame, tracked_detections, self.analytics, t_now)
+                if self.parking is None:  # parked cars at night are not "people after hours"
+                    self.security.check(frame, tracked_detections, self.analytics, t_now)
+                for kind, text in alerts:
+                    self.security.alert(kind, None, t_now, frame, tracked_detections.xyxy, text, 0,
+                                        blur_all=self.parking is not None)
             self.analytics.draw(annotated_frame, tracked_detections)
         vis_ms = (time.perf_counter() - t_vis_start) * 1000.0
 
@@ -203,7 +246,8 @@ class VideoAnalyticsPipeline:
         # RTSP already hands over only the newest frame (stale ones are dropped), so skipping more halves the FPS
         stride = 1 if isinstance(self.video_source, RTSPSource) else self.config.analytics.frame_stride
         max_fps = self.config.analytics.max_fps
-        live_cap = 1 / max_fps if max_fps and isinstance(self.video_source, RTSPSource) else 0.0
+        # camera, or a --realtime video standing in for one: same frame cap, same heat
+        live_cap = 1 / max_fps if max_fps and (realtime or isinstance(self.video_source, RTSPSource)) else 0.0
         last_proc = 0.0
         play_start = time.monotonic()
         last_t = self._t0
@@ -265,11 +309,7 @@ class VideoAnalyticsPipeline:
                 if self.analytics is not None and self.analytics.storage is not None \
                         and time.time() - self._last_live >= self.config.analytics.live_update_seconds:
                     self._last_live = time.time()
-                    live = self.analytics.live_summary()
-                    live["fps"] = self.profiler.get_summary().get("fps")
-                    if self.count_vehicles:
-                        live["vehicles"] = self._vehicles
-                    self.analytics.storage.set_live(live)  # dashboard "Saat ini"; stale = engine off
+                    self.analytics.storage.set_live(self._live_row())  # dashboard "Saat ini"; stale = engine off
 
                 every = self.config.analytics.backup_every_hours * 3600
                 if every and time.time() - self._last_backup >= every:

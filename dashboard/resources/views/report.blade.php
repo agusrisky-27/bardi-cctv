@@ -11,7 +11,6 @@
   .stats .v { font: 750 30px/1.05 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; }
   .stats .v small { font-size: 16px; color: var(--ink-3); font-weight: 650; margin-left: 2px; }
   .stats .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .stats .later .v { color: var(--ink-3); }
   @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats > div { border-left: 0; border-top: 1px solid var(--line); } .stats > div:nth-child(-n+2) { border-top: 0; }
     .stats > div:nth-child(even) { border-left: 1px solid var(--line); } }
@@ -37,6 +36,12 @@
                   background: var(--surface); border: 2px solid var(--c, var(--ink-3)); }
   .step time { font-variant-numeric: tabular-nums; font-weight: 600; width: 44px; flex: none; }
   .step em { font-style: normal; color: var(--ink-3); }
+  .bars { display: grid; gap: 8px; }
+  .bars div { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 14px; }
+  .bars i { height: 8px; border-radius: 4px; background: var(--c, var(--basil)); min-width: 3px; }
+  .bars b { text-align: right; font-variant-numeric: tabular-nums; }
+  .mini { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
+  .mini b { font: 700 22px/1 "Bricolage Grotesque", sans-serif; color: var(--ink); margin-right: 4px; }
   .empty { padding: 26px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 12px; }
 </style>
 @endpush
@@ -64,7 +69,7 @@
     <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div></div>
     <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div></div>
     <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div></div>
-    <div class="later"><div class="v">-</div><div class="l">Rata-rata meja dibersihkan <span class="tag">Segera</span></div></div>
+    <div><div class="v num" id="cleaned">-</div><div class="l">Rata-rata meja dibersihkan</div></div>
   </section>
 
   <section class="panel">
@@ -85,6 +90,35 @@
       <div class="history" id="history"><div class="empty">Pilih meja di tabel.</div></div>
     </div>
   </section>
+
+  @if (in_array('R28', $ticked, true))
+  <section class="two">
+    <div class="panel">
+      <div class="panelhead"><div><h2>Jenis kelamin pengunjung</h2><p>Tebakan dari bentuk badan, bukan wajah. Staf tidak dihitung.</p></div></div>
+      <div class="bars" id="gender_bars"></div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><div><h2>Kelompok usia pengunjung</h2><p>Tebakan kasar: lansia masih sering tidak tertebak.</p></div></div>
+      <div class="bars" id="age_bars"></div>
+    </div>
+  </section>
+  @endif
+
+  @if (array_intersect(['D3', 'D4'], $ticked))
+  <section class="panel">
+    <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2><p>Piring yang diambil pelayan dari meja saji.</p></div></div>
+    <p class="mini"><span><b id="plates">-</b>piring keluar</span><span><b id="plate_wait">-</b>rata-rata menunggu diantar</span></p>
+    <div class="chart"><canvas id="c_kitchen" aria-label="Grafik piring keluar dari dapur"></canvas></div>
+  </section>
+  @endif
+
+  @if (in_array('P1', $ticked, true))
+  <section class="panel">
+    <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2><p>Dihitung di garis gerbang parkiran. Plat nomor tidak dibaca.</p></div></div>
+    <p class="mini" id="parking_types"></p>
+    <div class="chart"><canvas id="c_parking" aria-label="Grafik kendaraan masuk dan keluar"></canvas></div>
+  </section>
+  @endif
 </main>
 @endsection
 @push('scripts')
@@ -96,7 +130,8 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const dur = s => s == null ? '-' : s < 60 ? `${Math.round(s)}<small>dtk</small>` : s < 3600 ? `${Math.round(s / 60)}<small>mnt</small>` : `${(s / 3600).toFixed(1)}<small>jam</small>`;
 const durText = s => s == null ? '-' : s < 60 ? `${Math.round(s)} dtk` : s < 3600 ? `${Math.round(s / 60)} mnt` : `${(s / 3600).toFixed(1)} jam`;
 const hm = t => String(t ?? '').slice(11, 16);
-let range = 'today', chart = null, picked = null;
+let range = 'today', picked = null;
+const charts = {};
 
 async function getJSON(url) {
   const r = await fetch(url, {cache: 'no-store', headers: {Accept: 'application/json'}});
@@ -105,18 +140,19 @@ async function getJSON(url) {
   return r.json();
 }
 
-function drawChart(labels, ins, outs) {
-  const box = document.getElementById('c_series').parentElement;
-  box.classList.toggle('is-empty', ![...ins, ...outs].some(Boolean));
-  box.dataset.empty = 'Belum ada pelanggan pada rentang ini.';
-  if (chart) chart.destroy();
+// sets: [[label, values, css color var], ...]; missing canvas = that section is not shown
+function drawChart(id, labels, sets, empty) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const box = canvas.parentElement;
+  box.classList.toggle('is-empty', !sets.some(([, v]) => v.some(Boolean)));
+  box.dataset.empty = empty;
+  charts[id]?.destroy();
   const tick = {color: css('--ink-3'), font: {family: 'Instrument Sans'}};
-  chart = new Chart(document.getElementById('c_series'), {
+  charts[id] = new Chart(canvas, {
     type: 'bar',
-    data: {labels, datasets: [
-      {label: 'Masuk', data: ins, backgroundColor: css('--basil'), borderRadius: 5, maxBarThickness: 26},
-      {label: 'Keluar', data: outs, backgroundColor: css('--line-strong'), borderRadius: 5, maxBarThickness: 26},
-    ]},
+    data: {labels, datasets: sets.map(([label, data, color]) =>
+      ({label, data, backgroundColor: css(color), borderRadius: 5, maxBarThickness: 26}))},
     options: {maintainAspectRatio: false, animation: false,
       plugins: {legend: {labels: {color: css('--ink-2'), usePointStyle: true, pointStyle: 'rectRounded', font: {family: 'Instrument Sans'}}}},
       scales: {x: {grid: {display: false}, border: {display: false}, ticks: {...tick, maxRotation: 0, autoSkip: true}},
@@ -135,11 +171,30 @@ async function loadStats() {
     document.getElementById('visitors').textContent = s.visitors;
     document.getElementById('food_wait').innerHTML = dur(s.avg_food_wait_seconds);
     document.getElementById('seated').innerHTML = dur(s.avg_seated_seconds);
+    document.getElementById('cleaned').innerHTML = dur(s.avg_clean_seconds);
     const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
     document.getElementById('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
     document.getElementById('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
     document.getElementById('series_title').textContent = hourly ? 'Pelanggan per jam' : 'Pelanggan per hari';
-    drawChart(s.series.labels.map(label), s.series.in, s.series.out);
+    const labels = s.series.labels.map(label), per = hourly ? 'per jam' : 'per hari';
+    drawChart('c_series', labels, [['Masuk', s.series.in, '--basil'], ['Keluar', s.series.out, '--line-strong']],
+      'Belum ada pelanggan pada rentang ini.');
+    drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
+    drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],
+      'Belum ada kendaraan lewat gerbang pada rentang ini.');
+    const setHTML = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+    setHTML('kitchen_title', `Piring keluar dari dapur ${per}`);
+    setHTML('parking_title', `Kendaraan masuk dan keluar ${per}`);
+    setHTML('plates', esc(s.kitchen.plates));
+    setHTML('plate_wait', dur(s.kitchen.avg_wait_seconds));
+    const types = Object.keys({...s.parking.in, ...s.parking.out});
+    setHTML('parking_types', types.map(t => `<span><b>${esc(s.parking.in[t] ?? 0)}</b>${esc(t)} masuk · ${esc(s.parking.out[t] ?? 0)} keluar</span>`).join('')
+      || '<span>Belum ada kendaraan lewat gerbang.</span>');
+    const bars = (rows, total) => rows.map(([name, n, color]) =>
+      `<div style="--c: var(${color})"><span>${name}</span><i style="width:${total ? Math.round(100 * n / total) : 0}%"></i><b>${esc(n)}</b></div>`).join('');
+    const g = s.gender, a = s.age, gt = g.male + g.female + g.unknown, at = a.anak + a.dewasa + a.lansia + a.unknown;
+    setHTML('gender_bars', bars([['Laki-laki', g.male, '--blue'], ['Perempuan', g.female, '--chili'], ['Tidak diketahui', g.unknown, '--line-strong']], gt));
+    setHTML('age_bars', bars([['Anak', a.anak, '--saffron'], ['Dewasa', a.dewasa, '--basil'], ['Lansia', a.lansia, '--blue'], ['Tidak diketahui', a.unknown, '--line-strong']], at));
 
     const max = Math.max(1, ...s.tables.map(t => t.sessions));
     document.getElementById('table_rows').innerHTML = s.tables.map(t =>

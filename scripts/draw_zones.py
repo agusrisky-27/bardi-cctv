@@ -27,7 +27,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from rcis.config.settings import camera_rotation, load_dotenv  # noqa: E402
 
-KINDS = ("door", "cashier", "queue", "staff", "restricted", "area")  # no "table": tables are detected
+KINDS = ("door", "cashier", "queue", "staff", "restricted", "area", "pass", "slot")  # no "table": tables are detected; pass = kitchen pass counter, slot = parking slot
 
 
 def grab_frame(source: str) -> np.ndarray:

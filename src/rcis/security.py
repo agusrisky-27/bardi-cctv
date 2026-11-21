@@ -94,26 +94,28 @@ class Security:
         now = {tid: st for tid, st in analytics.tracks.items() if st.last_t == t}  # tracks seen this frame
         for z in analytics.zones:
             if z.kind == "restricted" and any(z.name in st.zones and not st.is_staff for st in now.values()):
-                self._alert("restricted_zone", z.name, t, frame, persons,
+                self.alert("restricted_zone", z.name, t, frame, persons,
                             f"Orang terdeteksi di zona terlarang '{z.name}'", self.cfg.restricted_cooldown_seconds)
         for tid, st in now.items():
             if (self.cfg.loiter_seconds and st.first_t not in self._loiter_done and t - st.first_t >= self.cfg.loiter_seconds and not st.sitting
                     and not st.is_staff):
                 self._loiter_done.add(st.first_t)  # once per person; first_t survives tracker ID switches
-                self._alert("loitering", next(iter(st.zones), None), t, frame, persons,
+                self.alert("loitering", next(iter(st.zones), None), t, frame, persons,
                             f"Seseorang berada di area ini lebih dari {self.cfg.loiter_seconds / 60:.0f} menit", 0)
         if now and self._after_hours(t):
-            self._alert("after_hours", None, t, frame, persons, "Ada orang di luar jam operasional",
+            self.alert("after_hours", None, t, frame, persons, "Ada orang di luar jam operasional",
                         self.cfg.after_hours_cooldown_seconds)
 
-    def _alert(self, kind: str, zone: Optional[str], t: float, frame: np.ndarray, persons: np.ndarray,
-               text: str, cooldown: float) -> None:
+    def alert(self, kind: str, zone: Optional[str], t: float, frame: np.ndarray, persons: np.ndarray,
+              text: str, cooldown: float, blur_all: bool = False) -> None:
+        """Blurred snapshot + alerts row + Telegram. blur_all: parking photo (people are not detected there and
+        number plates must stay unreadable, FITUR.md "Tidak disediakan")."""
         key = (kind, zone or "")
         if t - self._last.get(key, -1e18) < cooldown:
             return
         self._last[key] = t
         stamp = datetime.fromtimestamp(t)
-        img = blur_faces(frame, persons, self.cfg.head_blur_fraction)
+        img = cv2.GaussianBlur(frame, (0, 0), 12) if blur_all else blur_faces(frame, persons, self.cfg.head_blur_fraction)
         cv2.putText(img, f"{kind} {stamp:%Y-%m-%d %H:%M:%S}", (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
         folder = Path(self.cfg.alerts_dir)
         folder.mkdir(parents=True, exist_ok=True)

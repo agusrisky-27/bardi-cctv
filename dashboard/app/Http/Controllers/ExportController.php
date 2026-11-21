@@ -22,7 +22,7 @@ class ExportController extends Controller
         $s = $service->stats($range);
         $visits = DB::table('visits')->where('role', 'customer')
             ->where('entered_at', '>=', $s['start'])->where('entered_at', '<', $s['end'])
-            ->orderBy('entered_at')->get(['entered_at', 'exited_at', 'total_seconds', 'entry_side', 'gender_est']);
+            ->orderBy('entered_at')->get(['entered_at', 'exited_at', 'total_seconds', 'entry_side', 'gender_est', 'age_est']);
         $name = sprintf('rekap-cctv-%s-%s.csv', $range, substr($s['start'], 0, 10));
 
         return response()->streamDownload(function () use ($s, $visits, $range) {
@@ -39,13 +39,26 @@ class ExportController extends Controller
             $row(['Rata-rata lama tinggal (menit)', $min($s['avg_dwell_seconds'])]);
             $row(['Rombongan (sesi meja)', $s['groups']['total']]);
             $row(['Rata-rata tunggu makanan (menit)', $s['avg_food_wait_seconds'] === null ? '-' : $min($s['avg_food_wait_seconds'])]);
+            $row(['Rata-rata meja dibersihkan (menit)', $s['avg_clean_seconds'] === null ? '-' : $min($s['avg_clean_seconds'])]);
             $row(['Laki-laki', $s['gender']['male']]);
             $row(['Perempuan', $s['gender']['female']]);
             $row(['Tidak diketahui', $s['gender']['unknown']]);
+            foreach (StatsService::AGES as $age) {
+                $row(['Usia: '.$age, $s['age'][$age]]);
+            }
+            $row(['Usia: tidak diketahui', $s['age']['unknown']]);
+            $row(['Piring keluar dari dapur', $s['kitchen']['plates']]);
+            $row(['Rata-rata piring menunggu diantar (menit)', $s['kitchen']['avg_wait_seconds'] === null ? '-' : $min($s['kitchen']['avg_wait_seconds'])]);
+            foreach (['in' => 'masuk', 'out' => 'keluar'] as $dir => $label) {
+                foreach ($s['parking'][$dir] as $vehicle => $n) {
+                    $row(["Kendaraan $label: $vehicle", $n]);
+                }
+            }
             $row([]);
-            $row([$s['bucket'] === 'hour' ? 'Jam' : 'Tanggal', 'Masuk', 'Keluar']);
+            $row([$s['bucket'] === 'hour' ? 'Jam' : 'Tanggal', 'Masuk', 'Keluar', 'Piring keluar', 'Kendaraan masuk', 'Kendaraan keluar']);
             foreach ($s['series']['labels'] as $i => $label) {
-                $row([$s['bucket'] === 'hour' ? "$label:00" : $label, $s['series']['in'][$i], $s['series']['out'][$i]]);
+                $row([$s['bucket'] === 'hour' ? "$label:00" : $label, $s['series']['in'][$i], $s['series']['out'][$i],
+                    $s['kitchen']['series'][$i], $s['parking']['series']['in'][$i], $s['parking']['series']['out'][$i]]);
             }
             $row([]);
             $row(['Pintu', 'Masuk', 'Keluar']);
@@ -65,10 +78,10 @@ class ExportController extends Controller
                     $a['avg_wait_seconds'] === null ? '-' : $min($a['avg_wait_seconds'])]);
             }
             $row([]);
-            $row(['Daftar kunjungan: masuk', 'Keluar', 'Lama (menit)', 'Arah datang', 'Gender (estimasi)']);
+            $row(['Daftar kunjungan: masuk', 'Keluar', 'Lama (menit)', 'Arah datang', 'Gender (estimasi)', 'Usia (estimasi)']);
             foreach ($visits as $v) {
                 $row([$v->entered_at, $v->exited_at, $min($v->total_seconds), $v->entry_side ?? '-',
-                    self::GENDER[$v->gender_est] ?? 'Tidak diketahui']);
+                    self::GENDER[$v->gender_est] ?? 'Tidak diketahui', $v->age_est ?? 'Tidak diketahui']);
             }
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -86,7 +86,6 @@ def _pipeline(tmp_path: Path, monkeypatch) -> VideoAnalyticsPipeline:
     config.models.restaurant_path = str(tmp_path / "missing.pt")
     config.models.restaurant_every_n = 1
     config.analytics.frame_stride = 1
-    config.analytics.exports_dir = str(tmp_path / "exports")
     config.security.alerts_dir = str(tmp_path / "alerts")
     return VideoAnalyticsPipeline(config=config)
 

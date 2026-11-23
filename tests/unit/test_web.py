@@ -21,26 +21,25 @@ def _person(tid: int, x: float = 500, y: float = 700) -> sv.Detections:
 
 
 def _analytics(tmp_path) -> RestaurantAnalytics:
-    cfg = AnalyticsConfig(exports_dir=str(tmp_path), visit_timeout_seconds=3,
-                          heatmap_save_every_seconds=1e9)
+    cfg = AnalyticsConfig(visit_timeout_seconds=3)
     return RestaurantAnalytics(cfg, (1000, 1000), [], None, memory_storage())
 
 
 def test_video_server_auth(tmp_path):
     live = LiveState()
     live.set(b"\xff\xd8jpeg", {"people_now": 2})
-    (tmp_path / "heatmap.png").write_bytes(b"png")
-    client = TestClient(create_app(live, tmp_path, password="rahasia", alerts_dir=tmp_path))
-    assert client.get("/heatmap.png").status_code == 401
-    assert client.get("/heatmap.png", auth=("x", "salah")).status_code == 401
-    assert client.get("/heatmap.png", auth=("x", "rahasia")).content == b"png"
+    (tmp_path / "a.jpg").write_bytes(b"jpg")
+    client = TestClient(create_app(live, password="rahasia", alerts_dir=tmp_path))
+    assert client.get("/alert-snapshot/a.jpg").status_code == 401
+    assert client.get("/alert-snapshot/a.jpg", auth=("x", "salah")).status_code == 401
+    assert client.get("/alert-snapshot/a.jpg", auth=("x", "rahasia")).content == b"jpg"
     assert client.get("/alert-snapshot/..%2Frcis.db", auth=("x", "rahasia")).status_code == 404
 
 
 def test_video_server_without_pipeline(tmp_path):
-    client = TestClient(create_app(None, tmp_path))
+    client = TestClient(create_app(None, alerts_dir=tmp_path))
     assert client.get("/video").status_code == 404
-    assert client.get("/heatmap.png").status_code == 404
+    assert client.get("/alert-snapshot/none.jpg").status_code == 404
 
 
 def test_backup_runs_mysqldump_and_keeps_14_days(tmp_path, monkeypatch):
@@ -84,6 +83,35 @@ def test_rows_wait_in_memory_while_mysql_is_down(tmp_path):
     assert real.execute("SELECT COUNT(*) FROM visits").fetchone()[0] == 2
 
 
+def test_rejected_row_is_dropped_and_does_not_block_the_queue():
+    s = memory_storage()
+    assert s._write("INSERT INTO no_such_table (x) VALUES (%s)", (1,)) is None  # e.g. DB not migrated yet
+    assert s.add_visit(1, 0, 60, "kiri") is not None
+    assert s.conn.execute("SELECT COUNT(*) FROM visits").fetchone()[0] == 1 and not s._pending
+
+
+def test_table_session_opened_while_mysql_is_down_is_still_closed():
+    s = memory_storage()
+    real = s.conn
+
+    class Down:
+        def cursor(self):
+            raise ConnectionError("mysql off")
+
+        def close(self):
+            pass
+
+    s.conn = Down()
+    t = 1_800_000_000.0
+    s.open_table_session("meja_1", t, "ruangan")  # no row id while MySQL is off
+    s.set_food_arrived("meja_1", t, t + 90, 90.0)
+    s.close_table_session("meja_1", t, t + 600, 2)
+    s._connect, s._retry_at = (lambda: real), 0.0
+    s._flush()  # MySQL back: queued rows go out in order
+    row = real.execute("SELECT wait_seconds, left_at, party_size FROM table_sessions").fetchone()
+    assert row == (90.0, _dt(t + 600), 2)
+
+
 def test_live_count_ignores_people_who_just_left(tmp_path):
     a = _analytics(tmp_path)  # visit_timeout_seconds=3
     t = 1_700_000_000.0
@@ -99,13 +127,13 @@ def test_signed_link_from_dashboard_opens_video_server(tmp_path):
 
     from rcis.web import sign
 
-    (tmp_path / "heatmap.png").write_bytes(b"png")
-    client = TestClient(create_app(None, tmp_path, password="rahasia"))
+    (tmp_path / "a.jpg").write_bytes(b"jpg")
+    client = TestClient(create_app(None, password="rahasia", alerts_dir=tmp_path))
     exp = int(_time.time()) + 60
-    assert client.get(f"/heatmap.png?exp={exp}&sig={sign('rahasia', exp)}").status_code == 200
-    assert client.get(f"/heatmap.png?exp={exp}&sig={sign('salah', exp)}").status_code == 401
+    assert client.get(f"/alert-snapshot/a.jpg?exp={exp}&sig={sign('rahasia', exp)}").status_code == 200
+    assert client.get(f"/alert-snapshot/a.jpg?exp={exp}&sig={sign('salah', exp)}").status_code == 401
     old = int(_time.time()) - 1
-    assert client.get(f"/heatmap.png?exp={old}&sig={sign('rahasia', old)}").status_code == 401  # expired
+    assert client.get(f"/alert-snapshot/a.jpg?exp={old}&sig={sign('rahasia', old)}").status_code == 401  # expired
 
 
 def test_live_jpeg_only_while_someone_watches():
@@ -147,8 +175,8 @@ def test_purge_old_deletes_rows_past_the_retention_limit():
 
 def test_table_session_stores_area_and_party_size():
     storage = memory_storage()
-    sid = storage.open_table_session("meja_1", 1_800_000_000.0, "depan-kiri")
-    storage.close_table_session(sid, 1_800_001_800.0, 3)
+    storage.open_table_session("meja_1", 1_800_000_000.0, "depan-kiri")
+    storage.close_table_session("meja_1", 1_800_000_000.0, 1_800_001_800.0, 3)
     assert storage.conn.execute("SELECT area, party_size FROM table_sessions").fetchone() == ("depan-kiri", 3)
 
 

@@ -1,8 +1,7 @@
 """
 Restaurant analytics on top of tracked detections:
 named door lines in/out + entry side, polygon zones, dwell time, tables detected by the restaurant model
-(no drawing: tables may be moved), sitting status, table sessions with area and party size, food wait,
-and a footpoint heatmap.
+(no drawing: tables may be moved), sitting status, table sessions with area and party size, food wait.
 
 All positions use the footpoint (bottom-center of the bbox), never the box center.
 Timestamps are epoch seconds.
@@ -32,6 +31,9 @@ ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (bo
 TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
+# ...except a guest hidden at their seat (passer-by, waiter) for longer: a new box almost on top of the lost one
+# (same place AND size) is the same person up to visit_timeout. uji_12: 123 of 294 new IDs were such 3-20 s gaps.
+SAME_SPOT_IOU = 0.5
 ZONE_COLORS = {  # BGR
     "table": (80, 200, 80),
     "door": (255, 180, 0),
@@ -59,7 +61,7 @@ class TrackState:
     history: Deque[Tuple[float, float, float]] = field(default_factory=lambda: deque(maxlen=2))  # (t, x, y), for relink
     zones: Dict[str, float] = field(default_factory=dict)  # zone name -> enter time
     zone_last: Dict[str, float] = field(default_factory=dict)  # zone name -> last time seen inside
-    box_h: float = 0.0  # last box height (px): a relinked ID must be about the same size
+    box: Optional[np.ndarray] = None  # last box xyxy (px): a relinked ID must be about the same size / spot
     sat_in: Set[str] = field(default_factory=set)
     sitting: bool = False
     waiter_hits: int = 0
@@ -135,11 +137,6 @@ class RestaurantAnalytics:
         self.count_in = 0
         self.count_out = 0
         self.table_sessions: Dict[str, dict] = {}  # zone -> {"id", "seated_at", "last_occupied"}
-        s = config.heatmap_scale
-        self.heatmap = np.zeros((max(1, int(self.h * s)), max(1, int(self.w * s))), dtype=np.float32)
-        self._bg_samples: List[np.ndarray] = []
-        self._last_bg_t: Optional[float] = None
-        self._last_save_t: Optional[float] = None
         # track_id -> (gender label, confidence); wired to GenderVoter.pop by the pipeline
         self.gender_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
         self.age_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # age GenderVoter.pop
@@ -158,7 +155,6 @@ class RestaurantAnalytics:
         self,
         detections: sv.Detections,
         t: float,
-        frame: Optional[np.ndarray] = None,
         food: Optional[sv.Detections] = None,
         waiters: Optional[sv.Detections] = None,
         tables: Optional[sv.Detections] = None,
@@ -179,14 +175,14 @@ class RestaurantAnalytics:
             for i, tid in enumerate(detections.tracker_id):
                 tid = int(tid)
                 x, y = float(feet[i, 0]), float(feet[i, 1])
-                box_h = float(detections.xyxy[i, 3] - detections.xyxy[i, 1])
+                box = detections.xyxy[i]
                 st = self.tracks.get(tid)
                 if st is None:
-                    st = self.tracks[tid] = self._take_back(tid, current) or self._relink(tid, x, y, t, current, box_h) \
+                    st = self.tracks[tid] = self._take_back(tid, current) or self._relink(tid, x, y, t, current, box) \
                         or TrackState(first_t=t, last_t=t, entry_side=self._edge_side(x, y))
                 st.last_t = t
                 st.history.append((t, x, y))
-                st.box_h = box_h
+                st.box = box
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
                 st.waiter_hits += int(waiter_hit[i])
                 st.waiter_checks += waiters is not None
@@ -201,7 +197,6 @@ class RestaurantAnalytics:
                     st.waiter_hits >= self.cfg.staff_waiter_hits
                     and st.waiter_checks >= 2 * self.cfg.staff_waiter_hits  # seen long enough: not a guest passing the counter
                     and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
-                self._add_heat(x, y)
                 for door, crossed_in, crossed_out in crossings:
                     if crossed_in[i]:
                         self.count_in += 1
@@ -213,11 +208,6 @@ class RestaurantAnalytics:
         self._expire(t)
         self._update_tables(t)
         self._update_food(t, food)
-        if frame is not None:
-            self._sample_background(frame, t)
-        if self._last_save_t is None or t - self._last_save_t >= self.cfg.heatmap_save_every_seconds:
-            self._last_save_t = t
-            self.save_heatmap()
 
     def _take_back(self, tid: int, current: Set[int]) -> Optional[TrackState]:
         """The tracker revived an ID whose state was relinked to another ID (two boxes flickering in turns):
@@ -230,16 +220,22 @@ class RestaurantAnalytics:
             self.tracks[holder] = TrackState(first_t=since, last_t=st.last_t, entry_side=st.entry_side)
         return st
 
-    def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int], box_h: float = 0.0) -> Optional[TrackState]:
+    def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int],
+                box: Optional[np.ndarray] = None) -> Optional[TrackState]:
         """Tracker ID switch (occlusion, arms raised): give the new ID the state of the nearest just-lost
         track, so one person stays one visit with one entry side, dwell time and sitting timer."""
         if self.cfg.relink_max_distance <= 0:
             return None
         best, best_d = None, self.cfg.relink_max_distance * self.h
         for old, st in self.tracks.items():  # lost tracks stay here until visit_timeout_seconds
-            if old in current or not st.history or t - st.last_t > RELINK_MAX_SECONDS:
+            if old in current or not st.history:
+                continue
+            same_spot = box is not None and st.box is not None and \
+                float(sv.box_iou_batch(box[None], st.box[None])[0, 0]) >= SAME_SPOT_IOU
+            if t - st.last_t > RELINK_MAX_SECONDS and not same_spot:
                 continue  # lost long ago: someone appearing there now is a new person
-            if st.box_h and box_h and not 0.6 <= box_h / st.box_h <= 1.67:
+            if box is not None and st.box is not None and \
+                    not 0.6 <= (box[3] - box[1]) / max(st.box[3] - st.box[1], 1e-6) <= 1.67:
                 continue  # much bigger or smaller: another person (e.g. guest near the camera vs waiter far away)
             d = float(np.hypot(st.history[-1][1] - x, st.history[-1][2] - y))
             if d <= best_d:
@@ -409,10 +405,10 @@ class RestaurantAnalytics:
                 self._cleaning.pop(z.name, None)  # guests (back) at the table: not waiting to be cleaned
                 if sess is None:
                     seated_at = min(st.zones[z.name] for st in sitters)
-                    sid = self._store("open_table_session", z.name, seated_at, self._zone_area(z))
+                    self._store("open_table_session", z.name, seated_at, self._zone_area(z))
                     # food_blocked=None: decided on the first food-detection round (plate already there?)
                     self.table_sessions[z.name] = {
-                        "id": sid, "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
+                        "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
                         "party": len(sitters),
                     }
                 else:
@@ -425,7 +421,7 @@ class RestaurantAnalytics:
 
     def _watch_cleaning(self, name: str, sess: dict) -> None:
         if name not in self._cleaning:
-            self._cleaning[name] = {"id": sess["id"], "left_at": sess["last_occupied"], "start": self._now,
+            self._cleaning[name] = {"seated_at": sess["seated_at"], "left_at": sess["last_occupied"], "start": self._now,
                                     "plate": False, "clear_since": None}
 
     def _update_cleaning(self, t: float, centers: list) -> None:
@@ -445,8 +441,7 @@ class RestaurantAnalytics:
                 w["clear_since"] = w["clear_since"] or t
                 if t - w["clear_since"] >= self.cfg.food_confirm_seconds:
                     del self._cleaning[name]
-                    if w["id"] is not None:
-                        self._store("set_table_cleaned", w["id"], w["clear_since"], w["clear_since"] - w["left_at"])
+                    self._store("set_table_cleaned", name, w["seated_at"], w["clear_since"], w["clear_since"] - w["left_at"])
 
     def _update_food(self, t: float, food: Optional[sv.Detections]) -> None:
         """First plate/food that stays in a seated table's zone sets food_arrived_at (-> wait_seconds)."""
@@ -472,14 +467,12 @@ class RestaurantAnalytics:
                 if t - first >= self.cfg.food_confirm_seconds:
                     sess["food_done"] = True
                     self._food_seen.pop(z.name, None)
-                    if sess["id"] is not None:
-                        self._store("set_food_arrived", sess["id"], t, t - sess["seated_at"])
+                    self._store("set_food_arrived", z.name, sess["seated_at"], t, t - sess["seated_at"])
 
     def _close_table(self, name: str) -> None:
         sess = self.table_sessions.pop(name)
         self._watch_cleaning(name, sess)
-        if sess["id"] is not None:
-            self._store("close_table_session", sess["id"], sess["last_occupied"], sess["party"])
+        self._store("close_table_session", name, sess["seated_at"], sess["last_occupied"], sess["party"])
 
     def _expire(self, t: float, force: bool = False) -> None:
         for tid, st in list(self.tracks.items()):
@@ -504,46 +497,12 @@ class RestaurantAnalytics:
     def _store(self, method: str, *args):
         return getattr(self.storage, method)(*args) if self.storage else None
 
-    # ----------------------------------------------------------------- heatmap
-    def _add_heat(self, x: float, y: float) -> None:
-        s = self.cfg.heatmap_scale
-        r = min(int(y * s), self.heatmap.shape[0] - 1)
-        c = min(int(x * s), self.heatmap.shape[1] - 1)
-        if r >= 0 and c >= 0:
-            self.heatmap[r, c] += 1
-
-    def _sample_background(self, frame: np.ndarray, t: float) -> None:
-        """Median of sparse samples removes passers-by; heavy blur on save hides faces."""
-        if self._last_bg_t is not None and t - self._last_bg_t < 10:
-            return
-        self._last_bg_t = t
-        small = cv2.resize(frame, (self.heatmap.shape[1] * 2, self.heatmap.shape[0] * 2))
-        self._bg_samples = (self._bg_samples + [small])[-20:]
-
-    def heatmap_image(self) -> np.ndarray:
-        hm = cv2.GaussianBlur(self.heatmap, (0, 0), sigmaX=3)
-        norm = (255 * hm / hm.max()).astype(np.uint8) if hm.max() > 0 else hm.astype(np.uint8)
-        color = cv2.applyColorMap(norm, cv2.COLORMAP_JET)
-        color = cv2.resize(color, (self.heatmap.shape[1] * 2, self.heatmap.shape[0] * 2))
-        if not self._bg_samples:
-            return color
-        bg = np.median(np.stack(self._bg_samples), axis=0).astype(np.uint8)
-        bg = cv2.GaussianBlur(bg, (0, 0), sigmaX=4)  # privacy: no recognisable faces on disk
-        return cv2.addWeighted(bg, 0.55, color, 0.45, 0)
-
-    def save_heatmap(self) -> None:
-        out = Path(self.cfg.exports_dir)
-        out.mkdir(parents=True, exist_ok=True)
-        np.save(out / "heatmap.npy", self.heatmap)
-        cv2.imwrite(str(out / "heatmap.png"), self.heatmap_image())
-
     # ---------------------------------------------------------------- lifecycle
     def finalize(self, t: float) -> None:
         """Flush open visits, zone events and table sessions (call at shutdown)."""
         self._expire(t, force=True)
         for name in list(self.table_sessions):
             self._close_table(name)
-        self.save_heatmap()
 
     # --------------------------------------------------------------- rendering
     def draw(self, frame: np.ndarray, detections: sv.Detections) -> np.ndarray:

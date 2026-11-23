@@ -7,9 +7,10 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import signal
 import sys
 
-from rcis.camera import apply_features, apply_location, location_max_fps, rtsp_env, video_port
+from rcis.camera import apply_features, apply_location, location_max_fps, rtsp_env, video_port, zones_file
 from rcis.config.settings import AppConfig, load_dotenv
 from rcis.pipeline import VideoAnalyticsPipeline
 from rcis.storage import Storage
@@ -103,7 +104,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--web",
         action="store_true",
-        help="Serve live video, heatmap and alert photos for the Laravel dashboard at http://127.0.0.1:PORT",
+        help="Serve live video and alert photos for the Laravel dashboard at http://127.0.0.1:PORT",
     )
     parser.add_argument("--port", type=int, help="Video server port (with --web); default 8000 + camera - 1, as the dashboard expects")
     parser.add_argument(
@@ -123,6 +124,8 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
+    # kill / launchd stop / uji.sh cleanup send SIGTERM: stop like Ctrl+C so open sessions and queued rows are saved
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     load_dotenv()
     args = parse_args()
 
@@ -148,7 +151,7 @@ def main() -> int:
     if args.zones:
         config.analytics.zones_path = args.zones
     elif args.camera > 1:  # each CCTV sees another room: its own doors / slots / pass counter
-        config.analytics.zones_path = f"configs/zones_cctv{args.camera}.yaml"
+        config.analytics.zones_path = zones_file(args.camera)
 
     if args.loop:
         config.camera.file.loop = True
@@ -183,7 +186,7 @@ def main() -> int:
 
         live = LiveState()
         password = web_password()
-        app = create_app(live, config.analytics.exports_dir, password, config.security.alerts_dir)
+        app = create_app(live, password, config.security.alerts_dir)
         start_server(app, args.port or video_port(args.camera), password)
 
     # Instantiate and run pipeline

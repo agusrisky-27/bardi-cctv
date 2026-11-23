@@ -31,7 +31,7 @@ def _make(tmp_path) -> RestaurantAnalytics:
         "  - {name: meja_1, kind: table, polygon: [[0.5, 0.5], [0.9, 0.5], [0.9, 0.9], [0.5, 0.9]]}\n"
     )
     cfg = AnalyticsConfig(
-        exports_dir=str(tmp_path), sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4, heatmap_save_every_seconds=1e9,
+        sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4,
     )
     zones, line = load_zones(zones_yaml, W, H)
     return RestaurantAnalytics(cfg, (W, H), zones, line, memory_storage())
@@ -63,7 +63,6 @@ def test_walk_in_sit_and_leave(tmp_path):
     session = db.execute("SELECT seated_at, left_at FROM table_sessions").fetchone()
     assert session[0] is not None and session[1] is not None
     assert db.execute("SELECT COUNT(*) FROM visits WHERE role = 'customer'").fetchone()[0] == 1
-    assert a.heatmap.sum() == 27
 
 
 def test_id_switch_keeps_one_table_session(tmp_path):
@@ -80,16 +79,17 @@ def test_id_switch_keeps_one_table_session(tmp_path):
 
 def test_food_wait_seconds(tmp_path):
     s = memory_storage()
-    sid = s.open_table_session("meja_1", 1_700_000_000.0, "ruangan")
-    s.set_food_arrived(sid, 1_700_000_090.0, 90.0)
-    s.set_food_arrived(sid, 1_700_000_500.0, 500.0)  # later plates do not overwrite the first arrival
+    t = 1_700_000_000.0
+    s.open_table_session("meja_1", t, "ruangan")
+    s.set_food_arrived("meja_1", t, t + 90, 90.0)
+    s.set_food_arrived("meja_1", t, t + 500, 500.0)  # later plates do not overwrite the first arrival
     assert s.conn.execute("SELECT wait_seconds FROM table_sessions").fetchone()[0] == 90.0
 
 
 def _doors_analytics(tmp_path, yaml_text: str) -> RestaurantAnalytics:
     zones_yaml = tmp_path / "doors.yaml"
     zones_yaml.write_text("coordinate_format: normalized\n" + yaml_text)
-    cfg = AnalyticsConfig(exports_dir=str(tmp_path), visit_timeout_seconds=3, heatmap_save_every_seconds=1e9)
+    cfg = AnalyticsConfig(visit_timeout_seconds=3)
     zones, doors = load_zones(zones_yaml, W, H)
     return RestaurantAnalytics(cfg, (W, H), zones, doors, memory_storage())
 

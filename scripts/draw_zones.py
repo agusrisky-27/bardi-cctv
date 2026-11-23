@@ -5,7 +5,8 @@ Tables are NOT drawn: they are detected automatically by the restaurant model.
 Usage:
     python scripts/draw_zones.py --source data/videos/sample.mp4
     python scripts/draw_zones.py --source 0                 # webcam index
-    python scripts/draw_zones.py --source rtsp              # RCIS_RTSP_URL from .env
+    python scripts/draw_zones.py --source rtsp              # RCIS_RTSP_URL from .env -> configs/zones.yaml
+    python scripts/draw_zones.py --source rtsp --camera 3   # RCIS_RTSP_URL_3 -> configs/zones_cctv3.yaml
 
 Controls (window must be focused):
     left click  add point          n  finish polygon (name + kind typed in terminal)
@@ -25,15 +26,17 @@ import numpy as np
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from rcis.camera import rtsp_env, zones_file  # noqa: E402
 from rcis.config.settings import camera_rotation, load_dotenv  # noqa: E402
 
 KINDS = ("door", "cashier", "queue", "staff", "restricted", "area", "pass", "slot")  # no "table": tables are detected; pass = kitchen pass counter, slot = parking slot
 
 
-def grab_frame(source: str) -> np.ndarray:
-    if source == "rtsp":
+def grab_frame(source: str, camera: int = 1) -> np.ndarray:
+    label = rtsp_env(camera) if source == "rtsp" else source  # never print the URL: it holds the password
+    if source == "rtsp":  # address from .env: the camera password never goes into the shell history
         load_dotenv()
-        source = os.environ.get("RCIS_RTSP_URL", "")
+        source = os.environ.get(rtsp_env(camera), "")
     cap = cv2.VideoCapture(int(source) if source.isdigit() else source)
     frame = None
     for _ in range(10):  # skip first frames (webcam exposure / RTSP keyframe)
@@ -42,18 +45,20 @@ def grab_frame(source: str) -> np.ndarray:
             frame = f
     cap.release()
     if frame is None:
-        sys.exit(f"Cannot read a frame from source: {source!r}")
+        sys.exit(f"Cannot read a frame from source: {label}")
     return frame
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Draw RCIS zones on a camera frame")
     parser.add_argument("--source", required=True, help="video path, webcam index, or 'rtsp'")
-    parser.add_argument("--out", default="configs/zones.yaml")
+    parser.add_argument("--camera", type=int, default=1, help="CCTV number: its RTSP address and zones file")
+    parser.add_argument("--out", help="default: the zones file the engine reads for --camera")
     args = parser.parse_args()
+    args.out = args.out or zones_file(args.camera)
 
     load_dotenv()
-    frame = grab_frame(args.source)
+    frame = grab_frame(args.source, args.camera)
     if camera_rotation() == 180:  # same orientation as the pipeline, so zones line up
         frame = cv2.rotate(frame, cv2.ROTATE_180)
     if frame.shape[1] > 1280:  # 1080p main stream does not fit a laptop screen; zones are saved normalized

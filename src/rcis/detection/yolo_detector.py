@@ -13,12 +13,11 @@ import torch
 from ultralytics import YOLO
 
 from rcis.config.settings import DetectionConfig
-from rcis.detection.base import BaseDetector
 
 logger = logging.getLogger("rcis.detection.yolo")
 
 
-class YOLODetector(BaseDetector):
+class YOLODetector:
     """
     Ultralytics YOLO wrapper targeting human pedestrian detection.
     """

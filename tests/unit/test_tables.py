@@ -32,8 +32,8 @@ def _people(*people) -> sv.Detections:
 
 
 def _make(tmp_path, **cfg) -> RestaurantAnalytics:
-    base = dict(exports_dir=str(tmp_path), sitting_min_seconds=30, visit_timeout_seconds=3,
-                table_merge_gap_seconds=120, heatmap_save_every_seconds=1e9, food_confirm_seconds=2)
+    base = dict(sitting_min_seconds=30, visit_timeout_seconds=3,
+                table_merge_gap_seconds=120, food_confirm_seconds=2)
     return RestaurantAnalytics(AnalyticsConfig(**{**base, **cfg}), (W, H), [], [], memory_storage())
 
 
@@ -273,3 +273,12 @@ def test_floor_plan_shows_empty_table_while_session_waits_to_close(tmp_path):
     _stay(a, t + 20, 7, (1, 700, 700))
     assert live()["status"] == "menunggu_makanan"
     assert a.storage.conn.execute("SELECT COUNT(*) FROM table_sessions").fetchone()[0] == 1
+
+
+def test_seated_guest_hidden_for_ten_seconds_stays_one_visit(tmp_path):
+    """A passer-by hides a seated guest for 10 s; the tracker gives a new ID at the same seat: still one visit."""
+    a = _make(tmp_path, visit_timeout_seconds=20, relink_max_distance=0.3)
+    t = _stay(a, T0, 30, (1, 500, 500))
+    t = _stay(a, t + 10, 30, (2, 505, 502))  # same box, back after 10 s (old rule: only 3 s)
+    a.finalize(t)
+    assert a.storage.conn.execute("SELECT COUNT(*), MAX(total_seconds) FROM visits").fetchone() == (1, 70.0)

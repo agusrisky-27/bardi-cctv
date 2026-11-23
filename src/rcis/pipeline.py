@@ -16,7 +16,6 @@ import supervision as sv
 from rcis.analytics import RestaurantAnalytics, load_zones
 from rcis.camera import vehicle_counts
 from rcis.config.settings import AppConfig, camera_rotation
-from rcis.detection.base import BaseDetector
 from rcis.detection.yolo_detector import YOLODetector
 from rcis.gender import GenderVoter
 from rcis.kitchen import Kitchen
@@ -24,7 +23,6 @@ from rcis.parking import Parking
 from rcis.restaurant import RestaurantDetector
 from rcis.security import Security, purge_snapshots
 from rcis.storage import Storage
-from rcis.tracking.base import BaseTracker
 from rcis.tracking.byte_tracker import ByteTrackTracker
 from rcis.utils.profiler import PipelineProfiler
 from rcis.video.rtsp_source import RTSPSource
@@ -49,8 +47,8 @@ class VideoAnalyticsPipeline:
         self,
         config: Optional[AppConfig] = None,
         video_source: Optional[BaseVideoSource] = None,
-        detector: Optional[BaseDetector] = None,
-        tracker: Optional[BaseTracker] = None,
+        detector: Optional[YOLODetector] = None,
+        tracker: Optional[ByteTrackTracker] = None,
         analytics: Optional[RestaurantAnalytics] = None,
         live: Optional["LiveState"] = None,
         camera: int = 1,
@@ -205,7 +203,7 @@ class VideoAnalyticsPipeline:
                 food = waiters = tables = None
             if self.parking is not None:
                 alerts = self.parking.update(tracked_detections, t_now)
-            self.analytics.update(tracked_detections, t_now, frame, food, waiters, tables)
+            self.analytics.update(tracked_detections, t_now, food=food, waiters=waiters, tables=tables)
             if self.security is not None:
                 if self.parking is None:  # parked cars at night are not "people after hours"
                     self.security.check(frame, tracked_detections, self.analytics, t_now)
@@ -311,11 +309,12 @@ class VideoAnalyticsPipeline:
                     self._last_live = time.time()
                     self.analytics.storage.set_live(self._live_row())  # dashboard "Saat ini"; stale = engine off
 
-                every = self.config.analytics.backup_every_hours * 3600
-                if every and time.time() - self._last_backup >= every:
-                    self._backup()
-                if time.time() - self._last_purge >= 86400:  # at start, then once a day
-                    self._purge_old()
+                if self.camera == 1:  # one engine per site does backup/retention, not every CCTV into the same file
+                    every = self.config.analytics.backup_every_hours * 3600
+                    if every and time.time() - self._last_backup >= every:
+                        self._backup()
+                    if time.time() - self._last_purge >= 86400:  # at start, then once a day
+                        self._purge_old()
 
                 if frame_callback is not None:
                     frame_callback(frame_data, tracked_detections)
@@ -337,7 +336,7 @@ class VideoAnalyticsPipeline:
         finally:
             if self.analytics is not None:
                 self.analytics.finalize(last_t)
-                if self.analytics.storage is not None:
+                if self.analytics.storage is not None and self.camera == 1:
                     self._backup()
                     self.analytics.storage.close()
             self.video_source.release()

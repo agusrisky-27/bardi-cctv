@@ -25,6 +25,11 @@ def rtsp_env(camera: int) -> str:
     return "RCIS_RTSP_URL" if camera == 1 else f"RCIS_RTSP_URL_{camera}"
 
 
+def zones_file(camera: int) -> str:
+    """Doors / slots / pass counter of this CCTV (each CCTV sees another room)."""
+    return "configs/zones.yaml" if camera == 1 else f"configs/zones_cctv{camera}.yaml"
+
+
 def video_port(camera: int, base: int = 8000) -> int:
     return base + camera - 1
 

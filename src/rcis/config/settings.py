@@ -31,7 +31,7 @@ class RTSPSourceConfig(BaseModel):
     url: str = ""
     timeout_sec: int = 10
     reconnect_delay_sec: int = 5
-    max_reconnect_attempts: int = 10
+    max_reconnect_attempts: int = 0  # 0 = keep trying: a camera off for minutes must not stop the engine
     buffer_size: int = 1
 
 
@@ -63,7 +63,6 @@ class TrackingConfig(BaseModel):
     lost_track_buffer_frames: int = Field(default=30, ge=1, le=300)
     minimum_matching_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
     minimum_consecutive_frames: int = Field(default=3, ge=1, le=30)
-    trajectory_history_length: int = Field(default=60, ge=5, le=500)
 
 
 class VisualizationConfig(BaseModel):
@@ -81,7 +80,6 @@ class AnalyticsConfig(BaseModel):
     """Thresholds for zone, dwell, sitting and visit analytics (all times in seconds)."""
 
     zones_path: str = "configs/zones.yaml"
-    exports_dir: str = "data/exports"
     frame_stride: int = Field(default=1, ge=1, le=30)  # process every Nth frame
     max_fps: float = Field(default=10.0, ge=0.0)  # live camera: process at most this many frames/s (0 = no cap)
     # Speed in "frame heights per second" so it is resolution independent
@@ -98,8 +96,6 @@ class AnalyticsConfig(BaseModel):
     table_min_presence: float = Field(default=0.5, gt=0.0, le=1.0)  # seen in this share of detector rounds = table
     table_margin: float = Field(default=0.25, ge=0.0)  # widen table box by this fraction per side (feet beside it)
     area_grid: List[Annotated[int, Field(ge=1, le=3)]] = Field(default_factory=lambda: [1, 1], min_length=2, max_length=2)
-    heatmap_scale: float = Field(default=0.25, gt=0.0, le=1.0)
-    heatmap_save_every_seconds: float = Field(default=60.0, gt=0.0)
     staff_min_tables: int = Field(default=3, ge=0)  # visits this many tables = staff, not customer; 0 = off
     staff_waiter_hits: int = Field(default=2, ge=1)  # waiter-detector overlaps before a track is staff
     staff_waiter_ratio: float = Field(default=0.6, ge=0.0, le=1.0)  # ...and in at least this share of detector rounds

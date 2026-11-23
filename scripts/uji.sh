@@ -29,7 +29,9 @@ trap cleanup EXIT
 
 # 1) MySQL XAMPP harus sudah jalan (ping tetap berhasil tanpa password)
 if ! "$X/bin/mysqladmin" --no-defaults -h127.0.0.1 -P3306 ping >/dev/null 2>&1; then
-  echo "MySQL XAMPP belum jalan. Buka XAMPP, klik Start pada MySQL, lalu ulangi."
+  echo "MySQL XAMPP belum jalan. Buka XAMPP lalu Start MySQL, atau jalankan:"
+  echo "  sudo $X/xampp startmysql"
+  echo "lalu ulangi perintah ini."
   exit 1
 fi
 (cd dashboard && php artisan migrate --force >/dev/null)  # skema terbaru (hanya menambah kolom/tabel)
@@ -89,9 +91,10 @@ TG_TOKEN=$(env_val TELEGRAM_TOKEN); TG_CHAT=$(env_val TELEGRAM_CHAT_ID)
 BOT_PID=$!
 if [ "${1:-}" = "demo" ]; then  # CCTV 2 and 3 in the background, CCTV 1 in front; --stride 3 = lighter for the fanless Mac
   printf 'coordinate_format: normalized\nzones: []\n' >"$R/zones_kosong.yaml"  # no restaurant doors/zones there
+  DEMO_ZONES=("" "$R/zones_kosong.yaml" configs/demo_parkiran.yaml)  # kitchen: whole image; parking: slots + gate of uji_15
   for n in 2 3; do
     PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" --loop --realtime --stride 3 --web \
-      --zones "$R/zones_kosong.yaml" >"$R/cctv$n.log" 2>&1 &
+      --zones "${DEMO_ZONES[$((n - 1))]}" >"$R/cctv$n.log" 2>&1 &
     DEMO_PIDS="${DEMO_PIDS:-} $!"
   done
   echo " Log CCTV 2/3 : data/run/cctv2.log, data/run/cctv3.log"

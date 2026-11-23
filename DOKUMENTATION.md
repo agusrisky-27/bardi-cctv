@@ -329,3 +329,33 @@ Belum ada catatan.
 - Video ruang makan untuk `uji.sh demo` diganti ke `uji_05_anuj_sample.mp4` (permintaan user).
 - Semua fitur "Segera" dibuat (permintaan user): R14 meja dibersihkan, R28 usia + jenis kelamin per kunjungan, D2 dapur kosong, D3 piring menunggu diantar, D4 piring keluar per jam, P1 kendaraan masuk/keluar di garis gerbang, P2 slot parkir, P3 parkir penuh. Modul baru `src/rcis/kitchen.py` dan `src/rcis/parking.py`, tabel baru `kitchen_plates` dan `vehicle_crossings`, kolom baru `visits.age_est`/`age_conf` dan `table_sessions.cleaned_at`/`clean_seconds` (migrasi `2026_11_21_000000_kitchen_parking_age`, `rcis.sql`, `memdb.py`). Zona per CCTV: `configs/zones_cctvN.yaml`, jenis zona baru `pass` (meja saji) dan `slot`. Peringatan dapur/parkir lewat Telegram; foto parkiran diburamkan seluruhnya. Test: 99 Python + 32 Laravel lulus. Diuji dengan video di MariaDB sementara: parkiran (`uji_15`, zona coba-coba) 1 motor masuk lewat gerbang, 2 dari 3 slot terisi, 1 alert parkir penuh; dapur (`uji_13`) 1 piring tercatat (detektor restoran jarang mengenali piring dapur, perlu `MODEL = "dapur"`), sempat crash saat ada 2 piring (sudah diperbaiki + test); usia di `uji_05`/`uji_01` hanya `dewasa` yang tertebak. R14 belum terbukti: video uji habis sebelum tamu pergi. DB `rcis` asli belum dimigrasi (perlu backup lalu `php artisan migrate`).
 - Video uji dirapikan (persetujuan user): dihapus 9 file yang tidak cocok atau dobel (`uji_01`/`uji_02` kemungkinan buatan AI, `uji_03` restoran Jane versi pendek ber-watermark, `uji_04` duplikat `dapur_contoh`, `uji_10` plaza, `uji_11` minimarket, `uji_14` parkir tanpa motor, `hasil_analisis_uji_01`/`05`). `data/videos` 313 → 172 MB. Video tidak dipakai untuk training (training dari Roboflow/Kaggle). `models/backup/` ditambahkan ke `.gitignore` (file .pt di sana sebelumnya tidak diabaikan).
+
+---
+
+## Minggu 4 — 23 s.d. 29 November 2026
+
+### Senin, 23 November 2026
+
+- Perbaikan hasil audit kode (permintaan user, 14 temuan):
+    1. Antrian MySQL: hanya error koneksi (2003/2006/2013/2055) yang dicoba ulang. Baris yang ditolak MySQL (misalnya kolom belum ada karena lupa `migrate`) dibuang dengan log error, tidak lagi menahan semua data di belakangnya.
+    2. Sesi meja dicari lewat `table_zone` + `seated_at`, bukan id baris. Sesi yang dibuka saat MySQL mati tetap ditutup; waktu tunggu makanan dan meja dibersihkan tetap tercatat.
+    3. SIGTERM (`kill`, launchd, cleanup `uji.sh`) diperlakukan seperti Ctrl+C: sesi dan antrian sempat disimpan.
+    4. Backup dan penghapusan data lama hanya dijalankan CCTV 1 (dulu 3 mesin menulis file backup yang sama bersamaan).
+    5. Kamera RTSP dicoba sambung terus (`max_reconnect_attempts` 0). Dulu mesin berhenti setelah sekitar 8 menit kamera putus, dan `uji.sh` ikut mematikan dashboard dan bot.
+    6. Foto alert Telegram dikirim ke semua chat di `TELEGRAM_CHAT_ID` (dipisah koma, sama seperti bot Laravel).
+    7. Bot memberi tahu "offline" per CCTV (CCTV 1 + semua CCTV yang diatur di dashboard), bukan hanya CCTV 1.
+    8. Mode kapasitas parkir: status penuh baru dilepas setelah di bawah kapasitas selama `slot_confirm_seconds` (tidak lagi alert berulang saat kotak kendaraan berkedip).
+    9. Password kamera dengan tanda `@` tidak lagi tercetak sebagian di log; `draw_zones.py` tidak lagi mencetak alamat RTSP saat gagal.
+    10. `draw_zones.py --camera N`: alamat dari `RCIS_RTSP_URL_N`, hasil ke `configs/zones_cctvN.yaml`.
+    11. Dihapus karena tidak dipakai: heatmap (route `/heatmap.png`, `exports_dir`, `heatmap_*`), folder `backup/` lama, jejak posisi di tracker (`trajectory_history_length`), kelas dasar `BaseDetector`/`BaseTracker`.
+  Test: 105 Python + 33 Laravel lulus. Belum diuji dengan kamera atau MariaDB sementara. Belum di-commit.
+- Kamera simulasi di kantor: EZVIZ PTZ Wi-Fi (dari foto user). Tipe pasti belum diketahui (lihat stiker di kamera).
+
+- Laporan gagal dimuat ("Unknown column clean_seconds"): migrasi `2026_11_21_000000_kitchen_parking_age` tercatat "Ran" di `rcis` asli, tetapi kolom `table_sessions.cleaned_at`/`clean_seconds` tidak ada (kemungkinan dulu `rcis.sql` diimpor, yang tidak mengubah tabel lama, lalu migrasi ditandai selesai). Backup `data/backups/rcis_sebelum_kolom_cleaned_2026-11-23.sql`, lalu 2 kolom ditambahkan. Semua 18 tabel dicek terhadap `rcis.sql`: lengkap. Laporan Hari ini/Kemarin/7/30 hari berhasil dihitung.
+- Data demo dicek (permintaan user "selesaikan semuanya"):
+    1. Kunjungan pendek (rata-rata 42 dtk): sebagian besar karena `uji_05` hanya 59 dtk dan diulang. Diukur di `uji_12` 5 mnt (tanpa ulang, DB memori): 294 ID baru, 123 di antaranya muncul di dekat orang yang hilang 3–20 dtk dan tidak disambung. Relink baru: kotak hampir menumpuk (IoU ≥ 0,5) disambung sampai `visit_timeout`. Hasil: kunjungan < 30 dtk 34 → 23, rata-rata 29 → 40 dtk. Sisanya karena detektor: resepsionis di tepi bawah gambar tidak terdeteksi di 535 dari 1799 frame (perlu `MODEL = "orang"`).
+    2. Tunggu makanan 0: benar, di `uji_05` tidak ada piring makanan datang (detektor juga tidak menemukan piring pada ambang 0,1).
+    3. Usia/jenis kelamin kosong: R28 belum dicentang di CCTV 1. Fitur di tabel `cameras` asli ditambah (digabung dengan pilihan lama): CCTV 1 + R14, R28; CCTV 2 + D2, D3, D4; CCTV 3 + P1, P2, P3.
+    4. Parkir masuk/keluar 0: demo memakai zona kosong. Dibuat `configs/demo_parkiran.yaml` (4 slot + garis gerbang) untuk `uji_15`, dipakai `uji.sh demo`. Diuji offline: slot terisi 4 lalu 3, 1 alert parkir penuh, motor keluar di detik ±178 tercatat `out`. Dapur tetap tanpa zona (piring dicari di seluruh gambar; video tidak punya meja saji).
+  Test 106 Python lulus. Demo harus dijalankan ulang agar pengaturan baru terbaca.
+

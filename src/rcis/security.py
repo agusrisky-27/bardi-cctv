@@ -52,12 +52,15 @@ def telegram_sender_from_env() -> Optional[Sender]:
     if not token or not chat_id:
         return None
 
+    chats = [c.strip() for c in chat_id.split(",") if c.strip()]  # same comma list as the Laravel bot
+
     def send(caption: str, jpeg: bytes) -> None:
         import requests
 
-        r = requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={"chat_id": chat_id, "caption": caption},
-                          files={"photo": ("alert.jpg", jpeg, "image/jpeg")}, timeout=15)
-        r.raise_for_status()
+        for chat in chats:
+            r = requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", data={"chat_id": chat, "caption": caption},
+                              files={"photo": ("alert.jpg", jpeg, "image/jpeg")}, timeout=15)
+            r.raise_for_status()
 
     return send
 

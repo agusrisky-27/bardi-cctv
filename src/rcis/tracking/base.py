@@ -1,13 +1,8 @@
-"""
-Abstract interface and utilities for multi-object tracking.
-"""
+"""Footpoint helper shared by the tracker and the visualizer."""
 
 from __future__ import annotations
 
-from abc import ABC, abstractmethod
-from typing import Dict, List, Tuple
 import numpy as np
-import supervision as sv
 
 
 def calculate_footpoints(xyxy: np.ndarray) -> np.ndarray:
@@ -23,28 +18,3 @@ def calculate_footpoints(xyxy: np.ndarray) -> np.ndarray:
     y_bottom = xyxy[:, 3]
     return np.column_stack((x_center, y_bottom))
 
-
-class BaseTracker(ABC):
-    """
-    Abstract interface for object tracking across video frames.
-    """
-
-    @abstractmethod
-    def update(self, detections: sv.Detections) -> sv.Detections:
-        """
-        Update tracker state with new frame detections.
-        Returns supervision.Detections with populated .tracker_id attribute.
-        """
-        pass
-
-    @abstractmethod
-    def get_trajectory(self, track_id: int) -> List[Tuple[float, float]]:
-        """
-        Return the historical footpoint path for a specific track ID.
-        """
-        pass
-
-    @abstractmethod
-    def reset(self) -> None:
-        """Reset internal tracker state."""
-        pass

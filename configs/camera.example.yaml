@@ -25,5 +25,5 @@ camera:
     url: "" # e.g. "rtsp://192.168.1.100:554/stream1" or env var ${RCIS_RTSP_URL}
     timeout_sec: 10
     reconnect_delay_sec: 5
-    max_reconnect_attempts: 10
+    max_reconnect_attempts: 0 # 0 = keep trying forever (Wi-Fi camera reboot / IP change)
     buffer_size: 1

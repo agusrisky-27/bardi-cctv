@@ -33,7 +33,7 @@ Pandu user menjalankan `python scripts/draw_zones.py --source rtsp` (engine mati
 ### 4. Siapkan uji dengan database sementara
 Ikuti resep "MariaDB sementara" di `CLAUDE.md`:
 - Folder di scratchpad, port 3307, impor `dashboard/database/rcis.sql`.
-- Salinan `configs/detection.yaml` dengan `exports_dir`/`alerts_dir` di folder sementara.
+- Salinan `configs/detection.yaml` dengan `alerts_dir` di folder sementara.
 - Telegram dikosongkan, `RCIS_BACKUP_DIR` sementara.
 - Engine: `--rtsp --web --detection-config <salinan>` di latar belakang, log ke file sementara.
 - Dashboard: `php artisan serve --host=0.0.0.0 --port=8080` dengan `DB_PORT=3307`, admin sementara via `db:seed --force`. Tampilkan password admin sementara ke user, karena database ini dihapus setelah uji.

@@ -55,10 +55,6 @@ def test_tracker_id_assignment_and_persistence():
     # Persistent tracking ID must match across consecutive frames
     assert tid1 == tid2
 
-    # Check trajectory accumulation
-    traj = tracker.get_trajectory(tid1)
-    assert len(traj) == 2
-
 
 def test_tracker_empty_update():
     tracker = ByteTrackTracker(TrackingConfig())

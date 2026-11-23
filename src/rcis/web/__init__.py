@@ -1,5 +1,5 @@
 """
-Video server for the Laravel dashboard (dashboard/): live annotated video (MJPEG), heatmap and
+Video server for the Laravel dashboard (dashboard/): live annotated video (MJPEG) and
 face-blurred alert photos. Statistics are served by Laravel from MySQL.
 
 Run together with the pipeline:  python -m rcis.cli --rtsp --web
@@ -67,8 +67,8 @@ class LiveState:
             return dict(self._stats)
 
 
-def create_app(live: Optional[LiveState] = None, exports_dir: str | Path = "data/exports",
-               password: Optional[str] = None, alerts_dir: str | Path = "data/alerts") -> FastAPI:
+def create_app(live: Optional[LiveState] = None, password: Optional[str] = None,
+               alerts_dir: str | Path = "data/alerts") -> FastAPI:
     app = FastAPI(title="RCIS Video", docs_url=None, redoc_url=None)
     basic = HTTPBasic(auto_error=False)
 
@@ -81,13 +81,6 @@ def create_app(live: Optional[LiveState] = None, exports_dir: str | Path = "data
         if creds is not None and secrets.compare_digest(creds.password.encode(), password.encode()):
             return
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, headers={"WWW-Authenticate": "Basic"})
-
-    @app.get("/heatmap.png", dependencies=[Depends(auth)])
-    def heatmap() -> FileResponse:
-        path = Path(exports_dir) / "heatmap.png"
-        if not path.exists():
-            raise HTTPException(404, "Heatmap belum ada")
-        return FileResponse(path, headers={"Cache-Control": "no-store"})
 
     @app.get("/alert-snapshot/{name}", dependencies=[Depends(auth)])
     def alert_snapshot(name: str) -> FileResponse:

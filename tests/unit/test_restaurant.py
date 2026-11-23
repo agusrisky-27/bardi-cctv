@@ -35,7 +35,7 @@ def _make(tmp_path, zones_extra: str = "") -> RestaurantAnalytics:
         "  - {name: meja_1, kind: table, polygon: [[0.5, 0.5], [0.9, 0.5], [0.9, 0.9], [0.5, 0.9]]}\n"
         "  - {name: meja_2, kind: table, polygon: [[0.0, 0.5], [0.4, 0.5], [0.4, 0.9], [0.0, 0.9]]}\n" + zones_extra
     )
-    cfg = AnalyticsConfig(exports_dir=str(tmp_path), sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4, heatmap_save_every_seconds=1e9,
+    cfg = AnalyticsConfig(sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4,
                           food_confirm_seconds=2, staff_min_tables=2)
     zones, line = load_zones(y, W, H)
     return RestaurantAnalytics(cfg, (W, H), zones, line, memory_storage())
@@ -62,7 +62,7 @@ def test_gender_votes():
 def test_food_arrival_sets_wait_seconds(tmp_path):
     a = _make(tmp_path)
     t = _sit(a, 1_700_000_000.0)
-    assert a.table_sessions["meja_1"]["id"] is not None
+    assert "meja_1" in a.table_sessions
     a.update(_det(1, 700, 700), t + 0.5, food=sv.Detections.empty())  # a round with no plate yet
     for i in range(1, 8):  # plate appears on the table and stays
         a.update(_det(1, 700, 700), t + i, food=_box(700, 650))

@@ -23,7 +23,7 @@ class TelegramBot
 
     private array $lateFood = [];   // table name => true, alerted while it still waits
 
-    private bool $offline = false;
+    private array $offline = []; // CCTV number => true while its engine is offline (alerted once)
 
     private ?CarbonImmutable $mutedUntil = null;
 
@@ -56,23 +56,29 @@ class TelegramBot
     public function due(CarbonImmutable $now): array
     {
         $out = [];
-        $live = DB::table('live_status')->where('id', 1)->first();
         $muted = $this->mutedUntil && $now->lt($this->mutedUntil);
+        // CCTV 1 plus every CCTV set up in the dashboard: a dead kitchen or parking engine must be noticed too
+        $cams = DB::table('cameras')->where('id', '<=', config('rcis.cameras'))->pluck('id')->push(1)->unique()->sort();
+        $rows = DB::table('live_status')->whereIn('id', $cams)->get()->keyBy('id');
+        $live = $rows->get(1);
 
-        $stale = ! $live || CarbonImmutable::parse($live->updated_at)->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
         $this->startedAt ??= $now;
-        $stale = $stale && $this->startedAt->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
+        $grace = $this->startedAt->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
         $open = $now->hour >= $this->cfg('open_hour') && $now->hour < $this->cfg('close_hour');
-        if ($stale && $open && ! $this->offline) {
-            $this->offline = true;
-            $since = $live ? CarbonImmutable::parse($live->updated_at)->format('H:i') : '?';
-            if (! $muted) {
-                $out[] = "🔌 Mesin/kamera offline sejak $since. Cek MacBook dan kamera.";
-            }
-        } elseif (! $stale && $this->offline) {
-            $this->offline = false;
-            if (! $muted) {
-                $out[] = '✅ Mesin online lagi.';
+        foreach ($cams as $n) {
+            $row = $rows->get($n);
+            $stale = $grace && (! $row || CarbonImmutable::parse($row->updated_at)->diffInMinutes($now, true) >= $this->cfg('offline_minutes'));
+            if ($stale && $open && empty($this->offline[$n])) {
+                $this->offline[$n] = true;
+                $since = $row ? CarbonImmutable::parse($row->updated_at)->format('H:i') : '?';
+                if (! $muted) {
+                    $out[] = "🔌 CCTV $n: mesin/kamera offline sejak $since. Cek MacBook dan kamera.";
+                }
+            } elseif (! $stale && ! empty($this->offline[$n])) {
+                unset($this->offline[$n]);
+                if (! $muted) {
+                    $out[] = "✅ CCTV $n: mesin online lagi.";
+                }
             }
         }
 

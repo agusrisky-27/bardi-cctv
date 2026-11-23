@@ -163,7 +163,7 @@ Sekali setelah kamera dipasang tetap. Ulangi kalau kamera digeser. Meja tidak di
 
 ```bash
 source .venv/bin/activate
-python scripts/draw_zones.py --source rtsp
+python scripts/draw_zones.py --source rtsp              # CCTV 1; CCTV lain: --camera 2, --camera 3
 ```
 
 1. Tekan `l`, lalu klik 2 titik melintang di ambang pintu.
@@ -250,7 +250,7 @@ Bot juga mengirim sendiri: makanan belum datang > 20 menit, mesin offline > 5 me
 | `scripts/` | Menjalankan program, auto-start, gambar pintu, cek kamera, tes Telegram, cek dataset |
 | `colab/` | Notebook training (dijalankan di Colab) |
 | `models/` | Model: `yolo11s.mlpackage` (dipakai), `yolo11s.pt` (cadangan), `gender_classifier.pt`, nanti `restaurant_detector.pt` |
-| `data/` | `backups/` (.sql), `alerts/` (foto terburam), `exports/` (heatmap). Tidak masuk git |
+| `data/` | `backups/` (.sql), `alerts/` (foto terburam). Tidak masuk git |
 | `tests/` | Test otomatis (`PYTHONPATH=src pytest -q`, `cd dashboard && php artisan test`) |
 
 **Sumber data training:** dataset "Restaurant Tables" oleh insper-erh3j di Roboflow Universe (CC BY 4.0), dan PA-100K gender split (4TU / Figshare, CC0).

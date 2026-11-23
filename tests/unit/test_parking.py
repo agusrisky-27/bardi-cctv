@@ -54,3 +54,14 @@ def test_capacity_without_slots():
     p = Parking(AnalyticsConfig(parking_capacity=2), [], [], NAMES)
     assert p.update(dets([[0, 0, 10, 10]], [1], [2]), 0) == []
     assert [a[0] for a in p.update(dets([[0, 0, 10, 10], [50, 50, 60, 60]], [1, 2], [2, 3]), 1)] == ["parking_full"]
+
+
+def test_capacity_full_alerts_once_when_one_vehicle_flickers():
+    p = Parking(AnalyticsConfig(parking_capacity=2, slot_confirm_seconds=3), [], [], NAMES)
+    two = dets([[0, 0, 10, 10], [50, 50, 60, 60]], [1, 2], [2, 3])
+    one = dets([[0, 0, 10, 10]], [1], [2])
+    alerts = [a for t, d in enumerate([two, one, two, one, two]) for a in p.update(d, t * 0.5)]
+    assert [a[0] for a in alerts] == ["parking_full"]  # a box missed for a frame is not "free, then full again"
+    p.update(one, 10.0)
+    p.update(one, 13.5)  # below capacity longer than slot_confirm_seconds: really not full any more
+    assert not p.live()["full"]

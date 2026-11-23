@@ -28,6 +28,8 @@ LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT IN
                     "INSERT INTO vehicle_crossings")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
+# can't connect / server gone / connection lost: retry later. Any other error = MySQL rejects that row.
+CONNECTION_ERRNOS = {2003, 2006, 2013, 2055}
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
@@ -37,6 +39,11 @@ VISIT_TABLES = {"visits": "entered_at"}
 
 def _dt(ts: Optional[float]) -> Optional[str]:
     return None if ts is None else datetime.fromtimestamp(ts).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def _connection_lost(e: Exception) -> bool:
+    code = e.args[0] if e.args and isinstance(e.args[0], int) else None
+    return isinstance(e, OSError) or type(e).__name__ == "InterfaceError" or code in CONNECTION_ERRNOS
 
 
 def mysql_settings() -> dict:
@@ -96,8 +103,17 @@ class Storage:
                 logger.info("MySQL tersambung lagi, mengirim %d baris yang tertunda.", len(self._pending))
             cur = self.conn.cursor()
             while self._pending:
-                cur.execute(*self._pending[0])
-                self.conn.commit()
+                try:
+                    cur.execute(*self._pending[0])
+                    self.conn.commit()
+                except Exception as e:
+                    if _connection_lost(e):
+                        raise
+                    # e.g. unknown column after an update without `php artisan migrate`: retrying never helps
+                    sql = self._pending.popleft()[0]
+                    logger.error("MySQL menolak baris, dibuang (%s): %s", e, sql[:120])
+                    last_id = None
+                    continue
                 self._pending.popleft()
                 last_id = cur.lastrowid
             return int(last_id) if last_id else None
@@ -169,21 +185,24 @@ class Storage:
         return self._write("INSERT INTO table_sessions (table_zone, seated_at, area) VALUES (%s, %s, %s)",
                            (table_zone, _dt(seated_at), area))
 
-    def close_table_session(self, session_id: int, left_at: float, party_size: int) -> None:
-        self._write("UPDATE table_sessions SET left_at = %s, party_size = %s WHERE id = %s",
-                    (_dt(left_at), party_size, session_id))
+    # A session is found by (table, seated_at), not by row id: an INSERT queued while MySQL was down has no id
+    # yet, but the queue keeps the order, so these UPDATEs still reach it.
+    def close_table_session(self, table_zone: str, seated_at: float, left_at: float, party_size: int) -> None:
+        self._write("UPDATE table_sessions SET left_at = %s, party_size = %s WHERE table_zone = %s AND seated_at = %s",
+                    (_dt(left_at), party_size, table_zone, _dt(seated_at)))
 
-    def set_food_arrived(self, session_id: int, arrived_at: float, wait_seconds: float) -> None:
+    def set_food_arrived(self, table_zone: str, seated_at: float, arrived_at: float, wait_seconds: float) -> None:
         """Used by the food detector (restaurant stage). Only the first arrival counts."""
         self._write(
-            "UPDATE table_sessions SET food_arrived_at = %s, wait_seconds = %s WHERE id = %s AND food_arrived_at IS NULL",
-            (_dt(arrived_at), round(wait_seconds, 2), session_id),
+            "UPDATE table_sessions SET food_arrived_at = %s, wait_seconds = %s"
+            " WHERE table_zone = %s AND seated_at = %s AND food_arrived_at IS NULL",
+            (_dt(arrived_at), round(wait_seconds, 2), table_zone, _dt(seated_at)),
         )
 
-    def set_table_cleaned(self, session_id: int, cleaned_at: float, clean_seconds: float) -> None:
+    def set_table_cleaned(self, table_zone: str, seated_at: float, cleaned_at: float, clean_seconds: float) -> None:
         """R14: leftover plates gone after the guests left."""
-        self._write("UPDATE table_sessions SET cleaned_at = %s, clean_seconds = %s WHERE id = %s",
-                    (_dt(cleaned_at), round(clean_seconds, 2), session_id))
+        self._write("UPDATE table_sessions SET cleaned_at = %s, clean_seconds = %s WHERE table_zone = %s AND seated_at = %s",
+                    (_dt(cleaned_at), round(clean_seconds, 2), table_zone, _dt(seated_at)))
 
     def set_live(self, stats: dict) -> None:
         """Current counters for this CCTV's dashboard tab (row id = camera number). stats["counts"] = kitchen /

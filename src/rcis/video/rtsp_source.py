@@ -50,7 +50,7 @@ class RTSPSource(BaseVideoSource):
         """Strip username/password from RTSP URL for log safety."""
         if "@" in url and "://" in url:
             prefix, remainder = url.split("://", 1)
-            credentials, host_path = remainder.split("@", 1)
+            credentials, host_path = remainder.rsplit("@", 1)  # last @: a raw "@" in the password stays hidden
             return f"{prefix}://***:***@{host_path}"
         return url
 

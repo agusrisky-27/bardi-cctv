@@ -121,3 +121,9 @@ def test_kitchen_and_parking_run_at_five_fps():
     assert location_max_fps("dapur", 12) == 5 and location_max_fps("parkiran", 12) == 5  # RANCANGAN.md bagian 6
     assert location_max_fps("ruang_makan", 12) == 12 and location_max_fps(None, 12) == 12
     assert location_max_fps("dapur", 3) == 3  # never raise a lower limit
+
+
+def test_zones_file_per_cctv():
+    from rcis.camera import zones_file
+
+    assert zones_file(1) == "configs/zones.yaml" and zones_file(3) == "configs/zones_cctv3.yaml"

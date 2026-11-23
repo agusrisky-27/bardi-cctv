@@ -24,18 +24,18 @@ Yang diukur: masuk/keluar per pintu, duduk di area mana, lama tinggal, waktu tun
 |---|---|
 | `src/rcis/cli.py` | Masuk program: `--rtsp` / `--webcam N` / `--video PATH [--loop]`, `--web` (port 8000), `--zones`, `--detection-config`, `--stride` |
 | `src/rcis/pipeline.py` | Per frame: deteksi → tracking → detector restoran (tiap `restaurant_every_n`) → gender → analitik → alert. Jadwal backup (1 jam), retensi (24 jam), `set_live` (5 dtk) |
-| `src/rcis/analytics.py` | `RestaurantAnalytics`: kunjungan, relink ID, pintu bernama, zona, meja otomatis (`_collect_tables`/`_refresh_tables`), `area_name()`, duduk, sesi meja + `party`, makanan, staf, heatmap, `draw()` |
+| `src/rcis/analytics.py` | `RestaurantAnalytics`: kunjungan, relink ID, pintu bernama, zona, meja otomatis (`_collect_tables`/`_refresh_tables`), `area_name()`, duduk, sesi meja + `party` (UPDATE sesi dicari lewat `table_zone` + `seated_at`, bukan id, supaya tetap kena walau INSERT tertunda saat MySQL mati), makanan, staf, `draw()` |
 | `src/rcis/restaurant.py` | `RestaurantDetector.detect(frame) -> (food, waiters, tables)`; `models/restaurant_detector.mlpackage` (CoreML, sejak 2026-11-21), cadangan otomatis `.pt`; mati jika keduanya tidak ada |
 | `src/rcis/kitchen.py` | CCTV dapur: `Kitchen` — piring di meja saji (zona `pass`, tanpa zona = seluruh gambar) dicocokkan per IoU ≥ 0.3 tanpa tracker; diambil (hilang > `plate_gone_seconds`) → `kitchen_plates` (D3/D4); alert `plate_waiting` > `plate_late_minutes`, `kitchen_empty` tanpa orang ≥ `kitchen_empty_minutes` di jam buka (D2) |
 | `src/rcis/parking.py` | CCTV parkiran: `Parking` — garis `doors` = gerbang → `vehicle_crossings` per jenis (P1); zona `slot` terisi setelah `slot_confirm_seconds` (P2); `parking_full` sekali per masa penuh (P3; tanpa slot: `parking_capacity`). Foto alert parkir diburamkan seluruhnya; `Security.check` tidak dijalankan di parkiran |
 | `src/rcis/camera.py` | Pengaturan per CCTV dari dashboard: `--camera N` → `RCIS_RTSP_URL`/`RCIS_RTSP_URL_N`, port 8000+N−1, `live_status` baris N; `apply_features` mematikan detektor restoran (tanpa R4/R6/R7/R11) dan gender (tanpa R28); CCTV dapur/parkiran `Storage.live_only` (hanya `live_status`, `alerts`, `kitchen_plates`, `vehicle_crossings`; bukan kunjungan/meja); `apply_location`: parkiran mendeteksi kendaraan (YOLO bawaan `[2,3,5,7]` atau `parking_model_path`), jumlah per jenis ke `live_status.counts_json` (fitur P8) |
-| `src/rcis/storage.py` | MySQL (PyMySQL): antrian memori jika MySQL putus (`PENDING_MAX` 50k), `backup()` mysqldump 14 hari, `purge_old()` |
+| `src/rcis/storage.py` | MySQL (PyMySQL): antrian memori jika MySQL putus (`PENDING_MAX` 50k; hanya error koneksi yang dicoba ulang, baris yang ditolak MySQL dibuang + log error), `backup()` mysqldump 14 hari (hanya CCTV 1), `purge_old()` |
 | `src/rcis/security.py` | Alert zona terlarang / loitering / di luar jam; blur kepala; Telegram; `purge_snapshots()` |
 | `src/rcis/gender.py` | `GenderVoter(cfg, device, prefix)`: voting per track; `prefix="gender"` (`models/gender_classifier.pt`) dan `"age"` (`models/age_classifier.pt`, anak/dewasa/lansia, imgsz 128) → `visits.age_est` (R28) |
-| `src/rcis/web/` | FastAPI kecil: `/video` (MJPEG, hanya di-encode saat ditonton), `/heatmap.png`, `/alert-snapshot`. Auth: link HMAC `sign(secret, exp)` dari Laravel atau HTTP Basic |
+| `src/rcis/web/` | FastAPI kecil: `/video` (MJPEG, hanya di-encode saat ditonton), `/alert-snapshot` (heatmap dihapus 2026-11-23: tidak dipakai dashboard). Auth: link HMAC `sign(secret, exp)` dari Laravel atau HTTP Basic |
 | `src/rcis/config/settings.py` | Pydantic: `AnalyticsConfig`, `ModelsConfig`, `SecurityConfig`, dll.; `load_dotenv` (env asli menang) |
 | `configs/detection.yaml` | Semua angka batas (lihat Logika). `configs/zones.yaml` (gitignored) = pintu + zona opsional |
-| `scripts/` | `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `rotate_log.sh` (50 MB), `uji.sh` (satu perintah: dashboard + bot Telegram + engine, `rcis` asli, log di `data/run/`), `bersihkan.sh` (matikan sisa proses mesin/dashboard 8080/bot; MySQL tidak disentuh; dipanggil otomatis di awal `uji.sh`), `draw_zones.py` (pintu bernama; tanpa jenis `table`), `inspect_camera.py`, `telegram_test.py`, `check_datasets.py` |
+| `scripts/` | `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `rotate_log.sh` (50 MB), `uji.sh` (satu perintah: dashboard + bot Telegram + engine, `rcis` asli, log di `data/run/`), `bersihkan.sh` (matikan sisa proses mesin/dashboard 8080/bot; MySQL tidak disentuh; dipanggil otomatis di awal `uji.sh`), `draw_zones.py` (pintu bernama; tanpa jenis `table`; `--camera N` = alamat `RCIS_RTSP_URL_N` dan file `zones_cctvN.yaml`), `inspect_camera.py`, `telegram_test.py`, `check_datasets.py` |
 | `dashboard/` | Laravel 13 (PHP 8.5 Homebrew; PHP XAMPP 8.0 terlalu lama). `StatsService` (agregasi di PHP supaya jalan di SQLite test), `DashboardController` (`/` Beranda: tab CCTV 1..`RCIS_CAMERAS` (bawaan 2) di atas; tiap tab berisi form lokasi + centang fitur bila belum diatur (admin), lalu hanya bagian yang dicentang: papan tugas R6, angka R2/R4/R6, kamera, denah R4, angka dapur D2/D3, slot parkir P2 + banner penuh P3, kartu "Fitur lain" untuk fitur Laporan; `?cam=N`; sejak 21 Nov tidak ada fitur Segera), `CameraController` (`PUT /cctv/{cam}`, admin, daftar fitur di `config/rcis.php`; `/laporan`: rekap, grafik, meja + riwayat, meja dibersihkan R14, jenis kelamin/usia R28, piring keluar D4, kendaraan gerbang P1 (bagian tampil bila fiturnya dicentang di salah satu CCTV); `/stats`, `/live?cam=N` (+`food_late_minutes`, `counts` = `counts_json`), `/meja/{table}?range=` riwayat sesi). Tampilan: sidebar, huruf Bricolage Grotesque + Instrument Sans, warna basil/saffron/cabai/biru, terang-gelap, `ExportController` (CSV `;`, BOM, desimal koma, pelindung rumus), `UserController` (gate `admin`), role `admin`/`petugas`. Bot Telegram: `TelegramBot` (teks perintah + pesan otomatis) dan `php artisan rcis:bot` di `routes/console.php` (long polling, hanya chat `TELEGRAM_CHAT_ID`) |
 | `colab/` | `train_restaurant_detector.ipynb` (`table`, `plate_food`, `waiter`), `train_gender_classifier.ipynb` (PA-100K), `train_kitchen_and_table_state.ipynb` (+`_kaggle`; `MODEL="meja"` → `table_state_detector.pt` dirty/clean/occupied, `MODEL="dapur"` → `kitchen_detector.pt` plate_food [+fire/smoke], `MODEL="parkir"` → `vehicle_detector.pt` motor/mobil/truk), `train_age_classifier.ipynb` (+`_kaggle`; PA-100K + children-detector → `age_classifier.pt` anak/dewasa/lansia). Model tambahan belum disambung ke mesin |
 | `tests/` | `unit/`, `integration/`, `memdb.py`. `dashboard/tests/Feature/DashboardTest.php` |
@@ -53,7 +53,7 @@ Yang diukur: masuk/keluar per pintu, duduk di area mana, lama tinggal, waktu tun
 - **Meja dibersihkan (R14):** setelah tamu pergi (meja kosong > 10 dtk atau sesi ditutup), piring sisa yang hilang ≥ `food_confirm_seconds` → `table_sessions.cleaned_at`/`clean_seconds` (dihitung dari jam terakhir duduk). Tanpa piring sisa = tidak dicatat.
 - **Zona per CCTV:** CCTV 1 `configs/zones.yaml`, CCTV N>1 `configs/zones_cctvN.yaml` (gitignored); `--zones` menang. Jenis baru `pass` (meja saji dapur) dan `slot` (slot parkir) di `draw_zones.py`.
 - **Makanan:** piring di poligon meja ≥ `food_confirm_seconds` (3) → `wait_seconds`; piring yang sudah ada sebelum duduk tidak dihitung.
-- **Staf:** (a) zona `staff` atau berhenti ≥ 2 dtk (`TABLE_VISIT_SECONDS`) di ≥ `staff_min_tables` (3) meja = permanen (`staff_place`); (b) kotak `waiter` ≥ `staff_waiter_hits` (10) kali, dinilai setelah ≥ 2× itu putaran, dan ≥ `staff_waiter_ratio` (0.6) dari seluruh putaran = TIDAK permanen (tamu berjaket gelap yang sempat dikira pelayan kembali jadi tamu). Satu orang hanya di satu meja (yang paling banyak tertutup badannya, `_at_table`). Relink ID hanya ke track yang hilang ≤ 3 dtk (`RELINK_MAX_SECONDS`) dan ukuran kotak 0.6–1.67×.
+- **Staf:** (a) zona `staff` atau berhenti ≥ 2 dtk (`TABLE_VISIT_SECONDS`) di ≥ `staff_min_tables` (3) meja = permanen (`staff_place`); (b) kotak `waiter` ≥ `staff_waiter_hits` (10) kali, dinilai setelah ≥ 2× itu putaran, dan ≥ `staff_waiter_ratio` (0.6) dari seluruh putaran = TIDAK permanen (tamu berjaket gelap yang sempat dikira pelayan kembali jadi tamu). Satu orang hanya di satu meja (yang paling banyak tertutup badannya, `_at_table`). Relink ID ke track yang hilang ≤ 3 dtk (`RELINK_MAX_SECONDS`) dan ukuran kotak 0.6–1.67×, atau sampai `visit_timeout` bila kotak baru hampir menumpuk kotak lama (IoU ≥ `SAME_SPOT_IOU` 0,5: tamu tertutup di kursinya; `uji_12` 5 mnt: kunjungan < 30 dtk 34 → 23, rata-rata 29 → 40 dtk). Sisa pecahnya kunjungan = deteksi orang (orang terpotong tepi gambar/gelap tidak terdeteksi di 30% frame), bukan relink.
 - **CCTV 2 (dapur):** hanya tab dengan video contoh `data/videos/dapur_contoh.mp4` (CCTV asli counter kafe; `uji_04` aslinya dihapus 2026-11-21 karena duplikat, CCTV asli counter kafe; hanya untuk simulasi, hapus setelah uji), lewat `/media/dapur` (`RCIS_KITCHEN_VIDEO`). Belum dianalisis. CCTV 3 dihapus atas permintaan user.
 - **Demo tanpa kamera:** `bash scripts/uji.sh video data/videos/uji_05_anuj_sample.mp4` (CCTV asli restoran; diuji 2026-11-19: 5 dari ±10 meja dikenali, meja tengah 5 orang dan meja kiri 2 orang sesuai video, 21 pelanggan, pelayan tanpa seragam tidak dikenali). Video uji yang tersisa (2026-11-21): `uji_05` dan `uji_12` ruang makan, `uji_06` restoran ramai, `uji_09` counter restoran, `uji_13` dapur, `uji_15` parkir motor, `dapur_contoh`, `sample`.
 - **Alert:** zona `restricted`; di luar `open_hour` 8 – `close_hour` 17 (cooldown 600 dtk); loitering mati (`loiter_seconds` 0).
@@ -74,13 +74,13 @@ Database asli per 2026-11-16: sudah dimigrasi ke versi restoran dan dikosongkan 
 ```bash
 PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q   # test Python
 cd dashboard && php artisan test                                                # test Laravel (SQLite memori)
-bash scripts/uji.sh demo          # 3 CCTV dari video (1 ruang makan uji_05, 2 dapur uji_13, 3 parkiran uji_15), rcis asli
+bash scripts/uji.sh demo          # 3 CCTV dari video (1 ruang makan uji_05, 2 dapur uji_13, 3 parkiran uji_15 + configs/demo_parkiran.yaml: 4 slot + garis gerbang), rcis asli. uji_05 hanya 59 dtk dan diulang: tiap putaran orang yang sama jadi kunjungan baru (angka kunjungan demo terlalu tinggi)
 bash scripts/run_engine.sh        # engine: --rtsp --web, caffeinate
 bash scripts/run_dashboard.sh     # Laravel 0.0.0.0:8080
 bash scripts/autostart.sh install|uninstall|status
 PYTHONPATH=src .venv/bin/python -m rcis.cli --camera 2 --video FILE --loop --realtime --web   # CCTV kedua (setelah uji.sh)
 bash scripts/bersihkan.sh        # sisa proses RCIS setelah terminal ditutup paksa
-python scripts/draw_zones.py --source rtsp   # gambar pintu (engine harus mati)
+python scripts/draw_zones.py --source rtsp [--camera N]   # gambar pintu/slot/meja saji (engine harus mati)
 ```
 
 **MariaDB sementara (port 3307), untuk test nyata oleh Claude:**
@@ -91,7 +91,7 @@ $X/bin/mysql_install_db --no-defaults --basedir=$X --datadir="$T/data" --auth-ro
 $X/sbin/mysqld --no-defaults --basedir=$X --datadir="$T/data" --port=3307 --bind-address=127.0.0.1 --socket=mysql.sock --pid-file="$T/mysqld.pid" &
 $X/bin/mysql --no-defaults -h127.0.0.1 -P3307 -uroot < dashboard/database/rcis.sql
 # engine: RCIS_MYSQL_HOST=127.0.0.1 RCIS_MYSQL_PORT=3307 RCIS_MYSQL_USER=root RCIS_MYSQL_PASSWORD= RCIS_BACKUP_DIR=$T/backups TELEGRAM_TOKEN= TELEGRAM_CHAT_ID=
-#         + --detection-config salinan dengan exports_dir/alerts_dir di $T
+#         + --detection-config salinan dengan alerts_dir di $T
 # dashboard: DB_HOST=127.0.0.1 DB_PORT=3307 DB_USERNAME=root DB_PASSWORD= (+ ADMIN_* sementara, php artisan db:seed --force)
 $X/bin/mysqladmin --no-defaults -h127.0.0.1 -P3307 -uroot shutdown && rm -rf "$T"
 ```
@@ -112,7 +112,7 @@ cd models && YOLO_AUTOINSTALL=False /tmp/cml/bin/python -c "from ultralytics imp
 - Area grid otomatis, bukan nomor meja per meja (nomor tertukar saat meja dipindah).
 - Jenis rombongan dari ukuran kelompok di meja; label keluarga/pasangan ditolak. Usia (kelompok) dan jenis kelamin per kunjungan diizinkan sejak 2026-11-20 (lihat Aturan 2).
 - Pintu digambar sekali (pintu tidak berpindah), dengan cadangan sisi gambar.
-- Dashboard satu halaman (pilihan user). Laravel + MySQL untuk multi-user; SQLite dan dashboard FastAPI lama sudah dihapus. Python `--web` hanya video/heatmap/foto.
+- Dashboard satu halaman (pilihan user). Laravel + MySQL untuk multi-user; SQLite dan dashboard FastAPI lama sudah dihapus. Python `--web` hanya video/foto alert.
 - Dataset Ramada tidak dipakai (meja tidak dilabeli → merusak class `table`).
 - CoreML untuk orang (GPU ~92% → ~16%, 26.9 FPS di video contoh); `.pt` cadangan.
 - Satu kamera per proses; multi-kamera, HTTPS, POS, alert kapasitas belum dikerjakan.
@@ -125,10 +125,10 @@ cd models && YOLO_AUTOINSTALL=False /tmp/cml/bin/python -c "from ultralytics imp
 
 ## Status (2026-11-19)
 
-- 99 test Python + 32 test Laravel lulus (2026-11-21, setelah fitur Segera dibuat; belum di-commit). Semua perubahan sampai 20 Nov sudah di-commit dan di-push ke `origin/main` (GitHub `agusrisky-27/bardi-cctv`).
+- 105 test Python + 33 test Laravel lulus (2026-11-23, setelah perbaikan audit; belum di-commit). Semua perubahan sampai 20 Nov sudah di-commit dan di-push ke `origin/main` (GitHub `agusrisky-27/bardi-cctv`).
 - Model restoran v2 terpasang (P 0.949, R 0.907, mAP50 0.937). DB `rcis` asli dimigrasi 2026-11-19 (backup `data/backups/rcis_sebelum_bot_2026-11-19.sql`); `data/uji` dihapus.
 - Rencana fitur (asisten manajer): `rancangan_ide/`. Berikutnya: zona dapur, tunggu disapa, meja dibersihkan, papan tugas.
-- Video macet = Wi-Fi kamera, bukan mesin (diukur 2026-11-19: stream 101 1080p mentah 7 FPS, macet sampai 6,9 dtk, putus; stream 102 640x360 20 FPS stabil). `.env` sekarang pakai `/Streaming/Channels/102`; kembali ke 101 kalau sinyal kamera kuat. Sambung ulang pertama 0,5 dtk (`_retry_delay`). Probe FFmpeg singkat (analyzeduration/probesize/nobuffer) menurunkan FPS: jangan dipakai.
+- Video macet = Wi-Fi kamera, bukan mesin (diukur 2026-11-19: stream 101 1080p mentah 7 FPS, macet sampai 6,9 dtk, putus; stream 102 640x360 20 FPS stabil). `.env` sekarang pakai `/Streaming/Channels/102`; kembali ke 101 kalau sinyal kamera kuat. Sambung ulang pertama 0,5 dtk (`_retry_delay`), lalu dicoba terus (`max_reconnect_attempts` 0 sejak 2026-11-23; dulu berhenti setelah 10 kali dan `uji.sh` ikut mematikan dashboard + bot). Probe FFmpeg singkat (analyzeduration/probesize/nobuffer) menurunkan FPS: jangan dipakai.
 - IP kamera sering berubah (terakhir `192.168.88.37`); cari port 8554 di subnet Mac, ganti hanya bagian host di `.env`. ONVIF harus dinyalakan ulang di app BARDI setelah pairing; password ONVIF bisa berubah.
 - Beban mesin diukur 2026-11-20 (video, MariaDB sementara): RAM ±1 GB, CPU 30–48% dari 1 core (M4 10 core). Menurunkan FPS (15 → 6) atau `OMP_NUM_THREADS` hampir tidak mengubah CPU, jadi jangan dipakai sebagai solusi panas. Decode video 720p ±13% CPU.
 - Panas 3 CCTV diukur 2026-11-21 (demo, MariaDB sementara, GPU dari `ioreg`): sebelum GPU 82%, CPU total 100% dari 1 core, RAM 2,5 GB; penyebab utama detektor restoran `.pt` di GPU (tanpa detektor: GPU 29%). Setelah detektor restoran CoreML + batas FPS (video `--realtime` ikut `max_fps` 12, dapur/parkiran 5 FPS): GPU 11%, CPU 73%, RAM 2,1 GB; deteksi sama (6 meja, 2 pegawai, 4 motor; CoreML vs `.pt` di 6 frame: meja dan piring identik).

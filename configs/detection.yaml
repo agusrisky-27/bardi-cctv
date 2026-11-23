@@ -27,7 +27,6 @@ tracking:
   lost_track_buffer_frames: 50 # processed frames to keep a lost track (~5 s: 20 FPS camera / frame_stride 2)
   minimum_matching_threshold: 0.80
   minimum_consecutive_frames: 3 # Minimum detections before confirming track
-  trajectory_history_length: 60 # Number of historical footpoints to store for trail visualization
 
 visualization:
   show_bounding_boxes: true
@@ -42,7 +41,6 @@ visualization:
 # Restaurant analytics thresholds (seconds unless noted). Tune here, never hardcode.
 analytics:
   zones_path: "configs/zones.yaml"     # doors (and optional zones), create with: python scripts/draw_zones.py
-  exports_dir: "data/exports"          # heatmap.npy / heatmap.png land here
   frame_stride: 2                      # process every 2nd frame (target 5-10 FPS on Mac)
   max_fps: 12                          # camera (RTSP): ~10 frames/s shown (20 FPS camera); the fanless MacBook Air got hot at ~24
   sitting_min_seconds: 5               # person box touching a detected table this long = seated (feet jump around, uji 2026-11-19)
@@ -58,8 +56,6 @@ analytics:
   table_margin: 0.25                   # widen each table box by 25% per side: diners' feet are beside the table
   area_grid: [1, 1]                    # room areas [rows, cols], 1-3 each. [1, 1] = whole room (small test room),
                                        # [3, 3] = depan/tengah/belakang x kiri/tengah/kanan (restaurant)
-  heatmap_scale: 0.25                  # heatmap grid = frame size x this
-  heatmap_save_every_seconds: 60
   staff_min_tables: 3                  # walking to >= 3 different tables = waiter, not a guest (0 = off)
   staff_waiter_hits: 10                # waiter-detector overlaps before a track counts as staff, judged over >= 20 detector rounds
   staff_waiter_ratio: 0.6              # ...and in >= 60% of detector rounds (guests got stray 'waiter' boxes, uji 2026-11-17)

@@ -33,6 +33,8 @@ class Parking:
         self.w, self.h = frame_wh
         self.count_in = self.count_out = 0
         self._vehicles_now = 0
+        self._now = 0.0
+        self._at_capacity_t = -1e18  # last time the vehicle count reached parking_capacity
         self._state: Dict[str, dict] = {z.name: {"since": None, "last": -1e18, "occupied": False} for z in self.slots}
         self._full = False
 
@@ -42,10 +44,16 @@ class Parking:
     def full(self) -> bool:
         if self.slots:
             return all(s["occupied"] for s in self._state.values())
-        return 0 < self.cfg.parking_capacity <= self._vehicles_now
+        if self.cfg.parking_capacity <= 0:
+            return False
+        # a box missed for a few frames is not "free": stay full until below capacity for slot_confirm_seconds
+        return self._vehicles_now >= self.cfg.parking_capacity or (
+            self._full and self._now - self._at_capacity_t < self.cfg.slot_confirm_seconds)
 
     def update(self, detections: sv.Detections, t: float) -> List[Alert]:
-        self._vehicles_now = len(detections)
+        self._vehicles_now, self._now = len(detections), t
+        if 0 < self.cfg.parking_capacity <= self._vehicles_now:
+            self._at_capacity_t = t
         if len(detections) and detections.tracker_id is not None:
             for gate, line in self.gates:
                 ins, outs = line.trigger(detections)

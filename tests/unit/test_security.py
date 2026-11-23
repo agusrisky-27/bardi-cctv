@@ -31,8 +31,7 @@ def _setup(tmp_path, **sec):
                           "  - {name: meja, kind: table, polygon: [[0.0, 0.5], [0.4, 0.5], [0.4, 0.9], [0.0, 0.9]]}\n")
     storage = memory_storage()
     zones, line = load_zones(zones_yaml, W, H)
-    analytics = RestaurantAnalytics(AnalyticsConfig(exports_dir=str(tmp_path), heatmap_save_every_seconds=1e9,
-                                                    sitting_min_seconds=5),
+    analytics = RestaurantAnalytics(AnalyticsConfig(sitting_min_seconds=5),
                                     (W, H), zones, line, storage)
     sent = []
     security = Security(SecurityConfig(alerts_dir=str(tmp_path / "alerts"), **sec), storage,
@@ -118,7 +117,7 @@ def test_alert_row_and_snapshot_endpoint(tmp_path):
     kind, snapshot = storage.conn.execute("SELECT type, snapshot_path_blurred FROM alerts").fetchone()
     name = Path(snapshot).name
     assert kind == "restricted_zone" and name.endswith(".jpg")
-    client = TestClient(create_app(None, tmp_path, alerts_dir=tmp_path / "alerts"))
+    client = TestClient(create_app(None, alerts_dir=tmp_path / "alerts"))
     assert client.get(f"/alert-snapshot/{name}").status_code == 200
     assert client.get("/alert-snapshot/..%2Fweb.db").status_code == 404
     assert client.get("/alert-snapshot/missing.jpg").status_code == 404
@@ -145,3 +144,19 @@ def test_purge_snapshots_deletes_only_old_jpgs(tmp_path):
     assert purge_snapshots(tmp_path, 30, now) == 1
     assert not old.exists() and new.exists() and other.exists()
     assert purge_snapshots(tmp_path / "missing", 30, now) == 0  # folder not created yet
+
+
+def test_photo_alert_goes_to_every_chat_in_the_list(monkeypatch):
+    import sys
+    import types
+
+    from rcis.security import telegram_sender_from_env
+
+    sent = []
+    fake = types.SimpleNamespace(post=lambda url, data, files, timeout: sent.append(data["chat_id"])
+                                 or types.SimpleNamespace(raise_for_status=lambda: None))
+    monkeypatch.setitem(sys.modules, "requests", fake)
+    monkeypatch.setenv("TELEGRAM_TOKEN", "t")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "123, -456")  # same list format the Laravel bot reads
+    telegram_sender_from_env()("alert", b"jpg")
+    assert sent == ["123", "-456"]

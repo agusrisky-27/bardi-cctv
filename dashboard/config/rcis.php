@@ -1,7 +1,7 @@
 <?php
 
 return [
-    // Python engine started with --web (live video, heatmap, blurred alert photos). Empty = hide those parts.
+    // Python engine started with --web (live video, blurred alert photos). Empty = hide those parts.
     // 127.0.0.1 is swapped for the Mac's address automatically when the dashboard is opened from a phone.
     'engine_url' => rtrim((string) env('RCIS_ENGINE_URL', ''), '/'),
     // Same value as RCIS_WEB_PASSWORD in the Python .env: lets logged-in users open the video without a password prompt

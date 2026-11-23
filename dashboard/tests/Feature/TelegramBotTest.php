@@ -79,6 +79,19 @@ class TelegramBotTest extends TestCase
         $this->assertStringNotContainsString('offline', implode(' ', $this->bot()->due(CarbonImmutable::parse('2026-11-19 22:00:00'))));
     }
 
+    public function test_offline_alert_for_a_kitchen_cctv_names_it(): void
+    {
+        config(['rcis.cameras' => 2]);
+        DB::table('cameras')->insert(['id' => 2, 'location' => 'dapur', 'features' => '["D1"]', 'updated_at' => now()]);
+        $bot = $this->bot();
+        $this->live('2026-11-19 14:00:00');  // CCTV 1 engine writes, CCTV 2 never wrote
+        $bot->due(CarbonImmutable::parse('2026-11-19 13:55:00'));
+        $alerts = $bot->due(CarbonImmutable::parse('2026-11-19 14:01:00'));
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('CCTV 2', $alerts[0]);
+        $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 14:02:00')));  // once per offline spell
+    }
+
     public function test_daily_report_is_sent_once_after_report_time(): void
     {
         DB::table('visits')->insert(['track_id' => 1, 'entered_at' => '2026-11-19 12:10:00', 'exited_at' => '2026-11-19 12:50:00',

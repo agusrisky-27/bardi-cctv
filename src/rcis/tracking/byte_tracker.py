@@ -1,21 +1,14 @@
-"""
-ByteTrack tracker implementation adhering to the BaseTracker interface.
-"""
+"""ByteTrack tracker (ultralytics BYTETracker) returning supervision.Detections with tracker_id."""
 
 from __future__ import annotations
 
-from collections import deque
-import logging
 from types import SimpleNamespace
-from typing import Deque, Dict, List, Optional, Tuple
+from typing import Optional
 import numpy as np
 import supervision as sv
 from ultralytics.trackers.byte_tracker import BYTETracker
 
 from rcis.config.settings import TrackingConfig
-from rcis.tracking.base import BaseTracker, calculate_footpoints
-
-logger = logging.getLogger("rcis.tracking.byte")
 
 
 class _DetectionProxy:
@@ -43,7 +36,7 @@ class _DetectionProxy:
         return len(self.xyxy)
 
 
-class ByteTrackTracker(BaseTracker):
+class ByteTrackTracker:
     """
     ByteTrack multi-object tracker wrapping the native Kalman-filter BYTETracker algorithm.
     """
@@ -60,9 +53,6 @@ class ByteTrackTracker(BaseTracker):
             fuse_score=True,
         )
         self._tracker = BYTETracker(self._args)
-        # Dictionary storing historical footpoint trajectories per track_id
-        self._trajectories: Dict[int, Deque[Tuple[float, float]]] = {}
-        self._max_history = self.config.trajectory_history_length
 
     def update(self, detections: sv.Detections) -> sv.Detections:
         """
@@ -93,43 +83,9 @@ class ByteTrackTracker(BaseTracker):
         scores = tracked_output[:, 5]
         class_ids = tracked_output[:, 6].astype(int)
 
-        # Update historical footpoints for active tracks
-        footpoints = calculate_footpoints(xyxy)
-        active_ids = set()
-        for idx, tid in enumerate(track_ids):
-            active_ids.add(tid)
-            if tid not in self._trajectories:
-                self._trajectories[tid] = deque(maxlen=self._max_history)
-            fx, fy = float(footpoints[idx, 0]), float(footpoints[idx, 1])
-            self._trajectories[tid].append((fx, fy))
-
-        # Evict stale trajectories that are no longer in tracker's active or lost buffer
-        all_tracker_ids = {
-            t.track_id for t in (self._tracker.tracked_stracks + self._tracker.lost_stracks)
-        }
-        for tid in list(self._trajectories.keys()):
-            if tid not in all_tracker_ids:
-                del self._trajectories[tid]
-
         return sv.Detections(
             xyxy=xyxy,
             confidence=scores,
             class_id=class_ids,
             tracker_id=track_ids,
         )
-
-    def get_trajectory(self, track_id: int) -> List[Tuple[float, float]]:
-        """
-        Retrieve footpoint trajectory for a given track ID.
-        """
-        if track_id in self._trajectories:
-            return list(self._trajectories[track_id])
-        return []
-
-    def reset(self) -> None:
-        """
-        Reset internal Kalman filter and trajectory buffers.
-        """
-        self._tracker = BYTETracker(self._args)
-        self._trajectories.clear()
-        logger.info("ByteTrack tracker reset.")

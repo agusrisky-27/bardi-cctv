@@ -7,14 +7,12 @@ import pytest
 import supervision as sv
 
 from rcis.config.settings import DetectionConfig
-from rcis.detection.base import BaseDetector
 from rcis.detection.yolo_detector import YOLODetector
 
 
 def test_detector_initialization():
     config = DetectionConfig(model_path="models/yolo11n.pt", device="cpu")
     detector = YOLODetector(config)
-    assert isinstance(detector, BaseDetector)
     assert detector.device == "cpu"
     assert detector.model_name == "yolo11n.pt"
 

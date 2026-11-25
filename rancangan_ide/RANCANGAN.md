@@ -4,13 +4,12 @@ Rancangan sistem RCIS (*Restaurant CCTV Intelligence System*): cara kerja, lokas
 
 Dokumen terkait (semua di folder `rancangan_ide/`, kecuali CLAUDE.md):
 
-1. `FITUR.md`: daftar semua fitur per lokasi dan statusnya.
+1. `FITUR.md`: satu-satunya daftar fitur: cara memilih fitur per CCTV, semua fitur per lokasi, dan statusnya.
 2. `NOTULEN.md`: video dan data yang perlu dicari tim data.
 3. `ALAT_DAN_BAHAN.md`: alat yang perlu dibeli, harga, dan perkiraan biaya.
 4. `PEMBAGIAN_TUGAS.md`: pembagian kerja 3 orang (2 build, 1 data).
-5. `PILIH_FITUR_CCTV.md`: pilih lokasi dan fitur per CCTV di tab Beranda.
-6. `DATA_TRAINING.md`: dataset yang siap di-training (usia, parkiran) dan video YouTube untuk uji.
-7. `CLAUDE.md` (folder utama): aturan wajib untuk AI agent.
+5. `DATA_TRAINING.md`: dataset yang siap di-training (usia, parkiran) dan video YouTube untuk uji.
+6. `CLAUDE.md` (folder utama): aturan wajib untuk AI agent.
 
 ---
 
@@ -39,7 +38,7 @@ Dokumen terkait (semua di folder `rancangan_ide/`, kecuali CLAUDE.md):
 
 ## 3. Cara restoran memilih fitur
 
-Diperbarui 20 Nov: lokasi dan fitur dipilih **per CCTV** di tab Beranda. Detail dan status pengerjaan: `PILIH_FITUR_CCTV.md`.
+Diperbarui 20 Nov: lokasi dan fitur dipilih **per CCTV** di tab Beranda. Detail dan status pengerjaan: `FITUR.md` bagian 1.
 
 1. Tim memasang kamera dan mini PC, lalu menambahkan kamera di web: CCTV 1, CCTV 2, CCTV 3.
 2. Untuk tiap CCTV, pemilik memilih lokasinya: ruang makan, dapur, atau parkiran.
@@ -73,7 +72,7 @@ Diperbarui 20 Nov: lokasi dan fitur dipilih **per CCTV** di tab Beranda. Detail 
 
 ## 6. Rancangan teknis (kontrak bersama)
 
-Diperbarui 20 Nov (`PILIH_FITUR_CCTV.md`): tabel `features` diganti tabel `cameras` per CCTV (`id`, `location`, `features` JSON), `live_status.id` = nomor CCTV, port video 8000 + nomor − 1, alamat kamera `RCIS_RTSP_URL` / `RCIS_RTSP_URL_2` / `RCIS_RTSP_URL_3`, mesin memakai `--camera N`. Poin 2–7 di bawah yang bertentangan mengikuti dokumen itu.
+Diperbarui 20 Nov (`FITUR.md` bagian 1): tabel `features` diganti tabel `cameras` per CCTV (`id`, `location`, `features` JSON), `live_status.id` = nomor CCTV, port video 8000 + nomor − 1, alamat kamera `RCIS_RTSP_URL` / `RCIS_RTSP_URL_2` / `RCIS_RTSP_URL_3`, mesin memakai `--camera N`. Poin 2–7 di bawah yang bertentangan mengikuti bagian itu.
 
 Semua orang dan AI agent wajib mengikuti bagian ini. Perubahan hanya kalau semua setuju, lalu dokumen ini diperbarui.
 

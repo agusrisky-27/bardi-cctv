@@ -6,7 +6,7 @@ Catatan untuk rekan yang mencari video CCTV dan data. Diperbarui 20 November 202
 
 ## 0. Data untuk fitur versi 1 (untuk tim data)
 
-Daftar fitur versi 1 ada di `FITUR.md` bagian "Versi 1". Untuk tiap lokasi: benda yang harus dikenali model, dan apakah datanya sudah ada.
+Daftar fitur dan statusnya ada di `FITUR.md`. Untuk tiap lokasi: benda yang harus dikenali model, dan apakah datanya sudah ada.
 
 ### Ruang makan
 

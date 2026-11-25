@@ -1,4 +1,4 @@
-"""Per-CCTV settings from the dashboard (table `cameras`): rancangan_ide/PILIH_FITUR_CCTV.md."""
+"""Per-CCTV settings from the dashboard (table `cameras`): rancangan_ide/FITUR.md section 1."""
 import json
 import sqlite3
 import sys

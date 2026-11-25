@@ -1,5 +1,5 @@
 """
-Per-CCTV settings chosen in the dashboard (table `cameras`, rancangan_ide/PILIH_FITUR_CCTV.md).
+Per-CCTV settings chosen in the dashboard (table `cameras`, rancangan_ide/FITUR.md section 1).
 
 One engine process per CCTV: `python -m rcis.cli --camera N`. Camera N reads its RTSP address from
 RCIS_RTSP_URL (N = 1) or RCIS_RTSP_URL_N, serves video on port 8000 + N - 1 and writes live_status row N.

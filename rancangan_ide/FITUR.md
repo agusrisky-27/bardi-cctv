@@ -1,164 +1,163 @@
 # Fitur RCIS
 
-Daftar semua fitur yang bisa dipilih restoran, per lokasi. Diperbarui 21 November 2026. Cara memilih fitur ada di `RANCANGAN.md` bagian 3.
+Satu-satunya daftar fitur RCIS: cara restoran memilih fitur per CCTV, lalu semua fitur per lokasi dengan statusnya. Diperbarui 25 November 2026. Menggantikan `PILIH_FITUR_CCTV.md` (digabung ke sini).
 
-Keterangan dalam kurung:
+Kode fitur (R6, D3, P2, ...) dipakai di dashboard (`dashboard/config/rcis.php`), di `PEMBAGIAN_TUGAS.md`, dan di `NOTULEN.md`.
 
-- kode fitur, dipakai restoran saat memilih (contoh: R6);
-- persiapan, kalau ada: zona, training, atau alat (lihat `RANCANGAN.md` bagian 5).
+Status:
 
----
+- **Jalan**: sudah dibuat dan lulus test. Catatan menyebut kalau belum diuji di kamera asli.
+- **Sebagian**: sebagian sudah jalan, sisanya disebut di catatan.
 
-## Versi 1: fitur umum (dikerjakan dulu)
+Bagian 2 = fitur yang sudah ada. Bagian 3 = rekomendasi fitur berikutnya (belum dibuat), urut dari yang paling layak dikerjakan dulu.
 
-Dipilih supaya ringan dan semuanya memakai pelacakan orang atau kendaraan yang sudah ada. Fitur lain di bawah menyusul setelah versi 1 stabil.
-
-### Semua kamera
-
-1. Hitung orang yang lewat dan orang di area sekarang
-2. Kamera mati, peringatan Telegram (U3)
-3. Rekap harian Telegram (U5) dan unduh Excel (U6)
-
-### Ruang makan
-
-1. Jumlah pengunjung dan grafik per jam (R1) ✅
-2. Orang di dalam sekarang (R2) ✅
-3. Denah meja: kosong, terisi, menunggu makanan (R4) ✅
-4. Waktu tunggu makanan (R6) ✅
-5. Lama duduk (R7) ✅
-6. Ukuran rombongan per meja (R11) ✅ data ada, belum tampil
-8. Lama meja dibersihkan setelah tamu pergi (R14) ✅ sejak 21 Nov, di Laporan; belum diuji di kamera
-7. Jenis kelamin dan kelompok usia pengunjung (R28) ✅ sejak 21 Nov, di Laporan; lansia masih lemah
-
-### Dapur
-
-1. Jumlah pegawai di dapur sekarang (D1) ✅
-2. Dapur kosong di jam buka (D2) ✅ sejak 21 Nov
-3. Piring keluar per jam (D4) ✅ sejak 21 Nov; piring dari detektor restoran sampai model dapur di-training
-4. Lama piring menunggu diantar (D3) ✅ sejak 21 Nov; idem
-
-Lama masak per makanan tidak masuk versi 1: kamera tidak tahu kapan sebuah pesanan mulai dimasak. Perlu tablet dapur atau kasir (D7).
-
-### Parkiran (antisipasi restoran yang punya parkiran)
-
-1. Kendaraan di parkiran sekarang: motor, mobil, bus/truk (P8) ✅ sejak 20 Nov
-2. Mobil dan motor masuk/keluar per jam (P1) ✅ sejak 21 Nov; garis gerbang digambar sekali. Motor yang melintas terdeteksi YOLO bawaan; motor parkir rapat lebih baik dengan `MODEL = "parkir"`
-3. Slot parkir terisi atau kosong (P2) ✅ sejak 21 Nov; slot digambar sekali
-4. Peringatan parkir penuh (P3) ✅ sejak 21 Nov
+Kolom "Tampil di" = tempat pemilik melihat fitur itu setelah dicentang: Beranda (tab CCTV), Laporan, atau Telegram. Tanda "-" berarti tidak bisa dicentang (selalu ikut).
 
 ---
 
-## Paket dasar (selalu ikut)
+## 1. Cara memilih fitur per CCTV
 
-### Sudah jalan
+Disepakati dengan user 20 November 2026.
 
-1. Login, akun admin dan petugas (U1)
-2. Video kamera langsung per tab (U2)
-3. Tanda kamera mati, dengan peringatan Telegram (U3)
-4. Bot Telegram: /status, /tugas, /rekap, /meja, /diam (U4)
-5. Rekap harian Telegram jam 17:30 (U5)
-6. Unduh rekap Excel (U6)
-7. Orang masuk area terlarang (U7, zona)
-8. Gerakan di luar jam buka (U8)
+1. Tim memasang kamera dan memasukkan alamatnya (`RCIS_RTSP_URL`, `RCIS_RTSP_URL_2`, ... di `.env`). Pemilik tidak mengetik alamat kamera karena berisi password.
+2. Beranda punya tab CCTV 1, CCTV 2, dan seterusnya. Jumlah awal dari `RCIS_CAMERAS` di `dashboard/.env` (bawaan 2); CCTV lain bisa ditambah dari web.
+3. Tab yang belum diatur menampilkan form: pilih lokasi (Ruang makan / Dapur / Parkiran), lalu centang fitur. Hanya fitur lokasi itu yang muncul.
+4. Setelah disimpan, tab hanya menampilkan yang dicentang, dan namanya jadi "CCTV 1 · Ruang makan". Tombol "Ubah pengaturan" untuk mengubahnya lagi.
+5. Hanya admin yang boleh mengatur. Petugas melihat "CCTV ini belum diatur, minta admin".
+6. Video kamera selalu tampil di tiap tab.
 
-### Belum dibuat
+Cara kerja teknis:
 
-1. Perbandingan per minggu (U9)
+- Tabel `cameras`: `id` (nomor CCTV), `name`, `enabled`, `location`, `features` (JSON daftar kode), `cleaning` (jadwal R15).
+- Mesin dijalankan per CCTV: `python -m rcis.cli --camera N`. Mesin menulis `live_status` baris N dan menyiarkan video di port `8000 + N − 1`.
+- Mesin membaca centangan saat mulai, supaya lebih ringan:
+    - detektor meja/piring/pelayan hanya dimuat kalau ada fitur meja (R4, R6, R7, R11, R13, R14, R15, R18, R19);
+    - model jenis kelamin dan usia hanya kalau R28 dicentang;
+    - CCTV dapur/parkiran hanya menulis angka live, peringatan, piring dapur, dan kendaraan; bukan kunjungan atau sesi meja;
+    - CCTV yang belum diatur: semua aktif.
+- Demo 3 CCTV: `bash scripts/uji.sh demo` (1 ruang makan, 2 dapur, 3 parkiran).
 
----
-
-## Ruang makan
-
-### Sudah jalan
-
-1. Jumlah pelanggan dan grafik per jam (R1)
-2. Orang di dalam sekarang (R2)
-3. Denah meja langsung: kosong, menunggu, makan (R4)
-4. Papan tugas: meja menunggu makanan, merah kalau lewat 20 menit (R5)
-5. Waktu tunggu makanan (R6)
-6. Lama duduk dan perputaran meja (R7)
-7. Meja paling sering dipakai (R8)
-8. Riwayat per meja, untuk komplain (R9)
-9. Pisahkan pelayan dan tamu (R10; pelayan tanpa seragam perlu zona area staf)
-10. Meja dibersihkan: lama dari tamu pergi sampai piring sisa hilang dari meja (R14; dibuat 21 Nov, belum diuji di kamera. Yang dilihat hanya piring/makanan, gelas kosong belum)
-11. Kelompok usia dan jenis kelamin per kunjungan, di Laporan (R28; dibuat 21 Nov. Lansia masih sering tidak tertebak, F1 0,132)
-
-### Sebagian
-
-1. Masuk dan keluar per pintu (R3, zona). Garis pintu belum digambar.
-
-### Data ada, disembunyikan dari web
-
-1. Ukuran rombongan: sendiri, berdua, 3–4, 5+ (R11)
-2. Heatmap area ramai (R12)
-
-### Belum dibuat
-
-1. Tamu belum disapa pelayan (R13, zona)
-2. Cek pagi siap buka jam 09:00, foto buram ke Telegram (R15)
-3. Tamu menunggu meja di pintu (R16, zona)
-4. Tamu pergi tanpa duduk (R17, zona)
-5. Peringatan restoran penuh (R18)
-6. Ruang makan tanpa pelayan 5 menit atau lebih (R19, zona)
-7. Tamu memanggil dengan angkat tangan (R20, model pose siap pakai)
-8. Antrean kasir dan lama antre (R21, zona)
-9. Coffee shop: dari pesan sampai minuman diterima (R22, mungkin training)
-10. Saran meja untuk tamu baru (R23, butuh R14)
-11. Skor layanan harian (R24, butuh R6, R13, R14)
-12. Kursi terbuang: meja besar diisi 1–2 orang (R25, butuh data 2 minggu)
-13. Saran jumlah pelayan per jam (R26, butuh data 4 minggu)
-14. Perkiraan ramai besok (R27, butuh data 4 minggu)
-15. Komposisi tamu per jam dan per hari: usia dan jenis kelamin (R29, butuh R28)
-16. Usia dan jenis kelamin per meja / rombongan (R30, butuh R28)
-17. Hubungkan usia dan jenis kelamin dengan menu yang dipesan (R31, butuh R28 + alat: kasir/POS)
+Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 
 ---
 
-## Dapur
+## 2. Fitur yang sudah ada
 
-Kamera di atas meja saji. Area masak tidak dianalisis karena tertutup badan pegawai.
+### 2.1 Semua kamera (selalu ikut)
 
-### Sudah jalan (21 Nov; diuji dengan video, belum dengan kamera dapur asli)
+| Kode | Fitur | Status | Tampil di | Catatan |
+|---|---|---|---|---|
+| U1 | Login, akun admin dan petugas | Jalan | - | |
+| U2 | Video kamera langsung per tab | Jalan | Beranda | |
+| U3 | Tanda kamera mati + peringatan Telegram | Jalan | Beranda, Telegram | Hanya di jam buka |
+| U4 | Bot Telegram: `/status /tugas /rekap /meja /diam /bersih /bantuan` | Jalan | Telegram | |
+| U5 | Rekap harian Telegram (17:30) | Jalan | Telegram | `RCIS_REPORT_AT` |
+| U6 | Unduh rekap Excel | Jalan | Laporan | |
+| U7 | Orang masuk area terlarang | Jalan | Telegram | Perlu zona `restricted` |
+| U8 | Gerakan di luar jam buka | Jalan | Telegram | `open_hour`–`close_hour` |
 
-1. Jumlah pegawai di dapur sekarang (D1)
-2. Dapur kosong di jam buka, dengan peringatan Telegram (D2; batas `kitchen_empty_minutes` 5)
-3. Piring menunggu di meja saji terlalu lama, dengan peringatan Telegram (D3; batas `plate_late_minutes` 5). Meja saji = zona jenis `pass` di `configs/zones_cctv2.yaml`; tanpa zona = seluruh gambar
-4. Piring keluar per jam dan per hari (D4, di Laporan)
+### 2.2 Ruang makan
 
-Piring sementara dikenali oleh detektor restoran (`plate_food`). Model khusus dapur (`MODEL = "dapur"`) dipakai otomatis begitu `models/kitchen_detector.pt` ada.
+| Kode | Fitur | Status | Tampil di | Catatan |
+|---|---|---|---|---|
+| R1 | Jumlah pengunjung dan grafik per jam | Jalan | Laporan | Tanpa garis pintu = perkiraan dari jejak orang |
+| R2 | Orang di dalam sekarang | Jalan | Beranda | |
+| R3 | Masuk dan keluar per pintu | Sebagian | Laporan | Garis pintu belum digambar (`scripts/draw_zones.py`) |
+| R4 | Denah meja: kosong, terisi, menunggu makanan | Jalan | Beranda | Meja dikenali model, tidak digambar |
+| R5 | Papan tugas: meja menunggu makanan, merah setelah 20 menit | Jalan | Beranda | Ikut R6 |
+| R6 | Waktu tunggu makanan | Jalan | Beranda | |
+| R7 | Lama duduk dan perputaran meja | Jalan | Laporan | |
+| R8 | Meja paling sering dipakai | Jalan | Laporan | |
+| R9 | Riwayat per meja, untuk komplain | Jalan | Laporan | |
+| R10 | Pisahkan pelayan dan tamu | Jalan | - | Dipakai fitur lain. Tamu berbaju hitam masih bisa dikira pelayan |
+| R11 | Ukuran rombongan: sendiri, berdua, 3–4, 5+ | Jalan | Laporan | Tercatat setelah meja ditinggal |
+| R13 | Tamu belum disapa pelayan | Jalan | Beranda, Telegram | 25 Nov. Batas `RCIS_GREET_MINUTES` (5). Belum diuji di klip Baba Bistro |
+| R14 | Lama meja dibersihkan setelah tamu pergi | Jalan | Laporan | Dilihat dari piring sisa, gelas belum. Belum diuji di kamera |
+| R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Jalan | Telegram | `/bersih`, pose bawaan tanpa training |
+| R18 | Peringatan restoran penuh | Jalan | Telegram | 25 Nov. Sekali per masa penuh |
+| R19 | Ruang makan tanpa pelayan ≥ 5 menit | Jalan | Telegram | 25 Nov. Batas `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk |
+| R28 | Jenis kelamin dan kelompok usia pengunjung | Jalan | Laporan | Lansia masih lemah (F1 0,132) |
 
-### Belum dibuat
+R12 (heatmap area ramai) dihapus 23 Nov karena tidak dipakai dashboard.
 
-1. Rata-rata waktu pelayan mengambil piring (D5, model sama dengan D3)
-2. Piring kotor menumpuk di area cuci (D6, training)
-3. Lama masak per menu (D7, alat: tablet atau POS)
-4. Status pesanan untuk pembeli di restoran karcis (D8, butuh D7 + layar)
-5. Asap atau api (D9, training, prioritas rendah)
+### 2.3 Dapur
+
+Kamera di atas meja saji. Area masak tidak dianalisis karena tertutup badan pegawai. Semua baru diuji dengan video, belum dengan kamera dapur asli.
+
+| Kode | Fitur | Status | Tampil di | Catatan |
+|---|---|---|---|---|
+| D1 | Jumlah pegawai di dapur sekarang | Jalan | Beranda | |
+| D2 | Dapur kosong di jam buka | Jalan | Beranda, Telegram | `kitchen_empty_minutes` 5 |
+| D3 | Piring menunggu di meja saji terlalu lama | Jalan | Beranda, Telegram | `plate_late_minutes` 5. Meja saji = zona `pass`; tanpa zona = seluruh gambar |
+| D4 | Piring keluar per jam dan per hari | Jalan | Laporan | |
+
+Piring dapur sementara dikenali detektor restoran (`plate_food`). Model khusus dapur (`MODEL = "dapur"`) dipakai otomatis begitu `models/kitchen_detector.pt` ada.
+
+### 2.4 Parkiran
+
+CCTV "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, motor, bus, truk), lebih bagus untuk kamera rendah/dekat. Untuk kamera tinggi yang melihat ke bawah, isi `parking_model_path: models/vehicle_detector.pt` di `configs/detection.yaml`. Semua baru diuji dengan video, belum dengan kamera parkir asli.
+
+| Kode | Fitur | Status | Tampil di | Catatan |
+|---|---|---|---|---|
+| P1 | Mobil dan motor masuk/keluar per jam | Jalan | Laporan | Garis gerbang = `doors` di `configs/zones_cctv3.yaml` |
+| P2 | Slot parkir terisi atau kosong | Jalan | Beranda | Slot = zona `slot`, digambar sekali |
+| P3 | Peringatan parkir penuh | Jalan | Beranda, Telegram | Tanpa slot: `parking_capacity`. Foto diburamkan seluruhnya |
+| P8 | Kendaraan di parkiran sekarang | Jalan | Beranda | |
+
+Kamera luar ruang kena hujan dan gelap malam, dan motor yang parkir rapat bisa terhitung kurang. Uji dengan video lokasi sebelum dijanjikan ke restoran.
 
 ---
 
-## Parkiran
+## 3. Rekomendasi fitur (belum dibuat)
 
-CCTV yang diatur "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, motor, bus, truk), lebih bagus untuk kamera rendah/dekat. Untuk kamera tinggi yang melihat ke bawah, `parking_model_path: models/vehicle_detector.pt` di `configs/detection.yaml` (model training kita) lebih bagus. Diuji 20 Nov, lihat `DATA_TRAINING.md`.
+Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna untuk manajer. **Sedang** = perlu zona, data beberapa minggu, atau fitur lain dulu. **Rendah** = perlu training baru atau alat tambahan.
 
-### Sudah jalan (21 Nov; diuji dengan video, belum dengan kamera parkir asli)
+### 3.1 Semua kamera
 
-1. Mobil dan motor masuk/keluar per jam (P1, di Laporan). Garis gerbang = `doors` di `configs/zones_cctv3.yaml`
-2. Slot parkir terisi atau kosong sekarang (P2). Slot = zona jenis `slot`, digambar sekali dengan `scripts/draw_zones.py --out configs/zones_cctv3.yaml`
-3. Peringatan parkir penuh (P3): semua slot terisi, atau `parking_capacity` kendaraan bila slot tidak digambar. Foto Telegram diburamkan seluruhnya (plat nomor dan orang tidak terbaca)
+| Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
+|---|---|---|---|---|
+| U9 | Perbandingan per minggu | Tinggi | Manajer melihat minggu ini lebih ramai/lebih lambat dari minggu lalu | Data yang sudah tersimpan |
 
-### Belum dibuat
+### 3.2 Ruang makan
 
-1. Rata-rata lama parkir (P4, butuh P2)
-2. Tamu baru tiba di parkiran, supaya pelayan siap menyambut (P5, butuh P1)
-3. Kendaraan menghalangi jalan masuk atau pintu darurat (P6, zona)
-4. Orang atau kendaraan di parkiran di luar jam buka (P7, zona)
+| Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
+|---|---|---|---|---|
+| R24 | Skor layanan harian | Tinggi | Satu angka harian dari tunggu makanan, disapa, dan bersih meja | R6, R13, R14 (sudah ada) |
+| R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Tinggi | Dasar keputusan menu dan promo per jam | R28 (sudah ada) |
+| R30 | Usia dan jenis kelamin per meja / rombongan | Tinggi | Tahu tipe rombongan yang datang, misalnya keluarga dengan anak | R28 (sudah ada) |
+| R23 | Saran meja untuk tamu baru | Sedang | Pelayan langsung tahu meja bersih yang kosong | R4, R14 (sudah ada) |
+| R16 | Tamu menunggu meja di pintu | Sedang | Tamu tidak dibiarkan berdiri lama saat penuh | Zona pintu |
+| R17 | Tamu pergi tanpa duduk | Sedang | Menghitung pelanggan yang hilang karena penuh/tidak dilayani | Zona pintu, R3 |
+| R21 | Antrean kasir dan lama antre | Sedang | Tahu kapan kasir perlu tambahan orang | Zona kasir |
+| R25 | Kursi terbuang: meja besar diisi 1–2 orang | Sedang | Atur ulang susunan meja | Data 2 minggu |
+| R26 | Saran jumlah pelayan per jam | Sedang | Jadwal shift sesuai ramainya restoran | Data 4 minggu |
+| R27 | Perkiraan ramai besok | Sedang | Siapkan bahan dan pegawai | Data 4 minggu |
+| R20 | Tamu memanggil dengan angkat tangan | Rendah | Pelayan cepat datang | Model pose siap pakai, mudah salah |
+| R22 | Coffee shop: dari pesan sampai minuman diterima | Rendah | Lama layanan untuk kafe | Mungkin training |
+| R31 | Usia dan jenis kelamin dengan menu yang dipesan | Rendah | Menu laris per kelompok tamu | R28 + kasir/POS |
 
-Catatan: kamera luar ruang kena hujan dan gelap malam, dan motor yang parkir rapat bisa terhitung kurang. Uji dengan video lokasi sebelum dijanjikan ke restoran.
+### 3.3 Dapur
+
+| Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
+|---|---|---|---|---|
+| D5 | Rata-rata waktu pelayan mengambil piring | Tinggi | Makanan tidak dingin di meja saji | Model sama dengan D3 (sudah ada) |
+| D6 | Piring kotor menumpuk di area cuci | Rendah | Tahu kapan area cuci perlu bantuan | Training + video area cuci |
+| D7 | Lama masak per menu | Rendah | Menu yang lama dimasak terlihat | Tablet dapur atau POS: kamera tidak tahu kapan pesanan mulai dimasak |
+| D8 | Status pesanan untuk pembeli di restoran karcis | Rendah | Pembeli tidak bolak-balik bertanya | D7 + layar |
+| D9 | Asap atau api | Rendah | Peringatan dini kebakaran | Training |
+
+### 3.4 Parkiran
+
+| Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
+|---|---|---|---|---|
+| P4 | Rata-rata lama parkir | Tinggi | Tahu perputaran parkir dan tamu yang lama | P2 (sudah ada) |
+| P6 | Kendaraan menghalangi jalan masuk atau pintu darurat | Tinggi | Keamanan, jalur darurat tetap kosong | Zona larangan |
+| P5 | Tamu baru tiba di parkiran | Sedang | Pelayan siap menyambut | P1 (sudah ada) |
+| P7 | Orang atau kendaraan di parkiran di luar jam buka | Sedang | Keamanan malam | Zona + uji kamera malam |
 
 ---
 
-## Tidak disediakan
+## 4. Tidak disediakan
 
 1. Baca plat nomor. Plat menunjuk ke pemilik kendaraan (data pribadi, UU PDP).
 2. Pengenalan wajah dan absensi per karyawan. Privasi; absensi sudah ditangani alat sidik jari atau QR.

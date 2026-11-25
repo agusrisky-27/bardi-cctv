@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Per CCTV: where it hangs and which features the owner ticked (rancangan_ide/PILIH_FITUR_CCTV.md).
+ * Per CCTV: where it hangs and which features the owner ticked (rancangan_ide/FITUR.md section 1).
  * id = CCTV number = live_status.id written by that camera's engine.
  */
 return new class extends Migration

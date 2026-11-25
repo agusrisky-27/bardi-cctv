@@ -4,7 +4,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
+  .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
            border-radius: 10px; }
   .stats > div { padding: 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
   .stats > div:first-child { border-left: 0; }
@@ -15,6 +15,9 @@
     .stats > div { border-left: 0; border-top: 1px solid var(--line); } .stats > div:nth-child(-n+2) { border-top: 0; }
     .stats > div:nth-child(even) { border-left: 1px solid var(--line); } }
 
+  /* U9: change against the previous period; colour only where up/down means better/worse */
+  .delta { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .delta.good { color: var(--basil); } .delta.bad { color: var(--chili); }
   .chart { position: relative; height: 260px; }
   .chart.is-empty canvas { visibility: hidden; }
   .chart.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
@@ -74,11 +77,12 @@
 
   @if ($active === 'ruang_makan')
   <section class="stats" aria-label="Ringkasan">
-    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div></div>
+    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div><div class="delta" id="d_visitors"></div></div>
     <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div></div>
-    <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div></div>
-    <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div></div>
-    <div><div class="v num" id="cleaned">-</div><div class="l">Rata-rata meja dibersihkan</div></div>
+    <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
+    <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>
+    <div><div class="v num" id="cleaned">-</div><div class="l">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>
+    <div><div class="v num" id="score">-</div><div class="l" id="score_label" title="Tunggu makanan 40%, tamu disapa dalam 5 menit 30%, meja dibersihkan 30%">Skor layanan</div><div class="delta" id="d_score"></div></div>
   </section>
 
   <section class="panel">
@@ -111,6 +115,13 @@
       <div class="bars" id="age_bars"></div>
     </div>
   </section>
+  <section class="panel">
+    <div class="panelhead"><div><h2 id="mix_title">Komposisi tamu per jam</h2><p>Kapan anak, dewasa, dan lansia datang, untuk menentukan jam promo menu. Tamu yang tidak tertebak tidak ditampilkan.</p></div></div>
+    <div class="two">
+      <div class="chart"><canvas id="c_mix_age" aria-label="Grafik kelompok usia tamu"></canvas></div>
+      <div class="chart"><canvas id="c_mix_gender" aria-label="Grafik jenis kelamin tamu"></canvas></div>
+    </div>
+  </section>
   @endif
   @endif
 
@@ -119,7 +130,7 @@
   @elseif ($active === 'dapur')
   <section class="panel">
     <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2><p>Piring yang diambil pelayan dari meja saji.</p></div></div>
-    <p class="mini"><span><b id="plates">-</b>piring keluar</span><span><b id="plate_wait">-</b>rata-rata menunggu diantar</span></p>
+    <p class="mini"><span><b id="plates">-</b>piring keluar</span><span><b id="plate_wait">-</b>rata-rata menunggu diantar</span><span class="delta" id="d_plates"></span></p>
     <div class="chart"><canvas id="c_kitchen" aria-label="Grafik piring keluar dari dapur"></canvas></div>
   </section>
   @endif
@@ -130,6 +141,7 @@
   <section class="panel">
     <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2><p>Dihitung di garis gerbang parkiran. Plat nomor tidak dibaca.</p></div></div>
     <p class="mini" id="parking_types"></p>
+    <p class="delta" id="d_vehicles"></p>
     <div class="chart"><canvas id="c_parking" aria-label="Grafik kendaraan masuk dan keluar"></canvas></div>
   </section>
   @endif
@@ -175,7 +187,7 @@ async function getJSON(url) {
 }
 
 // sets: [[label, values, css color var], ...]; missing canvas = that section is not shown
-function drawChart(id, labels, sets, empty) {
+function drawChart(id, labels, sets, empty, stacked = false) {
   const canvas = document.getElementById(id);
   if (!canvas) return;
   const box = canvas.parentElement;
@@ -202,9 +214,22 @@ function drawChart(id, labels, sets, empty) {
         legend: {align: 'end', labels: {color: css('--ink-2'), boxWidth: 8, boxHeight: 8, useBorderRadius: true, borderRadius: 2, font}},
         tooltip: {backgroundColor: css('--ink'), titleColor: css('--surface'), bodyColor: css('--surface'), titleFont: {...font, weight: 600},
                   bodyFont: font, padding: 10, cornerRadius: 6, boxWidth: 8, boxHeight: 8, boxPadding: 4, usePointStyle: true}},
-      scales: {x: {grid: {display: false}, border: {color: css('--line-strong')}, ticks: {...tick, maxRotation: 0, autoSkip: true}},
-               y: {grid: {color: css('--grid')}, border: {display: false, dash: [3, 3]}, ticks: {...tick, precision: 0, padding: 8}, beginAtZero: true}}},
+      scales: {x: {stacked, grid: {display: false}, border: {color: css('--line-strong')}, ticks: {...tick, maxRotation: 0, autoSkip: true}},
+               y: {stacked, grid: {color: css('--grid')}, border: {display: false, dash: [3, 3]}, ticks: {...tick, precision: 0, padding: 8}, beginAtZero: true}}},
   });
+}
+
+// U9: "▲ 12% dari minggu lalu" (counts) or "▼ 3 mnt ..." (durations). better: 'up' | 'down' | null (no colour)
+function delta(id, now, prev, label, {dur: isDur = false, pts = false, better = null} = {}) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.className = 'delta';
+  if (now == null || prev == null || (!isDur && !pts && !prev)) { el.textContent = prev === 0 && now ? `▲ naik ${label} (sebelumnya 0)` : ''; return; }
+  const diff = now - prev;
+  if (Math.abs(diff) < (isDur ? 30 : 0.5)) { el.textContent = label.replace(/^dari/, 'sama dengan'); return; }
+  const text = isDur ? durText(Math.abs(diff)) : pts ? `${Math.round(Math.abs(diff))} poin` : `${Math.round(100 * Math.abs(diff) / prev)}%`;
+  el.textContent = `${diff > 0 ? '▲' : '▼'} ${text} ${label}`;
+  if (better) el.classList.add((diff > 0) === (better === 'up') ? 'good' : 'bad');
 }
 
 async function loadStats() {
@@ -226,6 +251,9 @@ async function loadStats() {
       countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
       countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
       countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));
+      const sv = s.service, part = v => v == null ? '-' : v;  // R24
+      countUp(document.getElementById('score'), sv.score == null ? '-' : `${sv.score}<small>/100</small>`);
+      document.getElementById('score_label').title = `Tunggu makanan ${part(sv.food)} (40%), tamu disapa ${part(sv.greet)} (30%), meja dibersihkan ${part(sv.clean)} (30%)`;
       const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
       document.getElementById('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
       document.getElementById('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
@@ -241,6 +269,19 @@ async function loadStats() {
     setHTML('parking_title', `Kendaraan masuk dan keluar ${per}`);
     const plates = document.getElementById('plates');
     if (plates) { countUp(plates, esc(s.kitchen.plates)); countUp(document.getElementById('plate_wait'), dur(s.kitchen.avg_wait_seconds)); }
+    const p = s.previous;
+    delta('d_visitors', s.visitors, p.visitors, p.label, {better: 'up'});
+    delta('d_food_wait', s.avg_food_wait_seconds, p.avg_food_wait_seconds, p.label, {dur: true, better: 'down'});
+    delta('d_seated', s.avg_seated_seconds, p.avg_seated_seconds, p.label, {dur: true});  // longer stay is neither good nor bad
+    delta('d_cleaned', s.avg_clean_seconds, p.avg_clean_seconds, p.label, {dur: true, better: 'down'});
+    delta('d_score', s.service.score, p.score, p.label, {pts: true, better: 'up'});
+    delta('d_plates', s.kitchen.plates, p.plates, p.label);
+    delta('d_vehicles', Object.values(s.parking.in).reduce((a, b) => a + b, 0), p.vehicles_in, `kendaraan masuk ${p.label}`);
+    setHTML('mix_title', `Komposisi tamu ${per}`);
+    drawChart('c_mix_age', labels, [['Anak', s.mix.age.anak, '--saffron'], ['Dewasa', s.mix.age.dewasa, '--basil'], ['Lansia', s.mix.age.lansia, '--blue']],
+      'Belum ada tamu yang usianya tertebak.', true);
+    drawChart('c_mix_gender', labels, [['Laki-laki', s.mix.gender.male, '--blue'], ['Perempuan', s.mix.gender.female, '--chili']],
+      'Belum ada tamu yang jenis kelaminnya tertebak.', true);
     const types = Object.keys({...s.parking.in, ...s.parking.out});
     setHTML('parking_types', types.map(t => `<span><b>${esc(s.parking.in[t] ?? 0)}</b>${esc(t)} masuk · ${esc(s.parking.out[t] ?? 0)} keluar</span>`).join('')
       || '<span>Belum ada kendaraan lewat gerbang.</span>');

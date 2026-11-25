@@ -452,9 +452,11 @@ class RestaurantAnalytics:
                     sess["party"] = max(sess["party"], len(sitters))  # party size = most people seated at once
                 sess = self.table_sessions[z.name]
                 # R13: staff standing at the table >= TABLE_VISIT_SECONDS (not walking past) = greeted
-                sess["greeted"] = sess.get("greeted", False) or any(
-                    st.is_staff and z.name in st.zones and t - st.zones[z.name] >= TABLE_VISIT_SECONDS
-                    for st in self.tracks.values())
+                if not sess.get("greeted") and any(
+                        st.is_staff and z.name in st.zones and t - st.zones[z.name] >= TABLE_VISIT_SECONDS
+                        for st in self.tracks.values()):
+                    sess["greeted"] = True
+                    self._store("set_table_greeted", z.name, sess["seated_at"], t)  # R24 service score
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
             elif sess is not None and t - sess["last_occupied"] > LIVE_EMPTY_SECONDS:

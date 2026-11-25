@@ -298,6 +298,13 @@ def test_table_is_greeted_once_a_waiter_stops_at_it(tmp_path):
         a.update(sv.Detections.merge([_det(1, 700, 700), w]), t + i * 0.5, waiters=boxes)
     assert a.tracks[2].is_staff
     assert meja()["greeted"] is True
+    # R24: the moment of greeting is stored once, so the daily service score can use it
+    greeted_at, seated_at = a.storage.conn.execute("SELECT greeted_at, seated_at FROM table_sessions").fetchone()
+    assert greeted_at is not None and greeted_at > seated_at
+    for i in range(7, 12):  # waiter stays: still one write, same time
+        w, boxes = _waiter_at(2, 640, 700)
+        a.update(sv.Detections.merge([_det(1, 700, 700), w]), t + i * 0.5, waiters=boxes)
+    assert a.storage.conn.execute("SELECT greeted_at FROM table_sessions").fetchone()[0] == greeted_at
 
 
 def test_staff_absent_seconds_counts_only_while_guests_sit(tmp_path):

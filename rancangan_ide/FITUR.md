@@ -1,6 +1,6 @@
 # Fitur RCIS
 
-Satu-satunya daftar fitur RCIS: cara restoran memilih fitur per CCTV, lalu semua fitur per lokasi dengan statusnya. Diperbarui 25 November 2026. Menggantikan `PILIH_FITUR_CCTV.md` (digabung ke sini).
+Satu-satunya daftar fitur RCIS: cara restoran memilih fitur per CCTV, lalu semua fitur per lokasi dengan statusnya. Diperbarui 25 November 2026 (U9, R24, R29 selesai). Menggantikan `PILIH_FITUR_CCTV.md` (digabung ke sini).
 
 Kode fitur (R6, D3, P2, ...) dipakai di dashboard (`dashboard/config/rcis.php`), di `PEMBAGIAN_TUGAS.md`, dan di `NOTULEN.md`.
 
@@ -55,6 +55,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | U6 | Unduh rekap Excel | Jalan | Laporan | |
 | U7 | Orang masuk area terlarang | Jalan | Telegram | Perlu zona `restricted` |
 | U8 | Gerakan di luar jam buka | Jalan | Telegram | `open_hour`–`close_hour` |
+| U9 | Perbandingan dengan periode sebelumnya | Jalan | Laporan | 25 Nov. Hari ini/kemarin vs hari yang sama minggu lalu, 7/30 hari vs 7/30 hari sebelumnya, dipotong di jam yang sama |
 
 ### 2.2 Ruang makan
 
@@ -76,7 +77,9 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Jalan | Telegram | `/bersih`, pose bawaan tanpa training |
 | R18 | Peringatan restoran penuh | Jalan | Telegram | 25 Nov. Sekali per masa penuh |
 | R19 | Ruang makan tanpa pelayan ≥ 5 menit | Jalan | Telegram | 25 Nov. Batas `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk |
+| R24 | Skor layanan harian 0–100 | Jalan | Laporan, Telegram | 25 Nov. Tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0), disapa ≤ 5 mnt 30%, meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0) |
 | R28 | Jenis kelamin dan kelompok usia pengunjung | Jalan | Laporan | Lansia masih lemah (F1 0,132) |
+| R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Jalan | Laporan | 25 Nov. Ikut centangan R28 |
 
 R12 (heatmap area ramai) dihapus 23 Nov karena tidak dipakai dashboard.
 
@@ -112,18 +115,10 @@ Kamera luar ruang kena hujan dan gelap malam, dan motor yang parkir rapat bisa t
 
 Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna untuk manajer. **Sedang** = perlu zona, data beberapa minggu, atau fitur lain dulu. **Rendah** = perlu training baru atau alat tambahan.
 
-### 3.1 Semua kamera
+### 3.1 Ruang makan
 
 | Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
 |---|---|---|---|---|
-| U9 | Perbandingan per minggu | Tinggi | Manajer melihat minggu ini lebih ramai/lebih lambat dari minggu lalu | Data yang sudah tersimpan |
-
-### 3.2 Ruang makan
-
-| Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
-|---|---|---|---|---|
-| R24 | Skor layanan harian | Tinggi | Satu angka harian dari tunggu makanan, disapa, dan bersih meja | R6, R13, R14 (sudah ada) |
-| R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Tinggi | Dasar keputusan menu dan promo per jam | R28 (sudah ada) |
 | R30 | Usia dan jenis kelamin per meja / rombongan | Tinggi | Tahu tipe rombongan yang datang, misalnya keluarga dengan anak | R28 (sudah ada) |
 | R23 | Saran meja untuk tamu baru | Sedang | Pelayan langsung tahu meja bersih yang kosong | R4, R14 (sudah ada) |
 | R16 | Tamu menunggu meja di pintu | Sedang | Tamu tidak dibiarkan berdiri lama saat penuh | Zona pintu |
@@ -136,7 +131,7 @@ Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna 
 | R22 | Coffee shop: dari pesan sampai minuman diterima | Rendah | Lama layanan untuk kafe | Mungkin training |
 | R31 | Usia dan jenis kelamin dengan menu yang dipesan | Rendah | Menu laris per kelompok tamu | R28 + kasir/POS |
 
-### 3.3 Dapur
+### 3.2 Dapur
 
 | Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
 |---|---|---|---|---|
@@ -146,7 +141,7 @@ Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna 
 | D8 | Status pesanan untuk pembeli di restoran karcis | Rendah | Pembeli tidak bolak-balik bertanya | D7 + layar |
 | D9 | Asap atau api | Rendah | Peringatan dini kebakaran | Training |
 
-### 3.4 Parkiran
+### 3.3 Parkiran
 
 | Kode | Fitur | Prioritas | Kenapa berguna | Butuh |
 |---|---|---|---|---|

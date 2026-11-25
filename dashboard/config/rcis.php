@@ -34,7 +34,7 @@ return [
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
             'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
             'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan'],
-            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung', 'show' => 'laporan'],
+            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung (total + per jam)', 'show' => 'laporan'],
             'R15' => ['label' => 'Laporan bersih meja sesuai jadwal, dengan foto bukti', 'show' => 'telegram'],
         ],
         'dapur' => [

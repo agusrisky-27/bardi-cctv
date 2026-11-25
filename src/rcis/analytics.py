@@ -149,6 +149,7 @@ class RestaurantAnalytics:
         self._food_seen: Dict[str, float] = {}
         self._cleaning: Dict[str, dict] = {}  # table -> watch for leftover plates after the guests left (R14)
         self._now = 0.0
+        self._staff_seen_t: Optional[float] = None  # R19: last time staff was in view (or nobody sat)
         self._last_food = np.empty((0, 4))
 
     # ------------------------------------------------------------------ update
@@ -214,6 +215,9 @@ class RestaurantAnalytics:
 
         self._expire(t)
         self._update_tables(t)
+        recent = [st for st in self.tracks.values() if t - st.last_t <= self.cfg.live_recent_seconds]
+        if self._staff_seen_t is None or any(st.is_staff for st in recent) or not any(st.sitting for st in recent):
+            self._staff_seen_t = t  # absence counts only while guests sit and no staff is in view
         self._update_food(t, food)
 
     def table_boxes(self) -> Dict[str, Tuple[float, float, float, float]]:
@@ -325,6 +329,10 @@ class RestaurantAnalytics:
             "sitting_now": sum(1 for st in seen if st.sitting),
             "zones": {z.name: sum(1 for st in seen if z.name in st.zones) for z in self.zones},
             "tables": tables,
+            "counts": {  # R19 (dining CCTV only; kitchen/parking engines write their own counts)
+                "staff_now": sum(1 for st in seen if st.is_staff),
+                "staff_absent_seconds": round(self._now - self._staff_seen_t) if self._staff_seen_t is not None else 0,
+            },
         }
 
     def _live_tables(self, seen: List[TrackState]) -> List[dict]:
@@ -343,6 +351,7 @@ class RestaurantAnalytics:
                 "box": [round(float(v) / d, 3) for v, d in zip(box, (self.w, self.h, self.w, self.h))],
                 "guests": sum(1 for st in seen if st.sitting and z.name in st.zones),
                 "seated_seconds": round(self._now - sess["seated_at"]) if sess else 0,
+                "greeted": bool(sess and (sess.get("greeted") or sess["food_done"])),  # food served = greeted
             })
         return out
 
@@ -441,6 +450,11 @@ class RestaurantAnalytics:
                 else:
                     sess["last_occupied"] = t
                     sess["party"] = max(sess["party"], len(sitters))  # party size = most people seated at once
+                sess = self.table_sessions[z.name]
+                # R13: staff standing at the table >= TABLE_VISIT_SECONDS (not walking past) = greeted
+                sess["greeted"] = sess.get("greeted", False) or any(
+                    st.is_staff and z.name in st.zones and t - st.zones[z.name] >= TABLE_VISIT_SECONDS
+                    for st in self.tracks.values())
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
             elif sess is not None and t - sess["last_occupied"] > LIVE_EMPTY_SECONDS:

@@ -280,3 +280,43 @@ def test_guest_with_stray_waiter_boxes_stays_guest_with_project_config(tmp_path)
             if i % 7 == 0 else sv.Detections.empty()
         a.update(det, t + i * 0.25, waiters=waiters)
         assert not a.tracks[1].is_staff, f"round {i}"
+
+
+def _waiter_at(tid: int, x: float, y: float):
+    det = _det(tid, x, y)
+    return det, sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0]))
+
+
+def test_table_is_greeted_once_a_waiter_stops_at_it(tmp_path):
+    """R13: a seated table is 'not greeted' until staff stands at it >= 2 s (walking past does not count)."""
+    a = _make(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    meja = lambda: next(x for x in a.live_summary()["tables"] if x["name"] == "meja_1")
+    assert meja()["greeted"] is False
+    for i in range(7):  # waiter stands next to the guest for 3 s
+        w, boxes = _waiter_at(2, 640, 700)
+        a.update(sv.Detections.merge([_det(1, 700, 700), w]), t + i * 0.5, waiters=boxes)
+    assert a.tracks[2].is_staff
+    assert meja()["greeted"] is True
+
+
+def test_staff_absent_seconds_counts_only_while_guests_sit(tmp_path):
+    """R19: seconds without any staff in view while guests are seated; 0 again as soon as a waiter shows up."""
+    a = _make(tmp_path)
+    t0 = 1_700_000_000.0
+    for i in range(0, 201):  # guest seated for 400 s, no staff
+        a.update(_det(1, 700, 700), t0 + i * 2)
+    absent = a.live_summary()["counts"]["staff_absent_seconds"]
+    assert 380 <= absent <= 400
+    for i in range(1, 7):
+        w, boxes = _waiter_at(2, 300, 300)
+        a.update(sv.Detections.merge([_det(1, 700, 700), w]), t0 + 400 + i * 0.5, waiters=boxes)
+    assert a.live_summary()["counts"]["staff_absent_seconds"] == 0
+    assert a.live_summary()["counts"]["staff_now"] == 1
+
+
+def test_staff_absent_seconds_is_zero_without_guests(tmp_path):
+    a = _make(tmp_path)
+    a.update(sv.Detections.empty(), 1_700_000_000.0)
+    a.update(sv.Detections.empty(), 1_700_000_600.0)
+    assert a.live_summary()["counts"]["staff_absent_seconds"] == 0

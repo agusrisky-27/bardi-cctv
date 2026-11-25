@@ -306,6 +306,7 @@ const fmtTime = t => String(t ?? '').slice(11, 16);
 const mins = s => Math.floor((s || 0) / 60);
 const fmtSeat = s => s < 60 ? 'baru duduk' : s < 3600 ? `${mins(s)} mnt` : `${Math.floor(s / 3600)} j ${Math.floor(s % 3600 / 60)} m`;
 let LATE = 20;
+const GREET = @json((float) config('services.telegram.greet_minutes'));  // R13
 const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes')), PLATE_LATE = @json((float) config('rcis.plate_late_minutes'));
 
 // kosong / menunggu_makanan / terisi from the engine; "terlambat" = waiting longer than the Telegram limit
@@ -315,7 +316,9 @@ const LABEL = {kosong: 'Kosong', menunggu_makanan: 'Menunggu makanan', terlambat
 function renderTasks(p, tables, on) {
   const box = part(p, 'tasks');
   if (!box) return;  // R6 not ticked for this CCTV
-  const waiting = tables.filter(t => t.status === 'menunggu_makanan').sort((a, b) => b.seated_seconds - a.seated_seconds);
+  // R13: seated GREET minutes and no waiter has stopped at the table yet (engine 'greeted'; missing = old engine)
+  const greet = t => t.status !== 'kosong' && t.greeted === false && mins(t.seated_seconds) >= GREET;
+  const waiting = tables.filter(t => t.status === 'menunggu_makanan' || greet(t)).sort((a, b) => b.seated_seconds - a.seated_seconds);
   if (!on || !waiting.length) {
     box.dataset.seen = '';
     box.innerHTML = `<div class="slip calm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
@@ -325,9 +328,9 @@ function renderTasks(p, tables, on) {
   const seen = new Set((box.dataset.seen || '').split('|'));
   box.dataset.seen = waiting.map(t => t.name).join('|');
   box.innerHTML = waiting.map(t => {
-    const late = statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
+    const hi = greet(t), late = !hi && statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
     const since = new Date(Date.now() - t.seated_seconds * 1000).toTimeString().slice(0, 5);
-    return `<article class="slip${late ? ' late' : ''}${fresh ? ' new' : ''}"><div class="what">${late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
+    return `<article class="slip${hi || late ? ' late' : ''}${fresh ? ' new' : ''}"><div class="what">${hi ? 'Belum disapa' : late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
       <div class="who">${tableName(t.name)}</div>
       <div class="time"><span>duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</span><b>${mins(t.seated_seconds)} mnt</b></div></article>`;
   }).join('');

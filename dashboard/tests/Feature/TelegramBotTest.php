@@ -12,13 +12,13 @@ class TelegramBotTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function live(string $updated, array $tables = [], int $people = 5): void
+    private function live(string $updated, array $tables = [], int $people = 5, ?array $counts = null): void
     {
         DB::table('live_status')->updateOrInsert(['id' => 1], [
             'people_now' => $people, 'count_in' => 0, 'count_out' => 0, 'fps' => 12.5, 'updated_at' => $updated,
             'tables_occupied' => count(array_filter($tables, fn ($t) => $t['status'] !== 'kosong')),
             'tables_waiting_food' => count(array_filter($tables, fn ($t) => $t['status'] === 'menunggu_makanan')),
-            'tables_json' => json_encode($tables),
+            'tables_json' => json_encode($tables), 'counts_json' => $counts === null ? null : json_encode($counts),
         ]);
     }
 
@@ -29,7 +29,7 @@ class TelegramBotTest extends TestCase
 
     private function bot(): TelegramBot
     {
-        config(['services.telegram' => ['food_late_minutes' => 20, 'offline_minutes' => 5, 'open_hour' => 8, 'close_hour' => 17, 'report_at' => '17:30']]);
+        config(['services.telegram' => ['food_late_minutes' => 20, 'offline_minutes' => 5, 'open_hour' => 8, 'close_hour' => 17, 'report_at' => '17:30', 'greet_minutes' => 5, 'no_staff_minutes' => 5]]);
 
         return app(TelegramBot::class);
     }
@@ -53,9 +53,9 @@ class TelegramBotTest extends TestCase
     {
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot();
-        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 19 * 60)]);
+        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 19 * 60), $this->table('meja_9', 'kosong', 0)]);
         $this->assertSame([], $bot->due($now));
-        $this->live('2026-11-19 14:01:00', [$this->table('meja_1', 'menunggu_makanan', 21 * 60)]);
+        $this->live('2026-11-19 14:01:00', [$this->table('meja_1', 'menunggu_makanan', 21 * 60), $this->table('meja_9', 'kosong', 0)]);
         $alerts = $bot->due($now->addMinute());
         $this->assertCount(1, $alerts);
         $this->assertStringContainsString('meja_1', $alerts[0]);
@@ -135,10 +135,64 @@ class TelegramBotTest extends TestCase
     {
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot();
-        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 25 * 60)]);
+        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 25 * 60), $this->table('meja_9', 'kosong', 0)]);
         $this->assertStringContainsString('30 menit', $bot->reply('/diam', $now));
         $this->assertSame([], $bot->due($now->addMinute()));
-        $this->live('2026-11-19 14:31:00', [$this->table('meja_1', 'menunggu_makanan', 56 * 60)]);
+        $this->live('2026-11-19 14:31:00', [$this->table('meja_1', 'menunggu_makanan', 56 * 60), $this->table('meja_9', 'kosong', 0)]);
         $this->assertCount(1, $bot->due($now->addMinutes(31)));
+    }
+    public function test_table_not_greeted_alert_once_after_greet_minutes(): void
+    {
+        // R13: seated 6 min and no waiter has stopped at the table yet (engine 'greeted' false)
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $t = fn (bool $greeted, int $sec) => ['greeted' => $greeted] + $this->table('meja_1', 'menunggu_makanan', $sec);
+        $this->live('2026-11-19 14:00:00', [$t(false, 4 * 60), $this->table('meja_9', 'kosong', 0)]);
+        $this->assertSame([], $bot->due($now));
+        $this->live('2026-11-19 14:02:00', [$t(false, 6 * 60), $this->table('meja_9', 'kosong', 0)]);
+        $alerts = $bot->due($now->addMinutes(2));
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('meja_1', $alerts[0]);
+        $this->assertStringContainsString('belum disapa', $alerts[0]);
+        $this->assertSame([], $bot->due($now->addMinutes(3)));
+        $this->assertStringContainsString('belum disapa', $bot->reply('/tugas', $now->addMinutes(3)));
+        $this->live('2026-11-19 14:04:00', [$t(true, 8 * 60), $this->table('meja_9', 'kosong', 0)]);
+        $this->assertStringNotContainsString('belum disapa', $bot->reply('/tugas', $now->addMinutes(4)));
+    }
+
+    public function test_restaurant_full_alert_once_per_full_spell(): void
+    {
+        // R18: every table taken
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $full = [$this->table('meja_1', 'terisi', 60), $this->table('meja_2', 'menunggu_makanan', 60)];
+        $this->live('2026-11-19 14:00:00', $full);
+        $alerts = $bot->due($now);
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('penuh', $alerts[0]);
+        $this->assertSame([], $bot->due($now->addMinute()));
+        $this->live('2026-11-19 14:02:00', [$this->table('meja_1', 'terisi', 180), $this->table('meja_2', 'kosong', 0)]);
+        $this->assertSame([], $bot->due($now->addMinutes(2)));
+        $this->live('2026-11-19 14:03:00', $full);
+        $this->assertCount(1, $bot->due($now->addMinutes(3)));
+    }
+
+    public function test_dining_room_without_staff_alert_once(): void
+    {
+        // R19: guests seated and no staff in view for no_staff_minutes (engine counts_json staff_absent_seconds)
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $tables = [$this->table('meja_1', 'terisi', 600), $this->table('meja_9', 'kosong', 0)];
+        $this->live('2026-11-19 14:00:00', $tables, 3, ['staff_now' => 0, 'staff_absent_seconds' => 200]);
+        $this->assertSame([], $bot->due($now));
+        $this->live('2026-11-19 14:02:00', $tables, 3, ['staff_now' => 0, 'staff_absent_seconds' => 320]);
+        $alerts = $bot->due($now->addMinutes(2));
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('tanpa pelayan', $alerts[0]);
+        $this->assertSame([], $bot->due($now->addMinutes(3)));
+        $this->live('2026-11-19 14:04:00', $tables, 3, ['staff_now' => 1, 'staff_absent_seconds' => 0]);
+        $this->assertSame([], $bot->due($now->addMinutes(4)));
+        $this->live('2026-11-19 14:10:00', $tables, 3, ['staff_now' => 0, 'staff_absent_seconds' => 360]);
+        $this->assertCount(1, $bot->due($now->addMinutes(10)));
     }
 }

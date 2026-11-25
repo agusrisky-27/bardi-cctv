@@ -24,6 +24,12 @@ class TelegramBot
 
     private array $lateFood = [];   // table name => true, alerted while it still waits
 
+    private array $notGreeted = []; // R13: table name => true, alerted while still not greeted
+
+    private bool $full = false;     // R18: alerted for this full spell
+
+    private bool $noStaff = false;  // R19: alerted for this spell without staff
+
     private array $offline = []; // CCTV number => true while its engine is offline (alerted once)
 
     private ?CarbonImmutable $mutedUntil = null;
@@ -102,8 +108,9 @@ class TelegramBot
             }
         }
 
+        $tables = $this->tables($live, $now);
         $waiting = [];
-        foreach ($this->tables($live, $now) as $t) {
+        foreach ($tables as $t) {
             if ($t['status'] === 'menunggu_makanan' && $t['minutes'] >= $this->cfg('food_late_minutes')) {
                 $waiting[$t['name']] = true;
                 if (! isset($this->lateFood[$t['name']]) && ! $muted) {
@@ -113,12 +120,40 @@ class TelegramBot
         }
         $this->lateFood = $muted ? $this->lateFood : $waiting; // muted: alert after the mute if still late
 
+        $ungreeted = [];
+        foreach (array_filter($tables, fn ($t) => $this->ungreeted($t)) as $t) {
+            $ungreeted[$t['name']] = true;
+            if (! isset($this->notGreeted[$t['name']]) && ! $muted) {
+                $out[] = "👋 {$t['name']}: tamu belum disapa {$t['minutes']} menit.";
+            }
+        }
+        $this->notGreeted = $muted ? $this->notGreeted : $ungreeted;
+
+        $full = $tables && ! array_filter($tables, fn ($t) => $t['status'] === 'kosong');
+        if ($full && ! $this->full && ! $muted) {
+            $out[] = '🈵 Restoran penuh: semua '.count($tables).' meja terisi.';
+        }
+        $this->full = $muted ? $this->full : $full;
+
+        $absent = (int) ((json_decode($live->counts_json ?? 'null', true) ?: [])['staff_absent_seconds'] ?? 0);
+        $noStaff = $absent >= 60 * $this->cfg('no_staff_minutes');
+        if ($noStaff && ! $this->noStaff && ! $muted) {
+            $out[] = '🧑‍🍳 Ruang makan tanpa pelayan '.intdiv($absent, 60).' menit, padahal ada tamu duduk.';
+        }
+        $this->noStaff = $muted ? $this->noStaff : $noStaff;
+
         [$h, $m] = array_map('intval', explode(':', $this->cfg('report_at')));
         if ($now->gte($now->setTime($h, $m)) && Cache::add('telegram-report-'.$now->toDateString(), 1, 172800)) {
             $out[] = $this->report($now);
         }
 
         return $out;
+    }
+
+    /** R13: guests seated greet_minutes or longer and no waiter has stopped at the table (no 'greeted' key = old engine). */
+    private function ungreeted(array $t): bool
+    {
+        return $t['status'] !== 'kosong' && ! ($t['greeted'] ?? true) && $t['minutes'] >= $this->cfg('greet_minutes');
     }
 
     /** Tables from the engine's last live write, with minutes since seated at $now. */
@@ -155,15 +190,18 @@ class TelegramBot
     private function tasks(CarbonImmutable $now): string
     {
         $live = DB::table('live_status')->where('id', 1)->first();
-        $rows = array_filter($this->tables($live, $now), fn ($t) => $t['status'] === 'menunggu_makanan');
+        $tables = $this->tables($live, $now);
+        $rows = array_filter($tables, fn ($t) => $t['status'] === 'menunggu_makanan');
+        $greet = array_filter($tables, fn ($t) => $this->ungreeted($t));
         usort($rows, fn ($a, $b) => $b['minutes'] <=> $a['minutes']);
-        if (! $rows) {
+        if (! $rows && ! $greet) {
             return '✅ Tidak ada meja yang menunggu makanan.';
         }
         $late = $this->cfg('food_late_minutes');
 
-        return "Tugas sekarang:\n".implode("\n", array_map(
-            fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows));
+        return "Tugas sekarang:\n".implode("\n", array_merge(
+            array_map(fn ($t) => "👋 {$t['name']}: belum disapa {$t['minutes']} mnt", $greet),
+            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows)));
     }
 
     public function report(CarbonImmutable $now): string

@@ -72,7 +72,7 @@ File milik A:
 2. **A9. Orang hilang di balik lampu gantung/tanaman.** Perpanjang ingatan tracker, bawa status (pelayan, meja) saat ID tersambung ulang. Ukur di klip 12 Juli.
 3. **A10. Piring belum terdeteksi.** Training ulang model restoran di 960 px (sekarang 640 px, sedangkan Mac menjalankan 960 px) + lengkapi label piring. Satu kali training, digabung dengan A11.
 4. **A11. Detektor orang khusus Baba Bistro** (`MODEL = "orang"`), hanya jika A9 belum cukup.
-5. A2. Tamu belum disapa (R13); A4. restoran penuh (R18) dan tanpa pelayan (R19): setelah A8 beres (butuh pelayan yang benar).
+5. ✅ A2. Tamu belum disapa (R13), A4. restoran penuh (R18) dan tanpa pelayan (R19): selesai 2026-11-25 (papan tugas + Telegram + `/tugas`). Belum diuji di klip Baba Bistro panjang.
 
 ### 4.2 Menunggu data dari C
 

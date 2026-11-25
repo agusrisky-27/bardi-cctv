@@ -140,3 +140,11 @@ def test_engine_starts_every_switched_on_cctv_that_has_an_address(monkeypatch):
     monkeypatch.setenv("RCIS_RTSP_URL_3", "rtsp://c")  # switched off in the web: not started
     monkeypatch.delenv("RCIS_RTSP_URL_4", raising=False)  # on, but no address in .env yet
     assert engine_cameras(s) == [1, 2]
+
+
+def test_greeting_full_and_no_staff_alerts_keep_the_restaurant_detector_on():
+    """R13 (greeted), R18 (all tables taken) and R19 (no staff) need tables and waiter boxes."""
+    for f in ("R13", "R18", "R19"):
+        m = ModelsConfig(restaurant_path="models/r.pt", gender_path="models/g.pt")
+        apply_features(m, {f})
+        assert m.restaurant_path == "models/r.pt", f

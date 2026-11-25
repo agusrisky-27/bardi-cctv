@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from rcis.analytics import RestaurantAnalytics
 from rcis.config.settings import AnalyticsConfig
 from memdb import memory_storage
-from rcis.storage import _dt
+from rcis.storage import Storage, _dt
 from rcis.web import LiveState, create_app
 
 
@@ -191,3 +191,26 @@ def test_live_status_has_table_counters():
     storage.set_live({"people_now": 4, "tables_occupied": 2, "tables_waiting_food": 1, "fps": 9.5})
     row = storage.conn.execute("SELECT people_now, tables_occupied, tables_waiting_food, fps FROM live_status").fetchone()
     assert row == (4, 2, 1, 9.5)
+
+
+def test_rows_carry_the_cctv_number_and_sessions_close_only_on_their_own_cctv():
+    a = memory_storage()
+    b = Storage(lambda: a.conn, placeholder="?")  # second CCTV writing to the same database
+    b.camera_id = 2
+    t = 1_800_000_000.0
+    a.open_table_session("meja_1", t, "ruangan")
+    b.open_table_session("meja_1", t, "ruangan")  # same auto name and second on the other CCTV
+    b.close_table_session("meja_1", t, t + 600, 3)
+    a.add_visit(1, t, t + 60, None)
+    b.add_alert("restricted", "gudang", t, None)
+    rows = a.conn.execute("SELECT camera_id, party_size FROM table_sessions ORDER BY camera_id").fetchall()
+    assert rows == [(1, None), (2, 3)]
+    assert a.conn.execute("SELECT camera_id FROM visits").fetchone()[0] == 1
+    assert a.conn.execute("SELECT camera_id FROM alerts").fetchone()[0] == 2
+
+
+def test_demo_database_is_never_backed_up_over_the_real_backup(tmp_path, monkeypatch):
+    monkeypatch.setattr("rcis.storage.subprocess.run", lambda *a, **k: (_ for _ in ()).throw(AssertionError("mysqldump ran")))
+    s = memory_storage()
+    s._settings = {"host": "127.0.0.1", "port": 3306, "user": "u", "password": "", "database": "rcis_demo"}
+    assert s.backup(tmp_path) is None and not list(tmp_path.iterdir())

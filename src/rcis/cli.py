@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+from pathlib import Path
 import os
 import signal
 import sys
@@ -139,6 +140,8 @@ def main() -> int:
     if args.video:
         config.camera.source_type = "file"
         config.camera.file.path = args.video
+        if Path(args.video).is_dir():  # DVR event clips: a seated guest can go unrecorded for minutes (README Baba Bistro)
+            config.analytics.table_merge_gap_seconds = max(config.analytics.table_merge_gap_seconds, 300)
     elif args.webcam is not None:
         config.camera.source_type = "webcam"
         config.camera.webcam.device_index = args.webcam
@@ -167,6 +170,7 @@ def main() -> int:
     # Location + ticked features of this CCTV (saved in the dashboard). Also fails fast when MySQL is off.
     db = Storage.from_env()
     settings = db.camera_settings(args.camera)
+    cleaning = db.cleaning_windows(args.camera) if settings and "R15" in settings[1] else []
     db.close()
     location, features = settings or (None, None)
     off = apply_features(config.models, features)
@@ -192,7 +196,7 @@ def main() -> int:
     # Instantiate and run pipeline
     pipeline = VideoAnalyticsPipeline(config=config, live=live, camera=args.camera,
                                       live_only=location not in (None, "ruang_makan"),
-                                      count_vehicles=location == "parkiran", location=location)
+                                      count_vehicles=location == "parkiran", location=location, cleaning=cleaning)
     summary = pipeline.run(
         display=args.display,
         output_path=args.output,

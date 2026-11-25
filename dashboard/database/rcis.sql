@@ -6,16 +6,19 @@
 CREATE DATABASE IF NOT EXISTS `rcis` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE `rcis`;
 
+
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `alerts` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `type` varchar(50) NOT NULL,
   `zone_name` varchar(100) DEFAULT NULL,
   `created_at` datetime NOT NULL,
   `snapshot_path_blurred` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `alerts_created_at_index` (`created_at`)
+  KEY `alerts_created_at_index` (`created_at`),
+  KEY `alerts_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -45,7 +48,24 @@ CREATE TABLE IF NOT EXISTS `cameras` (
   `location` varchar(20) NOT NULL,
   `features` text NOT NULL,
   `updated_at` datetime NOT NULL,
+  `name` varchar(60) DEFAULT NULL,
+  `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `cleaning` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`cleaning`)),
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `cleaning_events` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `schedule` varchar(60) NOT NULL,
+  `table_zone` varchar(64) NOT NULL,
+  `started_at` datetime NOT NULL,
+  `ended_at` datetime NOT NULL,
+  `snapshot_path` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `cleaning_events_started_at_index` (`started_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -97,24 +117,29 @@ CREATE TABLE IF NOT EXISTS `jobs` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `kitchen_plates` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `ready_at` datetime NOT NULL,
   `picked_at` datetime NOT NULL,
   `wait_seconds` double NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `kitchen_plates_ready_at_index` (`ready_at`)
+  KEY `kitchen_plates_ready_at_index` (`ready_at`),
+  KEY `kitchen_plates_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `line_crossings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `track_id` int(11) NOT NULL,
   `direction` varchar(5) NOT NULL,
+  `role` varchar(20) NOT NULL DEFAULT 'customer',
   `entry_side` varchar(20) DEFAULT NULL,
   `crossed_at` datetime NOT NULL,
   `door` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `line_crossings_crossed_at_index` (`crossed_at`)
+  KEY `line_crossings_crossed_at_index` (`crossed_at`),
+  KEY `line_crossings_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -169,6 +194,7 @@ CREATE TABLE IF NOT EXISTS `sessions` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `table_sessions` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `table_zone` varchar(100) NOT NULL,
   `seated_at` datetime NOT NULL,
   `food_arrived_at` datetime DEFAULT NULL,
@@ -179,7 +205,8 @@ CREATE TABLE IF NOT EXISTS `table_sessions` (
   `cleaned_at` datetime DEFAULT NULL,
   `clean_seconds` double DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `table_sessions_seated_at_index` (`seated_at`)
+  KEY `table_sessions_seated_at_index` (`seated_at`),
+  KEY `table_sessions_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -202,18 +229,21 @@ CREATE TABLE IF NOT EXISTS `users` (
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `vehicle_crossings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `vehicle` varchar(16) NOT NULL,
   `direction` varchar(8) NOT NULL,
   `gate` varchar(64) DEFAULT NULL,
   `crossed_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `vehicle_crossings_crossed_at_index` (`crossed_at`)
+  KEY `vehicle_crossings_crossed_at_index` (`crossed_at`),
+  KEY `vehicle_crossings_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `visits` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `track_id` int(11) NOT NULL,
   `entered_at` datetime NOT NULL,
   `exited_at` datetime DEFAULT NULL,
@@ -225,13 +255,15 @@ CREATE TABLE IF NOT EXISTS `visits` (
   `age_est` varchar(16) DEFAULT NULL,
   `age_conf` double DEFAULT NULL,
   PRIMARY KEY (`id`),
-  KEY `visits_entered_at_index` (`entered_at`)
+  KEY `visits_entered_at_index` (`entered_at`),
+  KEY `visits_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `zone_events` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
   `track_id` int(11) NOT NULL,
   `zone_name` varchar(100) NOT NULL,
   `enter_at` datetime NOT NULL,
@@ -240,9 +272,16 @@ CREATE TABLE IF NOT EXISTS `zone_events` (
   `is_sitting` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
   KEY `zone_events_zone_name_index` (`zone_name`),
-  KEY `zone_events_enter_at_index` (`enter_at`)
+  KEY `zone_events_enter_at_index` (`enter_at`),
+  KEY `zone_events_camera_id_index` (`camera_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+
+
 -- Tandai migration sudah jalan, supaya `php artisan migrate` tidak membuat ulang tabel.
-INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1),(7,'2026_11_20_000000_cameras_table',1),(8,'2026_11_20_000001_live_vehicle_counts',1),(9,'2026_11_21_000000_kitchen_parking_age',1);
+INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1),(7,'2026_11_20_000000_cameras_table',1),(8,'2026_11_20_000001_live_vehicle_counts',1),(9,'2026_11_21_000000_kitchen_parking_age',1),(10,'2026_11_23_000000_camera_id_and_cleaning',1),(11,'2026_11_23_000001_line_crossing_role',1);

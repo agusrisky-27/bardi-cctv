@@ -7,12 +7,13 @@ RCIS_RTSP_URL (N = 1) or RCIS_RTSP_URL_N, serves video on port 8000 + N - 1 and 
 from __future__ import annotations
 
 from collections import Counter
+import os
 from pathlib import Path
 from typing import Optional
 
 from rcis.config.settings import DetectionConfig, ModelsConfig
 
-TABLE_FEATURES = {"R4", "R6", "R7", "R11", "R14"}  # need the restaurant detector (tables, food, waiters)
+TABLE_FEATURES = {"R4", "R6", "R7", "R11", "R14", "R15"}  # need the restaurant detector (tables, food, waiters)
 PLATE_FEATURES = {"D3", "D4"}  # kitchen pass plates: same detector (food class) or models/kitchen_detector.pt
 GENDER_FEATURES = {"R28"}  # gender + age group classifiers
 COCO_VEHICLES = [2, 3, 5, 7]  # car, motorcycle, bus, truck in YOLO bawaan (COCO)
@@ -23,6 +24,19 @@ VEHICLE_NAMES = {"car": "mobil", "motorcycle": "motor", "bus": "bus", "truck": "
 
 def rtsp_env(camera: int) -> str:
     return "RCIS_RTSP_URL" if camera == 1 else f"RCIS_RTSP_URL_{camera}"
+
+
+def engine_cameras(storage) -> list[int]:
+    """CCTVs scripts/run_engine.sh starts: CCTV 1 and every CCTV added in the web, minus switched-off ones,
+    and only those with an RTSP address in .env (the password never goes into the database)."""
+    try:
+        cur = storage.conn.cursor()
+        cur.execute("SELECT id, enabled FROM cameras")
+        rows = dict(cur.fetchall())
+    except Exception:  # database from before the cameras table / enabled column
+        rows = {}
+    ids = sorted({1, *rows} - {i for i, on in rows.items() if not on})
+    return [i for i in ids if os.environ.get(rtsp_env(i))]
 
 
 def zones_file(camera: int) -> str:

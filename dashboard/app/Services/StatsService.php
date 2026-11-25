@@ -63,11 +63,17 @@ class StatsService
             $labels = array_map(fn ($d) => $first->addDays($d)->format('Y-m-d'), range(0, $range === '7d' ? 6 : 29));
             $key = fn (?string $at) => substr((string) $at, 0, 10);
         }
-        $ins = $visits->countBy(fn ($v) => $key($v->entered_at));
+        // Guests: counted at the door line when one is drawn (one person = one crossing, staff left out);
+        // otherwise estimated from track pieces, which an ID switch splits into two "visits".
+        $door = $in('line_crossings', 'crossed_at')->whereNotNull('door')->where('role', 'customer')->get(['direction', 'crossed_at']);
+        $atDoor = $door->isNotEmpty();
+        $ins = $atDoor ? $door->where('direction', 'in')->countBy(fn ($c) => $key($c->crossed_at))
+            : $visits->countBy(fn ($v) => $key($v->entered_at));
         $perBucket = fn (Collection $rows, string $col) => array_map(fn ($l) => $rows->countBy(fn ($r) => $key($r->$col))->get($l, 0), $labels);
         $plates = $in('kitchen_plates', 'picked_at')->get(['picked_at', 'wait_seconds']);
         $vehicles = $in('vehicle_crossings', 'crossed_at')->get(['vehicle', 'direction', 'crossed_at']);
-        $outs = $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
+        $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
+            : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
         $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds', 'clean_seconds']);
         $sessions = $allSessions->whereNotNull('party_size'); // party size is known once the table is left
@@ -78,7 +84,8 @@ class StatsService
 
         return [
             'range' => $range, 'start' => $start, 'end' => $end, 'bucket' => $bucket,
-            'visitors' => $visits->count(),
+            'visitors' => $atDoor ? $door->where('direction', 'in')->count() : $visits->count(),
+            'visitors_source' => $atDoor ? 'pintu' : 'jejak',
             'peak_people' => $this->peak($visits),
             'avg_dwell_seconds' => round((float) $visits->avg('total_seconds'), 1),
             'gender' => ['male' => $male, 'female' => $female, 'unknown' => $visits->count() - $male - $female],

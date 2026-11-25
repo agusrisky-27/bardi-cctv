@@ -22,7 +22,7 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger("rcis.storage")
 
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
-                    "kitchen_plates", "vehicle_crossings")
+                    "kitchen_plates", "vehicle_crossings", "cleaning_events")
 # kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
 LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT INTO kitchen_plates",
                     "INSERT INTO vehicle_crossings")
@@ -30,10 +30,12 @@ RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall eve
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 # can't connect / server gone / connection lost: retry later. Any other error = MySQL rejects that row.
 CONNECTION_ERRNOS = {2003, 2006, 2013, 2055}
+DEMO_DATABASE = "rcis_demo"  # scripts/uji.sh demo|video, emptied on every start
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
-                "table_sessions": "seated_at", "kitchen_plates": "ready_at", "vehicle_crossings": "crossed_at"}
+                "table_sessions": "seated_at", "kitchen_plates": "ready_at", "vehicle_crossings": "crossed_at",
+                "cleaning_events": "started_at"}
 VISIT_TABLES = {"visits": "entered_at"}
 
 
@@ -146,63 +148,77 @@ class Storage:
         age_conf: Optional[float] = None,
     ) -> Optional[int]:
         return self._write(
-            "INSERT INTO visits (track_id, entered_at, exited_at, entry_side, gender_est, gender_conf, total_seconds, role,"
-            " age_est, age_conf) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-            (track_id, _dt(entered_at), _dt(exited_at), entry_side, gender_est, gender_conf,
+            "INSERT INTO visits (camera_id, track_id, entered_at, exited_at, entry_side, gender_est, gender_conf, total_seconds, role,"
+            " age_est, age_conf) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (self.camera_id, track_id, _dt(entered_at), _dt(exited_at), entry_side, gender_est, gender_conf,
              round(exited_at - entered_at, 2), role, age_est, age_conf),
         )
 
     def add_kitchen_plate(self, ready_at: float, picked_at: float) -> Optional[int]:
         """One plate taken from the kitchen pass (D3 wait, D4 plates per hour)."""
-        return self._write("INSERT INTO kitchen_plates (ready_at, picked_at, wait_seconds) VALUES (%s, %s, %s)",
-                           (_dt(ready_at), _dt(picked_at), round(picked_at - ready_at, 2)))
+        return self._write("INSERT INTO kitchen_plates (camera_id, ready_at, picked_at, wait_seconds) VALUES (%s, %s, %s, %s)",
+                           (self.camera_id, _dt(ready_at), _dt(picked_at), round(picked_at - ready_at, 2)))
 
     def add_vehicle_crossing(self, vehicle: str, direction: str, gate: str, crossed_at: float) -> Optional[int]:
         """One vehicle over a parking gate line (P1)."""
-        return self._write("INSERT INTO vehicle_crossings (vehicle, direction, gate, crossed_at) VALUES (%s, %s, %s, %s)",
-                           (vehicle, direction, gate, _dt(crossed_at)))
+        return self._write("INSERT INTO vehicle_crossings (camera_id, vehicle, direction, gate, crossed_at) VALUES (%s, %s, %s, %s, %s)",
+                           (self.camera_id, vehicle, direction, gate, _dt(crossed_at)))
 
     def add_zone_event(self, track_id: int, zone_name: str, enter_at: float, exit_at: float, is_sitting: bool) -> Optional[int]:
         return self._write(
-            "INSERT INTO zone_events (track_id, zone_name, enter_at, exit_at, seconds, is_sitting) VALUES (%s, %s, %s, %s, %s, %s)",
-            (track_id, zone_name, _dt(enter_at), _dt(exit_at), round(exit_at - enter_at, 2), int(is_sitting)),
+            "INSERT INTO zone_events (camera_id, track_id, zone_name, enter_at, exit_at, seconds, is_sitting)"
+            " VALUES (%s, %s, %s, %s, %s, %s, %s)",
+            (self.camera_id, track_id, zone_name, _dt(enter_at), _dt(exit_at), round(exit_at - enter_at, 2), int(is_sitting)),
         )
 
     def add_line_crossing(self, track_id: int, direction: str, entry_side: Optional[str], crossed_at: float,
                           door: Optional[str] = None) -> Optional[int]:
         return self._write(
-            "INSERT INTO line_crossings (track_id, direction, entry_side, crossed_at, door) VALUES (%s, %s, %s, %s, %s)",
-            (track_id, direction, entry_side, _dt(crossed_at), door),
+            "INSERT INTO line_crossings (camera_id, track_id, direction, entry_side, crossed_at, door) VALUES (%s, %s, %s, %s, %s, %s)",
+            (self.camera_id, track_id, direction, entry_side, _dt(crossed_at), door),
         )
+
+    def add_cleaning_event(self, schedule: str, table_zone: str, started_at: float, ended_at: float,
+                           snapshot: Optional[str]) -> Optional[int]:
+        """R15: one table seen wiped inside a cleaning window (src/rcis/cleaning.py)."""
+        return self._write(
+            "INSERT INTO cleaning_events (camera_id, schedule, table_zone, started_at, ended_at, snapshot_path)"
+            " VALUES (%s, %s, %s, %s, %s, %s)", (self.camera_id, schedule, table_zone, _dt(started_at), _dt(ended_at), snapshot))
+
+    def mark_crossings_staff(self, crossings: list) -> None:
+        """Door crossings [(tracker id, time)] of someone who turned out to be staff: not counted as guests."""
+        for tid, at in crossings:
+            self._write("UPDATE line_crossings SET role = 'staff' WHERE camera_id = %s AND track_id = %s AND crossed_at = %s",
+                        (self.camera_id, tid, _dt(at)))
 
     def add_alert(self, alert_type: str, zone_name: Optional[str], created_at: float, snapshot: Optional[str]) -> Optional[int]:
         return self._write(
-            "INSERT INTO alerts (type, zone_name, created_at, snapshot_path_blurred) VALUES (%s, %s, %s, %s)",
-            (alert_type, zone_name, _dt(created_at), snapshot),
+            "INSERT INTO alerts (camera_id, type, zone_name, created_at, snapshot_path_blurred) VALUES (%s, %s, %s, %s, %s)",
+            (self.camera_id, alert_type, zone_name, _dt(created_at), snapshot),
         )
 
     def open_table_session(self, table_zone: str, seated_at: float, area: str) -> Optional[int]:
-        return self._write("INSERT INTO table_sessions (table_zone, seated_at, area) VALUES (%s, %s, %s)",
-                           (table_zone, _dt(seated_at), area))
+        return self._write("INSERT INTO table_sessions (camera_id, table_zone, seated_at, area) VALUES (%s, %s, %s, %s)",
+                           (self.camera_id, table_zone, _dt(seated_at), area))
 
     # A session is found by (table, seated_at), not by row id: an INSERT queued while MySQL was down has no id
     # yet, but the queue keeps the order, so these UPDATEs still reach it.
     def close_table_session(self, table_zone: str, seated_at: float, left_at: float, party_size: int) -> None:
-        self._write("UPDATE table_sessions SET left_at = %s, party_size = %s WHERE table_zone = %s AND seated_at = %s",
-                    (_dt(left_at), party_size, table_zone, _dt(seated_at)))
+        self._write("UPDATE table_sessions SET left_at = %s, party_size = %s WHERE camera_id = %s AND table_zone = %s"
+                    " AND seated_at = %s", (_dt(left_at), party_size, self.camera_id, table_zone, _dt(seated_at)))
 
     def set_food_arrived(self, table_zone: str, seated_at: float, arrived_at: float, wait_seconds: float) -> None:
         """Used by the food detector (restaurant stage). Only the first arrival counts."""
         self._write(
             "UPDATE table_sessions SET food_arrived_at = %s, wait_seconds = %s"
-            " WHERE table_zone = %s AND seated_at = %s AND food_arrived_at IS NULL",
-            (_dt(arrived_at), round(wait_seconds, 2), table_zone, _dt(seated_at)),
+            " WHERE camera_id = %s AND table_zone = %s AND seated_at = %s AND food_arrived_at IS NULL",
+            (_dt(arrived_at), round(wait_seconds, 2), self.camera_id, table_zone, _dt(seated_at)),
         )
 
     def set_table_cleaned(self, table_zone: str, seated_at: float, cleaned_at: float, clean_seconds: float) -> None:
         """R14: leftover plates gone after the guests left."""
-        self._write("UPDATE table_sessions SET cleaned_at = %s, clean_seconds = %s WHERE table_zone = %s AND seated_at = %s",
-                    (_dt(cleaned_at), round(clean_seconds, 2), table_zone, _dt(seated_at)))
+        self._write("UPDATE table_sessions SET cleaned_at = %s, clean_seconds = %s WHERE camera_id = %s AND table_zone = %s"
+                    " AND seated_at = %s", (_dt(cleaned_at), round(clean_seconds, 2), self.camera_id, table_zone, _dt(seated_at)))
 
     def set_live(self, stats: dict) -> None:
         """Current counters for this CCTV's dashboard tab (row id = camera number). stats["counts"] = kitchen /
@@ -228,6 +244,18 @@ class Storage:
             return None
         return (row[0], set(json.loads(row[1] or "[]"))) if row else None
 
+    def cleaning_windows(self, camera: int) -> list[dict]:
+        """R15 cleaning windows saved in the dashboard for this CCTV ([] = none)."""
+        sql = "SELECT cleaning FROM cameras WHERE id = %s".replace("%s", self._placeholder)
+        try:
+            cur = self.conn.cursor()
+            cur.execute(sql, (camera,))
+            row = cur.fetchone()
+        except Exception as e:  # database without the cleaning column yet
+            logger.warning("Jadwal bersih meja tidak terbaca (%s).", e)
+            return []
+        return json.loads(row[0] or "[]") if row else []
+
     # ------------------------------------------------------------------ retention
     def purge_old(self, event_days: int, visit_days: int, now: Optional[float] = None) -> None:
         """Delete rows older than the retention limits. 0 days = keep that group forever."""
@@ -240,9 +268,12 @@ class Storage:
                 self._write(f"DELETE FROM {table} WHERE {column} < %s", (cutoff,))
 
     # ------------------------------------------------------------------ backup
-    def backup(self, dest_dir: str | Path, keep_days: int = 14) -> Path:
-        """mysqldump of the analytics tables (not user accounts): one .sql per day + rcis_latest.sql; old dailies deleted."""
+    def backup(self, dest_dir: str | Path, keep_days: int = 14) -> Optional[Path]:
+        """mysqldump of the analytics tables (not user accounts): one .sql per day + rcis_latest.sql; old dailies deleted.
+        None for the demo database (scripts/uji.sh demo|video): it would overwrite the real restaurant's backup."""
         s = self._settings
+        if s.get("database") == DEMO_DATABASE:
+            return None
         dump = os.environ.get("RCIS_MYSQLDUMP") or shutil.which("mysqldump") or XAMPP_MYSQLDUMP
         dest = Path(dest_dir).expanduser()
         dest.mkdir(parents=True, exist_ok=True)

@@ -34,6 +34,9 @@ RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; old
 # ...except a guest hidden at their seat (passer-by, waiter) for longer: a new box almost on top of the lost one
 # (same place AND size) is the same person up to visit_timeout. uji_12: 123 of 294 new IDs were such 3-20 s gaps.
 SAME_SPOT_IOU = 0.5
+# A door crossing counts once the person stayed on the new side this long; crossing back sooner cancels it
+# (someone standing on the line, or a box jittering over it, is not 3 guests).
+DOOR_CONFIRM_SECONDS = 1.0
 ZONE_COLORS = {  # BGR
     "table": (80, 200, 80),
     "door": (255, 180, 0),
@@ -71,6 +74,9 @@ class TrackState:
     staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
     age: Tuple[Optional[str], Optional[float]] = (None, None)  # same, for the age group (anak / dewasa / lansia)
+    door_pending: Dict[str, Tuple[str, float, int]] = field(default_factory=dict)  # door -> (direction, time, tracker id)
+    door_last: Dict[str, str] = field(default_factory=dict)  # door -> last counted direction (no "in" twice in a row)
+    crossings: List[Tuple[int, float]] = field(default_factory=list)  # stored (tracker id, time): relabelled if staff
 
 
 Door = Tuple[str, sv.LineZone]
@@ -198,16 +204,37 @@ class RestaurantAnalytics:
                     and st.waiter_checks >= 2 * self.cfg.staff_waiter_hits  # seen long enough: not a guest passing the counter
                     and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
                 for door, crossed_in, crossed_out in crossings:
-                    if crossed_in[i]:
-                        self.count_in += 1
-                        self._store("add_line_crossing", tid, "in", st.entry_side, t, door)
-                    if crossed_out[i]:
-                        self.count_out += 1
-                        self._store("add_line_crossing", tid, "out", st.entry_side, t, door)
+                    if crossed_in[i] or crossed_out[i]:
+                        way = "in" if crossed_in[i] else "out"
+                        if st.door_pending.get(door, ("",))[0] not in ("", way):
+                            del st.door_pending[door]  # back over the line before it was confirmed: neither counts
+                        else:
+                            st.door_pending[door] = (way, t, tid)
+                self._confirm_doors(st, t)
 
         self._expire(t)
         self._update_tables(t)
         self._update_food(t, food)
+
+    def table_boxes(self) -> Dict[str, Tuple[float, float, float, float]]:
+        """Table name -> box (px) of every table zone, for the cleaning check (rcis.cleaning)."""
+        return {z.name: (*z.polygon.min(axis=0), *z.polygon.max(axis=0)) for z in self.zones if z.kind == "table"}
+
+    def _confirm_doors(self, st: TrackState, t: float, force: bool = False) -> None:
+        """Store door crossings that held DOOR_CONFIRM_SECONDS (force: the person left the picture right after)."""
+        for door, (way, t0, tid) in list(st.door_pending.items()):
+            if not force and t - t0 < DOOR_CONFIRM_SECONDS:
+                continue
+            del st.door_pending[door]
+            if st.door_last.get(door) == way:  # e.g. an ID switch replayed the same crossing
+                continue
+            st.door_last[door] = way
+            if way == "in":
+                self.count_in += 1
+            else:
+                self.count_out += 1
+            st.crossings.append((tid, t0))
+            self._store("add_line_crossing", tid, way, st.entry_side, t0, door)
 
     def _take_back(self, tid: int, current: Set[int]) -> Optional[TrackState]:
         """The tracker revived an ID whose state was relinked to another ID (two boxes flickering in turns):
@@ -480,6 +507,9 @@ class RestaurantAnalytics:
                 continue
             for name in list(st.zones):
                 self._close_zone(tid, st, name, st.last_t)
+            self._confirm_doors(st, st.last_t, force=True)
+            if st.is_staff and st.crossings:  # staff known only after a while: their door crossings are not guests
+                self._store("mark_crossings_staff", st.crossings)
             gender, conf = self.gender_lookup(tid) if self.gender_lookup else (None, None)  # also frees memory
             if gender is None:
                 gender, conf = st.gender

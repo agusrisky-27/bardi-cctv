@@ -21,6 +21,7 @@ from rcis.gender import GenderVoter
 from rcis.kitchen import Kitchen
 from rcis.parking import Parking
 from rcis.restaurant import RestaurantDetector
+from rcis.cleaning import CleaningWatch, PoseWrists, Window
 from rcis.security import Security, purge_snapshots
 from rcis.storage import Storage
 from rcis.tracking.byte_tracker import ByteTrackTracker
@@ -55,6 +56,7 @@ class VideoAnalyticsPipeline:
         live_only: bool = False,
         count_vehicles: bool = False,
         location: Optional[str] = None,
+        cleaning: Optional[list] = None,
     ) -> None:
         self.config = config or AppConfig()
         self.camera = camera  # CCTV number: its dashboard tab / live_status row
@@ -64,6 +66,8 @@ class VideoAnalyticsPipeline:
         self.location = location  # "dapur" / "parkiran": their own counters (rcis.kitchen / rcis.parking)
         self.kitchen: Optional[Kitchen] = None
         self.parking: Optional[Parking] = None
+        self.cleaning_windows = cleaning or []  # R15 windows from the dashboard
+        self.cleaning: Optional[CleaningWatch] = None
         self.video_source = video_source or create_video_source(self.config.camera)
         self.detector = detector or YOLODetector(self.config.detection)
         self.tracker = tracker or ByteTrackTracker(self.config.tracking)
@@ -87,13 +91,18 @@ class VideoAnalyticsPipeline:
         self.live = live  # web dashboard state (latest JPEG + counters), None = no web
         self._t0 = time.time()  # wall clock at start; frame timestamps are offsets from it
 
+    def _clock(self, frame_data: FrameData) -> float:
+        """Wall time of a frame: from the DVR clip name (ClipFolderSource), else engine start + video time."""
+        return frame_data.wall_time if frame_data.wall_time is not None else self._t0 + frame_data.timestamp_sec
+
     def _backup(self) -> None:
         """Copy the DB to the (cloud-synced) backup folder; never let a backup error stop analytics."""
         self._last_backup = time.time()
         if self.analytics is None or self.analytics.storage is None:
             return
         try:
-            logger.info("DB backup: %s", self.analytics.storage.backup(self.backup_dir))
+            path = self.analytics.storage.backup(self.backup_dir)
+            logger.info("DB backup: %s", path or "dilewati (database demo)")
         except Exception as e:  # e.g. synced folder missing / disk full
             logger.warning("DB backup to %s failed: %s", self.backup_dir, e)
 
@@ -138,6 +147,11 @@ class VideoAnalyticsPipeline:
         analytics.gender_lookup = self.gender.pop
         analytics.age_lookup = self.age.pop
         self.security = Security(self.config.security, analytics.storage)
+        if self.cleaning_windows:
+            self.cleaning = CleaningWatch([Window.parse(w) for w in self.cleaning_windows], storage, self.security.sender,
+                                          self.config.security.alerts_dir,
+                                          PoseWrists(self.config.models.pose_path, self.detector.device))
+            logger.info("Cek bersih meja (R15): %s", ", ".join(f"{w['name']} {w['start']}-{w['end']}" for w in self.cleaning_windows))
         return analytics
 
     def _live_row(self) -> dict:
@@ -194,7 +208,7 @@ class VideoAnalyticsPipeline:
             frame_idx=frame_data.frame_index,
         )
         if self.analytics is not None:
-            t_now = self._t0 + frame_data.timestamp_sec
+            t_now = self._clock(frame_data)
             alerts = []
             if self.kitchen is not None:  # plates on the pass, not food on tables; staff are not guests
                 plates = None if food is None else food.xyxy
@@ -204,6 +218,8 @@ class VideoAnalyticsPipeline:
             if self.parking is not None:
                 alerts = self.parking.update(tracked_detections, t_now)
             self.analytics.update(tracked_detections, t_now, food=food, waiters=waiters, tables=tables)
+            if self.cleaning is not None:
+                self.cleaning.update(frame, tracked_detections, self.analytics.table_boxes(), t_now)
             if self.security is not None:
                 if self.parking is None:  # parked cars at night are not "people after hours"
                     self.security.check(frame, tracked_detections, self.analytics, t_now)
@@ -278,7 +294,7 @@ class VideoAnalyticsPipeline:
                 if live_cap and now - last_proc < live_cap:
                     continue  # max_fps: less heat on the fanless Mac, analytics need only ~10 FPS
                 last_proc = now
-                last_t = self._t0 + frame_data.timestamp_sec
+                last_t = self._clock(frame_data)
 
                 t_decode_start = time.perf_counter()
                 annotated_frame, tracked_detections = self.process_frame(frame_data)

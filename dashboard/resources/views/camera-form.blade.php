@@ -7,6 +7,10 @@
       @foreach ($locations as $key => $label)<option value="{{ $key }}" @selected($c['location'] === $key)>{{ $label }}</option>@endforeach
     </select>
   </label>
+  <div class="camrow">
+    <label>Nama (boleh kosong) <input name="name" value="{{ $c['name'] }}" maxlength="60" placeholder="misal: Ruang makan depan"></label>
+    <label class="check"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" @checked($c['enabled'])> Aktif (matikan = tab disembunyikan, mesin tidak dinyalakan)</label>
+  </div>
   @foreach ($catalog as $loc => $features)
     <fieldset data-loc="{{ $loc }}" @if ($c['location'] !== $loc) hidden disabled @endif>
       <legend>Fitur {{ $locations[$loc] }}</legend>
@@ -19,6 +23,18 @@
       @endforeach
     </fieldset>
   @endforeach
+  <fieldset data-loc="ruang_makan" @if ($c['location'] !== 'ruang_makan') hidden disabled @endif>
+    <legend>Jadwal bersih meja (fitur R15)</legend>
+    <p class="muted">Jam batas lebih kecil dari jam mulai = lewat tengah malam. Restoran 24 jam bisa isi beberapa jadwal.</p>
+    @foreach (array_pad($c['cleaning'], 3, []) as $i => $w)
+      <div class="cleanrow">
+        <label>Nama <input name="cleaning[{{ $i }}][name]" value="{{ $w['name'] ?? '' }}" placeholder="Bersih pagi"></label>
+        <label>Mulai <input type="time" name="cleaning[{{ $i }}][start]" value="{{ $w['start'] ?? '' }}"></label>
+        <label>Batas <input type="time" name="cleaning[{{ $i }}][end]" value="{{ $w['end'] ?? '' }}"></label>
+        <label>Min. meja (%) <input type="number" min="1" max="100" name="cleaning[{{ $i }}][min_percent]" value="{{ isset($w['min_ratio']) ? round($w['min_ratio'] * 100) : '' }}" placeholder="80"></label>
+      </div>
+    @endforeach
+  </fieldset>
   <p class="muted pickhint" @if ($c['location']) hidden @endif>Pilih lokasi dulu, daftar fiturnya muncul di sini.</p>
   <p class="muted">Tampilan langsung berganti. Perhitungan di mesin berlaku setelah mesin CCTV ini dinyalakan ulang.</p>
   <div><button class="btn">Simpan pengaturan</button></div>

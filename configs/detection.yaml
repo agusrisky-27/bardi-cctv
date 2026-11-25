@@ -57,7 +57,9 @@ analytics:
   area_grid: [1, 1]                    # room areas [rows, cols], 1-3 each. [1, 1] = whole room (small test room),
                                        # [3, 3] = depan/tengah/belakang x kiri/tengah/kanan (restaurant)
   staff_min_tables: 3                  # walking to >= 3 different tables = waiter, not a guest (0 = off)
-  staff_waiter_hits: 10                # waiter-detector overlaps before a track counts as staff, judged over >= 20 detector rounds
+  staff_waiter_hits: 3                 # waiter-detector overlaps before a track counts as staff, judged over >= 6 rounds (~1.5 s).
+                                       # Was 10 (~5 s): Baba Bistro waiters cross in 2-4 s and were never staff. Model 24 Nov on
+                                       # 12 Jul test clips: waiter box on 98% of waiter frames, 14% of guest frames (2026-11-24)
   staff_waiter_ratio: 0.6              # ...and in >= 60% of detector rounds (guests got stray 'waiter' boxes, uji 2026-11-17)
   food_confirm_seconds: 3              # plate must stay this long on a seated table = food arrived
   backup_every_hours: 1                # mysqldump of the analytics tables to RCIS_BACKUP_DIR (.env) every hour + at shutdown
@@ -72,10 +74,11 @@ models:
   food_classes: ["plate_food"]
   waiter_classes: ["waiter"]
   table_classes: ["table"]
+  pose_path: "models/yolo11n-pose.pt"  # R15 bersih meja: pose COCO bawaan (tanpa training), hanya jalan di jendela jadwal
   gender_path: "models/gender_classifier.pt"
   gender_input_size: 96
   gender_every_n: 3                    # classify each track every 3rd processed frame
-  gender_min_height_ratio: 0.25        # skip people smaller than 25% of frame height
+  gender_min_height_ratio: 0.12       # skip people smaller than 12% of frame height (0.25 left 99% of guests "unknown": seated, far camera; 2026-11-23 uji_12 30 dtk: unknown usia 3/4 -> 0/4)
   gender_min_votes: 5                  # need >= 5 frames of votes, else "unknown"
   gender_min_confidence: 0.65          # mean probability below this -> "unknown"
   gender_max_history: 30

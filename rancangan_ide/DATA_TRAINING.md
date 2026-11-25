@@ -143,6 +143,8 @@ Video parkir motor mentah belum ketemu: semua hasil pencarian adalah berita (ada
 
 ### 3.5 Sudah diunduh (20 Nov) dan dipakai `bash scripts/uji.sh demo`
 
+> **Ruang makan: hanya rekaman asli Baba Bistro** (keputusan user 2026-11-24; video ruang makan internet `uji_05`, `uji_06`, `uji_12` dihapus). Video ruang makan di bawah hanya catatan sejarah; jangan diunduh lagi.
+
 1. `data/videos/uji_12_jane_restoran.mp4`: ruang makan (FsKal7K2zJY), 9,9 menit, 720p. Diuji: 8 meja dikenali.
 2. `data/videos/uji_13_dapur_restoran.mp4`: dapur (nQht56i2Xkg), 1,9 menit, 720p.
 3. `data/videos/uji_15_parkir_motor.mp4`: CCTV parkiran motor (QLbkyDCyPEE, Hendri channel), 28 menit, 360p. Rekaman mentah, motor datang dan pergi.

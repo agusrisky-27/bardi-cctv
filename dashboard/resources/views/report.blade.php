@@ -5,11 +5,11 @@
 <style>
   .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
   .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
-           border-radius: 16px; box-shadow: var(--lift); }
-  .stats > div { padding: 18px 20px; border-left: 1px solid var(--line); min-width: 0; }
+           border-radius: 10px; }
+  .stats > div { padding: 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
   .stats > div:first-child { border-left: 0; }
-  .stats .v { font: 750 30px/1.05 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; }
-  .stats .v small { font-size: 16px; color: var(--ink-3); font-weight: 650; margin-left: 2px; }
+  .stats .v { font-size: 28px; line-height: 1.05; }
+  .stats .v small { font-size: 14px; color: var(--ink-3); font-weight: 500; margin-left: 3px; letter-spacing: 0; }
   .stats .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats > div { border-left: 0; border-top: 1px solid var(--line); } .stats > div:nth-child(-n+2) { border-top: 0; }
@@ -18,7 +18,7 @@
   .chart { position: relative; height: 260px; }
   .chart.is-empty canvas { visibility: hidden; }
   .chart.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
-                           text-align: center; padding: 16px; color: var(--ink-3); background: var(--surface-2); border-radius: 12px; }
+                           text-align: center; padding: 16px; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
 
   .two { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
   @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
@@ -27,22 +27,23 @@
   #table_rows tr[aria-selected="true"] td { background: var(--basil-soft); }
   #table_rows td:first-child { font-weight: 600; }
   .usebar { display: flex; align-items: center; gap: 10px; }
-  .usebar span { height: 6px; border-radius: 3px; background: var(--basil); min-width: 3px; }
+  .usebar span { height: 6px; border-radius: 3px; background: var(--basil); min-width: 3px; transition: width .7s var(--ease); }
 
   .history { display: grid; gap: 14px; }
   .visit { display: grid; gap: 0; border-left: 2px solid var(--line-strong); margin-left: 6px; padding-left: 16px; }
-  .step { position: relative; display: flex; gap: 12px; padding: 6px 0; font-size: 14px; }
+  .step { position: relative; display: flex; gap: 12px; padding: 6px 0; font-size: 14px; animation: rise .3s var(--ease) both;
+          animation-delay: calc(var(--k, 0) * 60ms); }
   .step::before { content: ""; position: absolute; left: -22px; top: 13px; width: 10px; height: 10px; border-radius: 50%;
                   background: var(--surface); border: 2px solid var(--c, var(--ink-3)); }
   .step time { font-variant-numeric: tabular-nums; font-weight: 600; width: 44px; flex: none; }
   .step em { font-style: normal; color: var(--ink-3); }
   .bars { display: grid; gap: 8px; }
   .bars div { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 14px; }
-  .bars i { height: 8px; border-radius: 4px; background: var(--c, var(--basil)); min-width: 3px; }
+  .bars i { height: 8px; border-radius: 4px; background: var(--c, var(--basil)); min-width: 3px; transition: width .8s var(--ease); }
   .bars b { text-align: right; font-variant-numeric: tabular-nums; }
   .mini { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
-  .mini b { font: 700 22px/1 "Bricolage Grotesque", sans-serif; color: var(--ink); margin-right: 4px; }
-  .empty { padding: 26px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 12px; }
+  .mini b { font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 5px; }
+  .empty { padding: 26px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
 </style>
 @endpush
 @section('content')
@@ -65,7 +66,7 @@
   <p class="alert err" id="error" hidden></p>
 
   <section class="stats" aria-label="Ringkasan">
-    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang</div></div>
+    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div></div>
     <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div></div>
     <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div></div>
     <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div></div>
@@ -132,6 +133,25 @@ const durText = s => s == null ? '-' : s < 60 ? `${Math.round(s)} dtk` : s < 360
 const hm = t => String(t ?? '').slice(11, 16);
 let range = 'today', picked = null;
 const charts = {};
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let entrance = !calm;  // first load and range switch animate; the 30 s refresh only morphs to the new values
+
+// "12" / "4.5<small>mnt</small>" counts up from 0; anything else ("19:00", "-") is set as is
+function countUp(el, html) {
+  const m = /^(\d+(?:\.\d+)?)(.*)$/s.exec(String(html));
+  if (!entrance || !m) { el.innerHTML = html; return; }
+  const to = Number(m[1]), dp = (m[1].split('.')[1] || '').length, t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / 900), e = 1 - (1 - k) ** 4;
+    el.innerHTML = (to * e).toFixed(dp) + m[2];
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// widths start at 0 and grow on the next frame (only on entrance)
+const grow = root => entrance && requestAnimationFrame(() => requestAnimationFrame(() =>
+  root?.querySelectorAll('[data-w]').forEach(el => el.style.width = el.dataset.w)));
+const w = v => entrance ? `width:0" data-w="${v}` : `width:${v}`;
 
 async function getJSON(url) {
   const r = await fetch(url, {cache: 'no-store', headers: {Accept: 'application/json'}});
@@ -147,16 +167,29 @@ function drawChart(id, labels, sets, empty) {
   const box = canvas.parentElement;
   box.classList.toggle('is-empty', !sets.some(([, v]) => v.some(Boolean)));
   box.dataset.empty = empty;
-  charts[id]?.destroy();
-  const tick = {color: css('--ink-3'), font: {family: 'Instrument Sans'}};
+  const old = charts[id];
+  if (old && !entrance && old.data.labels.length === labels.length) {  // refresh: bars move to the new values
+    old.data.labels = labels;
+    sets.forEach(([, data], i) => old.data.datasets[i].data = data);
+    return old.update();
+  }
+  old?.destroy();
+  const font = {family: 'IBM Plex Sans', size: 12}, tick = {color: css('--ink-3'), font};
   charts[id] = new Chart(canvas, {
     type: 'bar',
     data: {labels, datasets: sets.map(([label, data, color]) =>
-      ({label, data, backgroundColor: css(color), borderRadius: 5, maxBarThickness: 26}))},
-    options: {maintainAspectRatio: false, animation: false,
-      plugins: {legend: {labels: {color: css('--ink-2'), usePointStyle: true, pointStyle: 'rectRounded', font: {family: 'Instrument Sans'}}}},
-      scales: {x: {grid: {display: false}, border: {display: false}, ticks: {...tick, maxRotation: 0, autoSkip: true}},
-               y: {grid: {color: css('--grid')}, border: {display: false}, ticks: {...tick, precision: 0}, beginAtZero: true}}},
+      ({label, data, backgroundColor: css(color), hoverBackgroundColor: css(color), borderRadius: 3, maxBarThickness: 22,
+        categoryPercentage: .7, barPercentage: .9}))},
+    options: {maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+      // bars rise left to right, the second series a beat after the first
+      animation: entrance ? {duration: 700, easing: 'easeOutQuart',
+        delay: c => c.type === 'data' && c.mode === 'default' ? c.dataIndex * 22 + c.datasetIndex * 120 : 0} : false,
+      plugins: {
+        legend: {align: 'end', labels: {color: css('--ink-2'), boxWidth: 8, boxHeight: 8, useBorderRadius: true, borderRadius: 2, font}},
+        tooltip: {backgroundColor: css('--ink'), titleColor: css('--surface'), bodyColor: css('--surface'), titleFont: {...font, weight: 600},
+                  bodyFont: font, padding: 10, cornerRadius: 6, boxWidth: 8, boxHeight: 8, boxPadding: 4, usePointStyle: true}},
+      scales: {x: {grid: {display: false}, border: {color: css('--line-strong')}, ticks: {...tick, maxRotation: 0, autoSkip: true}},
+               y: {grid: {color: css('--grid')}, border: {display: false, dash: [3, 3]}, ticks: {...tick, precision: 0, padding: 8}, beginAtZero: true}}},
   });
 }
 
@@ -168,10 +201,15 @@ async function loadStats() {
     const hourly = s.bucket === 'hour';
     const label = l => hourly ? `${l}:00` : l.slice(5).split('-').reverse().join('/');
     document.getElementById('range_note').textContent = `Rekap pelanggan dan layanan, ${TITLES[range].toLowerCase()}.`;
-    document.getElementById('visitors').textContent = s.visitors;
-    document.getElementById('food_wait').innerHTML = dur(s.avg_food_wait_seconds);
-    document.getElementById('seated').innerHTML = dur(s.avg_seated_seconds);
-    document.getElementById('cleaned').innerHTML = dur(s.avg_clean_seconds);
+    countUp(document.getElementById('visitors'), esc(s.visitors));
+    const src = document.getElementById('visitors_src');  // door line = exact; without it = estimate from track pieces
+    src.hidden = false;
+    src.textContent = s.visitors_source === 'pintu' ? 'di pintu' : 'perkiraan';
+    src.title = s.visitors_source === 'pintu' ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.'
+      : 'Belum ada garis pintu: dihitung dari jejak orang, bisa terlalu tinggi. Gambar garis pintu dengan scripts/draw_zones.py.';
+    countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
+    countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
+    countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));
     const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
     document.getElementById('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
     document.getElementById('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
@@ -185,31 +223,34 @@ async function loadStats() {
     const setHTML = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     setHTML('kitchen_title', `Piring keluar dari dapur ${per}`);
     setHTML('parking_title', `Kendaraan masuk dan keluar ${per}`);
-    setHTML('plates', esc(s.kitchen.plates));
-    setHTML('plate_wait', dur(s.kitchen.avg_wait_seconds));
+    const plates = document.getElementById('plates');
+    if (plates) { countUp(plates, esc(s.kitchen.plates)); countUp(document.getElementById('plate_wait'), dur(s.kitchen.avg_wait_seconds)); }
     const types = Object.keys({...s.parking.in, ...s.parking.out});
     setHTML('parking_types', types.map(t => `<span><b>${esc(s.parking.in[t] ?? 0)}</b>${esc(t)} masuk · ${esc(s.parking.out[t] ?? 0)} keluar</span>`).join('')
       || '<span>Belum ada kendaraan lewat gerbang.</span>');
     const bars = (rows, total) => rows.map(([name, n, color]) =>
-      `<div style="--c: var(${color})"><span>${name}</span><i style="width:${total ? Math.round(100 * n / total) : 0}%"></i><b>${esc(n)}</b></div>`).join('');
+      `<div style="--c: var(${color})"><span>${name}</span><i style="${w(`${total ? Math.round(100 * n / total) : 0}%`)}"></i><b>${esc(n)}</b></div>`).join('');
     const g = s.gender, a = s.age, gt = g.male + g.female + g.unknown, at = a.anak + a.dewasa + a.lansia + a.unknown;
     setHTML('gender_bars', bars([['Laki-laki', g.male, '--blue'], ['Perempuan', g.female, '--chili'], ['Tidak diketahui', g.unknown, '--line-strong']], gt));
     setHTML('age_bars', bars([['Anak', a.anak, '--saffron'], ['Dewasa', a.dewasa, '--basil'], ['Lansia', a.lansia, '--blue'], ['Tidak diketahui', a.unknown, '--line-strong']], at));
+    grow(document.getElementById('gender_bars')); grow(document.getElementById('age_bars'));
 
     const max = Math.max(1, ...s.tables.map(t => t.sessions));
     document.getElementById('table_rows').innerHTML = s.tables.map(t =>
       `<tr data-table="${esc(t.table)}" tabindex="0" aria-selected="${t.table === picked}"><td>${tableName(t.table)}</td>
-       <td><div class="usebar"><span style="width:${Math.round(70 * t.sessions / max)}px"></span>${esc(t.sessions)}×</div></td>
+       <td><div class="usebar"><span style="${w(`${Math.round(70 * t.sessions / max)}px`)}"></span>${esc(t.sessions)}×</div></td>
        <td>${durText(t.avg_seated_seconds)}</td><td>${durText(t.avg_wait_seconds)}</td></tr>`).join('')
       || '<tr><td colspan="4" class="muted">Belum ada meja yang dipakai pada rentang ini.</td></tr>';
-    if (picked) loadHistory(picked);
+    grow(document.getElementById('table_rows'));
+    entrance = false;
+    if (picked) loadHistory(picked, true);
   } catch (e) {
     err.textContent = `Gagal memuat laporan: ${e.message}`;
     err.hidden = false;
   }
 }
 
-async function loadHistory(table) {
+async function loadHistory(table, quiet = false) {
   picked = table;
   document.querySelectorAll('#table_rows tr').forEach(r => r.setAttribute('aria-selected', r.dataset.table === table));
   document.getElementById('history_title').innerHTML = `Riwayat ${tableName(table)}`;
@@ -219,10 +260,10 @@ async function loadHistory(table) {
     box.innerHTML = h.sessions.map(v => {
       const seated = v.left_at ? (new Date(v.left_at.replace(' ', 'T')) - new Date(v.seated_at.replace(' ', 'T'))) / 1000 : null;
       return `<div class="visit">
-        <div class="step" style="--c: var(--blue)"><time>${hm(v.seated_at)}</time><span>Duduk${v.party_size ? ` <em>${esc(v.party_size)} orang</em>` : ''}</span></div>
-        <div class="step" style="--c: var(--saffron)"><time>${v.food_arrived_at ? hm(v.food_arrived_at) : '–'}</time><span>${v.food_arrived_at
+        <div class="step" style="--c: var(--blue); --k: ${quiet ? -99 : 0}"><time>${hm(v.seated_at)}</time><span>Duduk${v.party_size ? ` <em>${esc(v.party_size)} orang</em>` : ''}</span></div>
+        <div class="step" style="--c: var(--saffron); --k: ${quiet ? -99 : 1}"><time>${v.food_arrived_at ? hm(v.food_arrived_at) : '–'}</time><span>${v.food_arrived_at
           ? `Makanan datang <em>setelah ${durText(v.wait_seconds)}</em>` : '<em>Makanan belum terlihat</em>'}</span></div>
-        <div class="step" style="--c: var(--basil)"><time>${v.left_at ? hm(v.left_at) : '–'}</time><span>${v.left_at
+        <div class="step" style="--c: var(--basil); --k: ${quiet ? -99 : 2}"><time>${v.left_at ? hm(v.left_at) : '–'}</time><span>${v.left_at
           ? `Pergi <em>lama duduk ${durText(seated)}</em>` : '<em>Masih duduk</em>'}</span></div>
       </div>`;
     }).reverse().join('') || '<div class="empty">Meja ini belum dipakai pada rentang ini.</div>';
@@ -238,9 +279,11 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   range = b.dataset.range;
   document.getElementById('export_link').href = `{{ route('export') }}?range=${range}`;
   document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  entrance = !calm;
   loadStats();
 }));
-addEventListener('themechange', loadStats);  // chart colors are read from CSS when drawn
+// chart colors are read from CSS when drawn: redraw without animation
+addEventListener('themechange', () => { Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k]; loadStats(); });
 loadStats();
 setInterval(loadStats, 30000);
 </script>

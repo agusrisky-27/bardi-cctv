@@ -110,3 +110,32 @@ def test_legacy_door_line_is_named_pintu(tmp_path):
     zones_yaml.write_text("coordinate_format: normalized\ndoor_line: {start: [0.0, 0.5], end: [0.2, 0.5]}\n")
     zones, doors = load_zones(zones_yaml, W, H)
     assert zones == [] and [name for name, _ in doors] == ["pintu"]
+
+
+def test_standing_on_the_door_line_counts_one_entry(tmp_path):
+    a = _doors_analytics(tmp_path, "doors:\n  - {name: pintu, start: [0.0, 0.5], end: [0.2, 0.5]}\n")
+    ys = [400, 450, 520, 480, 520, 480, 530, 580, 600, 600, 600]  # in, hovers on the line for a second, walks on
+    for i, y in enumerate(ys):
+        a.update(_det(1, 100, y), i * 0.4)
+    rows = a.storage.conn.execute("SELECT direction FROM line_crossings").fetchall()
+    assert len(rows) == 1 and a.count_in + a.count_out == 1
+
+
+def test_walking_out_of_view_right_after_the_door_still_counts(tmp_path):
+    a = _doors_analytics(tmp_path, "doors:\n  - {name: pintu, start: [0.0, 0.5], end: [0.2, 0.5]}\n")
+    for i, y in enumerate([400, 450, 520]):  # crosses, then leaves the picture at once
+        a.update(_det(1, 100, y), i * 0.4)
+    a.update(sv.Detections.empty(), 10.0)
+    assert a.storage.conn.execute("SELECT COUNT(*) FROM line_crossings").fetchone()[0] == 1
+
+
+def test_door_crossing_of_a_staff_member_is_marked_staff(tmp_path):
+    a = _doors_analytics(tmp_path, "doors:\n  - {name: pintu, start: [0.0, 0.5], end: [0.2, 0.5]}\n"
+                         "zones:\n  - {name: dapur, kind: staff, polygon: [[0.6, 0.6], [1, 0.6], [1, 1], [0.6, 1]]}\n")
+    t = 0.0
+    for i, y in enumerate([400, 450, 520, 560, 600]):  # walks in through the door
+        a.update(_det(1, 100, y), t + i * 0.5)
+    for i in range(8):  # then goes into the kitchen: staff
+        a.update(_det(1, 800, 800), 3 + i * 0.5)
+    a.update(sv.Detections.empty(), 20.0)
+    assert a.storage.conn.execute("SELECT role FROM line_crossings").fetchall() == [("staff",)]

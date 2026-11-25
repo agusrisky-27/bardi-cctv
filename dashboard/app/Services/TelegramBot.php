@@ -18,6 +18,7 @@ class TelegramBot
         ."/tugas - meja yang perlu diurus\n"
         ."/rekap - rekap hari ini\n"
         ."/meja 2 - riwayat meja 2 hari ini\n"
+        ."/bersih - meja yang sudah dibersihkan hari ini\n"
         ."/diam 30 - matikan peringatan 30 menit\n"
         .'/bantuan - daftar perintah';
 
@@ -47,9 +48,28 @@ class TelegramBot
             '/tugas' => $this->tasks($now),
             '/rekap' => $this->report($now),
             '/meja' => $this->table($arg, $now),
+            '/bersih' => $this->cleaning($now),
             '/diam' => $this->mute((int) ($arg ?: 30), $now),
             default => self::HELP,
         };
+    }
+
+    /** R15: tables seen wiped today (src/rcis/cleaning.py) and windows that ended without enough of them. */
+    private function cleaning(CarbonImmutable $now): string
+    {
+        $day = [$now->startOfDay()->format('Y-m-d H:i:s'), $now->endOfDay()->format('Y-m-d H:i:s')];
+        $done = DB::table('cleaning_events')->whereBetween('started_at', $day)->orderBy('started_at')->get();
+        $missed = DB::table('alerts')->where('type', 'cleaning_missed')->whereBetween('created_at', $day)->pluck('zone_name');
+        if ($done->isEmpty() && $missed->isEmpty()) {
+            return 'Belum ada kegiatan bersih meja yang terdeteksi hari ini. Jadwal diatur di dashboard (CCTV ruang makan, fitur R15).';
+        }
+        $lines = $done->groupBy('schedule')->map(fn ($rows, $name) => "🧽 $name: ".$rows->map(fn ($r) => str_replace('meja_', 'Meja ', $r->table_zone)
+            .' '.substr($r->started_at, 11, 5))->join(', '))->values();
+        foreach ($missed as $name) {
+            $lines[] = "⚠️ $name: sampai batas waktu belum cukup meja terdeteksi dibersihkan.";
+        }
+
+        return "Bersih meja hari ini\n".$lines->join("\n");
     }
 
     /** @return string[] messages to send now */
@@ -58,7 +78,7 @@ class TelegramBot
         $out = [];
         $muted = $this->mutedUntil && $now->lt($this->mutedUntil);
         // CCTV 1 plus every CCTV set up in the dashboard: a dead kitchen or parking engine must be noticed too
-        $cams = DB::table('cameras')->where('id', '<=', config('rcis.cameras'))->pluck('id')->push(1)->unique()->sort();
+        $cams = DB::table('cameras')->where('enabled', true)->pluck('id')->push(1)->unique()->sort();
         $rows = DB::table('live_status')->whereIn('id', $cams)->get()->keyBy('id');
         $live = $rows->get(1);
 

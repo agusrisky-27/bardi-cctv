@@ -7,7 +7,9 @@ from __future__ import annotations
 import logging
 from rcis.config.settings import CameraConfig
 from rcis.video.base import BaseVideoSource
-from rcis.video.file_source import FileVideoSource
+from pathlib import Path
+
+from rcis.video.file_source import ClipFolderSource, FileVideoSource
 from rcis.video.rtsp_source import RTSPSource
 from rcis.video.webcam_source import WebcamSource
 
@@ -18,6 +20,9 @@ def create_video_source(config: CameraConfig) -> BaseVideoSource:
     """
     Instantiate concrete BaseVideoSource according to CameraConfig.
     """
+    if config.source_type == "file" and Path(config.file.path).is_dir():
+        logger.info("Creating ClipFolderSource for %s", config.file.path)
+        return ClipFolderSource(config.file.path)
     if config.source_type == "file":
         logger.info("Creating FileVideoSource for %s", config.file.path)
         return FileVideoSource(

@@ -56,7 +56,7 @@ def test_gender_voter_with_empty_path_is_off():
 def test_camera_settings_read_from_dashboard_table():
     s = memory_storage()
     assert s.camera_settings(2) is None  # not saved in the web yet
-    s.conn.execute("INSERT INTO cameras VALUES (2, 'dapur', ?, '2026-11-20 10:00:00')", (json.dumps(["D1", "D3"]),))
+    s.conn.execute("INSERT INTO cameras (id, location, features, updated_at) VALUES (2, 'dapur', ?, '2026-11-20 10:00:00')", (json.dumps(["D1", "D3"]),))
     assert s.camera_settings(2) == ("dapur", {"D1", "D3"})
 
 
@@ -127,3 +127,16 @@ def test_zones_file_per_cctv():
     from rcis.camera import zones_file
 
     assert zones_file(1) == "configs/zones.yaml" and zones_file(3) == "configs/zones_cctv3.yaml"
+
+
+def test_engine_starts_every_switched_on_cctv_that_has_an_address(monkeypatch):
+    from rcis.camera import engine_cameras
+
+    s = memory_storage()
+    for cam, on in ((2, 1), (3, 0), (4, 1)):
+        s.conn.execute("INSERT INTO cameras (id, location, features, updated_at, enabled) VALUES (?, 'dapur', '[]', '2026-11-23', ?)", (cam, on))
+    monkeypatch.setenv("RCIS_RTSP_URL", "rtsp://a")
+    monkeypatch.setenv("RCIS_RTSP_URL_2", "rtsp://b")
+    monkeypatch.setenv("RCIS_RTSP_URL_3", "rtsp://c")  # switched off in the web: not started
+    monkeypatch.delenv("RCIS_RTSP_URL_4", raising=False)  # on, but no address in .env yet
+    assert engine_cameras(s) == [1, 2]

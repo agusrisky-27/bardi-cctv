@@ -12,14 +12,16 @@ return [
     // Red numbers on the kitchen tab: keep equal to kitchen_empty_minutes / plate_late_minutes in configs/detection.yaml
     'kitchen_empty_minutes' => (float) env('RCIS_KITCHEN_EMPTY_MINUTES', 5),
     'plate_late_minutes' => (float) env('RCIS_PLATE_LATE_MINUTES', 5),
+    // scripts/uji.sh demo|video: database rcis_demo, shown in the sidebar so nobody mistakes it for real data
+    'demo' => (bool) env('RCIS_DEMO', false),
     // live_status older than this = engine is off
     'live_stale_seconds' => 30,
 
-    // Number of CCTVs installed here (tabs CCTV 1..N). CCTV N's engine serves video on port 8000 + N - 1.
+    // Tabs CCTV 1..N at least; more are added in the web (cameras table). CCTV N's engine serves video on port 8000 + N - 1.
     'cameras' => max(1, (int) env('RCIS_CAMERAS', 2)),
     'locations' => ['ruang_makan' => 'Ruang makan', 'dapur' => 'Dapur', 'parkiran' => 'Parkiran'],
     // Version-1 features per location (codes from rancangan_ide/FITUR.md). show: where the owner sees it:
-    // beranda = own section on this tab, laporan = on the Laporan page, segera = not built yet (none left since 2026-11-21).
+    // beranda = own section on this tab, laporan = on the Laporan page, telegram = sent to Telegram, segera = not built yet.
     'features' => [
         'ruang_makan' => [
             'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
@@ -30,6 +32,7 @@ return [
             'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
             'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan'],
             'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung', 'show' => 'laporan'],
+            'R15' => ['label' => 'Laporan bersih meja sesuai jadwal, dengan foto bukti', 'show' => 'telegram'],
         ],
         'dapur' => [
             'D1' => ['label' => 'Pegawai di dapur sekarang', 'show' => 'beranda'],

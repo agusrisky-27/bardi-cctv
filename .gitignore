@@ -52,6 +52,8 @@ htmlcov/
 
 # Local data & models (do not commit raw video / CCTV footage / model weights / output videos)
 data/videos/*.mp4
+data/videos/**/*.mp4
+data/videos/**/*.txt
 data/videos/*.avi
 data/videos/*.mkv
 data/frames/*
@@ -87,3 +89,10 @@ data/alerts/
 # Berkas sementara scripts/uji.sh (zona, log)
 data/run/
 models/backup/
+
+# Real restaurant CCTV (faces visible): never in git
+data/videos/bababistro/
+.metadata_never_index
+
+# CLIP weights downloaded by ultralytics (YOLO-World), 354 MB
+weights/

@@ -134,6 +134,8 @@ class ModelsConfig(BaseModel):
     # Age group (anak / dewasa / lansia), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
     age_path: str = "models/age_classifier.pt"
     age_input_size: int = Field(default=128, ge=32)
+    # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows
+    pose_path: str = "models/yolo11n-pose.pt"
     # Kitchen CCTV: plate model from colab/train_kitchen_and_table_state.ipynb (MODEL="dapur"); missing = restaurant model
     kitchen_path: str = "models/kitchen_detector.pt"
 

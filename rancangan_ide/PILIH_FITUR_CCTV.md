@@ -47,7 +47,7 @@ Pemilik restoran mengatur sendiri tiap CCTV: CCTV ini di mana, dan angka apa yan
     `PYTHONPATH=src .venv/bin/python -m rcis.cli --camera 2 --video data/videos/dapur_contoh.mp4 --loop --realtime --web`
     (urutan penting: `uji.sh` mematikan semua mesin sisa saat mulai).
 4. Parkiran (20 Nov): CCTV "Parkiran" mendeteksi kendaraan (YOLO bawaan kelas 2, 3, 5, 7, CoreML; atau `parking_model_path`) dan menulis jumlah per jenis ke `live_status.counts_json`. Fitur P8 "Kendaraan di parkiran sekarang" tampil di Beranda.
-5. Demo 3 CCTV satu perintah: `bash scripts/uji.sh demo` (CCTV 1 ruang makan, 2 dapur, 3 parkiran dari video `uji_12`, `uji_13`, `uji_15`). Pengaturan CCTV yang belum diisi di web diisi bawaan demo; yang sudah diisi tidak diubah. Diuji 20 Nov per mesin di MariaDB sementara: CCTV 1 8 meja, CCTV 2 2 pegawai, CCTV 3 `{"motor": 4}`, kunjungan hanya dari CCTV 1.
+5. Demo 3 CCTV satu perintah: `bash scripts/uji.sh demo` (CCTV 1 ruang makan, 2 dapur, 3 parkiran dari klip Baba Bistro 12 Juli, `uji_13`, `uji_15`). Pengaturan CCTV yang belum diisi di web diisi bawaan demo; yang sudah diisi tidak diubah. Diuji 20 Nov per mesin di MariaDB sementara: CCTV 1 8 meja, CCTV 2 2 pegawai, CCTV 3 `{"motor": 4}`, kunjungan hanya dari CCTV 1.
 6. Belum: fitur dapur selain D1, fitur parkiran selain P8, data Laporan per CCTV (tabel kunjungan belum punya kolom CCTV).
 
 ## Di luar cakupan

@@ -10,7 +10,7 @@
   .livepill.on i { animation: beat 1.8s ease-in-out infinite; }
   @keyframes beat { 50% { opacity: .3; } }
 
-  .banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px;
+  .banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 8px;
             background: var(--saffron-soft); border: 1px solid color-mix(in srgb, var(--saffron) 30%, transparent); }
   .banner .i { color: var(--saffron); margin-top: 2px; }
   .banner b { display: block; }
@@ -23,29 +23,31 @@
   .rail { display: flex; gap: 14px; overflow-x: auto; padding: 10px 2px 6px; scroll-snap-type: x proximity;
           border-top: 3px solid var(--line-strong); }
   .slip { --c: var(--saffron); position: relative; flex: 0 0 236px; scroll-snap-align: start; background: var(--paper);
-          border: 1px solid var(--line); border-radius: 3px 3px 14px 14px; padding: 18px 16px 16px; box-shadow: var(--lift); }
+          border: 1px solid var(--line); border-radius: 2px 2px 8px 8px; padding: 16px 14px 14px; }
+  .slip.new { animation: drop .35s var(--ease) both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-8px) rotate(-1deg); } }
   .slip::before { content: ""; position: absolute; top: -10px; left: 50%; width: 30px; height: 12px; margin-left: -15px;
                   border-radius: 3px; background: var(--line-strong); }
   .slip::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 3px 3px 0 0; background: var(--c); }
   .slip.late { --c: var(--chili); }
   .slip .what { font-size: 13px; font-weight: 600; color: var(--c); }
-  .slip .who { font: 750 27px/1.1 "Bricolage Grotesque", sans-serif; margin-top: 4px; }
+  .slip .who { font-size: 24px; font-weight: 600; line-height: 1.15; letter-spacing: -.015em; margin-top: 4px; }
   .slip .time { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; padding-top: 12px;
                 border-top: 1px dashed var(--line-strong); color: var(--ink-3); font-size: 13px; }
-  .slip .time b { font: 650 22px/1 "Bricolage Grotesque", sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .slip .time b { font-size: 20px; font-weight: 600; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
   .slip.calm { --c: var(--basil); flex-basis: 100%; max-width: 520px; display: flex; gap: 12px; align-items: center; }
   .slip.calm .i { width: 26px; height: 26px; color: var(--basil); }
-  .slip.calm b { display: block; font: 650 18px/1.2 "Bricolage Grotesque", sans-serif; }
+  .slip.calm b { display: block; font-size: 15px; font-weight: 600; }
   .slip.calm span { color: var(--ink-3); font-size: 13.5px; }
   .soon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
 
   /* Now: one strip of four numbers */
   .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
-           border-radius: 16px; box-shadow: var(--lift); }
-  .strip > div { padding: 18px 22px; border-left: 1px solid var(--line); min-width: 0; }
+           border-radius: 10px; }
+  .strip > div { padding: 16px 20px; border-left: 1px solid var(--line); min-width: 0; }
   .strip > div:first-child { border-left: 0; }
-  .strip .v { font: 750 34px/1 "Bricolage Grotesque", sans-serif; font-variant-numeric: tabular-nums; }
-  .strip .v small { font-size: 18px; color: var(--ink-3); font-weight: 650; }
+  .strip .v { font-size: 30px; line-height: 1; }
+  .strip .v small { font-size: 16px; color: var(--ink-3); font-weight: 500; }
   .strip .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; align-items: center; gap: 7px; }
   .strip .l i { width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--ink-3)); }
   .strip.stale .v { color: var(--ink-3); }
@@ -54,10 +56,10 @@
 
   .floor { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
   @media (max-width: 1080px) { .floor { grid-template-columns: 1fr; } }
-  .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; object-fit: contain; display: block; }
+  .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; object-fit: contain; display: block; }
   .novideo { aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 20px;
-             background: var(--surface-2); border-radius: 12px; color: var(--ink-3); }
-  .planned { aspect-ratio: 16 / 9; border-radius: 12px; border: 1.5px dashed var(--line-strong); padding: 26px;
+             background: var(--surface-2); border-radius: 8px; color: var(--ink-3); }
+  .planned { aspect-ratio: 16 / 9; border-radius: 8px; border: 1.5px dashed var(--line-strong); padding: 26px;
              display: grid; align-content: center; gap: 12px; background: var(--surface-2); }
   .planned h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; }
   .kitchen-note { display: grid; gap: 6px; margin-top: 12px; font-size: 14px; }
@@ -65,7 +67,7 @@
 
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .sw { width: 11px; height: 11px; border-radius: 4px; border: 2px solid var(--c); background: var(--cs); flex: none; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--c); background: var(--cs); flex: none; }
   .s-kosong { --c: var(--basil); --cs: var(--basil-soft); }
   .s-menunggu_makanan { --c: var(--saffron); --cs: var(--saffron-soft); }
   .s-terlambat { --c: var(--chili); --cs: var(--chili-soft); }
@@ -74,17 +76,17 @@
   .banner.full { background: var(--chili-soft); border-color: color-mix(in srgb, var(--chili) 30%, transparent); }
   .banner.full .i { color: var(--chili); }
   .strip .warn .v { color: var(--chili); }
-  .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 12px; overflow: hidden;
+  .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 8px; overflow: hidden;
           background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
           background-size: 24px 24px; }
   .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-3); background: var(--surface-2); }
-  .tbl { position: absolute; border: 2px solid var(--c); background: var(--cs); border-radius: 10px; min-width: 70px; min-height: 44px;
+  .tbl { position: absolute; border: 1.5px solid var(--c); background: var(--cs); border-radius: 6px; min-width: 70px; min-height: 44px;
          display: grid; align-content: center; justify-items: center; text-align: center; padding: 3px 6px; transition: background-color .3s, border-color .3s; }
-  .tbl b { font: 650 13px/1.2 "Bricolage Grotesque", sans-serif; }
+  .tbl b { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
   .tbl span { font-size: 11.5px; color: var(--ink-2); line-height: 1.25; }
   .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
   .tlist { display: grid; gap: 6px; margin-top: 14px; }
-  .tlist div { display: flex; align-items: center; gap: 9px; padding: 8px 11px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+  .tlist div { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 6px; background: var(--surface-2); font-size: 14px; }
   .tlist b { font-weight: 600; }
   .tlist em { font-style: normal; color: var(--ink-3); margin-left: auto; text-align: right; font-size: 13px; }
   .privacy { color: var(--ink-3); font-size: 13px; display: flex; gap: 8px; align-items: center; }
@@ -95,7 +97,11 @@
   .floor.solo { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
   .camform { display: grid; gap: 16px; }
   .camform .locpick { max-width: 320px; }
-  .camform fieldset { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px 14px; display: grid; gap: 4px; }
+  .camrow { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
+  .camrow label:first-child { flex: 1 1 260px; max-width: 360px; }
+  .cleanrow { display: grid; gap: 10px; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); padding: 4px 0; }
+  @media (max-width: 640px) { .cleanrow { grid-template-columns: 1fr 1fr; } }
+  .camform fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 14px; display: grid; gap: 4px; }
   .camform legend { font-weight: 600; font-size: 13.5px; padding: 0 6px; color: var(--ink-2); }
   .check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 400; color: var(--ink); padding: 7px 0; cursor: pointer; }
   .check .tag { margin-left: auto; }
@@ -104,7 +110,8 @@
   .settings > summary::after { content: "▾"; color: var(--ink-3); }
   .settings[open] > summary { margin-bottom: 16px; }
   .featgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-  .feat { display: grid; gap: 6px; padding: 14px 16px; border-radius: 12px; background: var(--surface-2); color: inherit; text-decoration: none; }
+  .camtabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .feat { display: grid; gap: 6px; padding: 14px 16px; border-radius: 8px; background: var(--surface-2); color: inherit; text-decoration: none; }
   .feat b { font-weight: 600; }
   .feat span { font-size: 13px; color: var(--ink-3); }
   a.feat:hover { outline: 2px solid var(--basil-soft); }
@@ -118,10 +125,13 @@
       <h1>Beranda</h1>
       <p class="status"><span class="livepill" id="live_pill"><i></i><span id="live_label">Offline</span></span><span id="live_note">Menghubungkan ke kamera…</span></p>
     </div>
-    <div class="seg" role="tablist" aria-label="Pilih CCTV">
-      @foreach ($cameras as $c)
-        <button role="tab" data-cam="{{ $c['id'] }}" aria-pressed="{{ $c['id'] === $active ? 'true' : 'false' }}">CCTV {{ $c['id'] }} · {{ $c['location'] ? $locations[$c['location']] : 'belum diatur' }}</button>
-      @endforeach
+    <div class="camtabs">
+      <div class="seg" role="tablist" aria-label="Pilih CCTV">
+        @foreach ($cameras as $c)
+          <button role="tab" data-cam="{{ $c['id'] }}" aria-pressed="{{ $c['id'] === $active ? 'true' : 'false' }}">CCTV {{ $c['id'] }} · {{ $c['name'] ?: ($c['location'] ? $locations[$c['location']] : 'belum diatur') }}</button>
+        @endforeach
+      </div>
+      @if ($nextCam)<a class="btn ghost small" href="?cam={{ $nextCam }}">+ Tambah CCTV</a>@endif
     </div>
   </div>
   @if (session('status'))<p class="alert ok">{{ session('status') }}</p>@endif
@@ -240,6 +250,8 @@
         @foreach ($others as $x)
           @if ($x['show'] === 'laporan')
             <a class="feat" href="{{ route('report') }}"><b>{{ $x['label'] }}</b><span>Lihat di Laporan</span></a>
+          @elseif ($x['show'] === 'telegram')
+            <div class="feat"><b>{{ $x['label'] }}</b><span>Dikirim ke Telegram. Cek status hari ini dengan /bersih.</span></div>
           @else
             <div class="feat"><b>{{ $x['label'] }}</b><span><span class="tag">Segera</span> Belum dihitung mesin.</span></div>
           @endif
@@ -275,7 +287,19 @@ let ENGINE_Q = '';  // signed ?exp=&sig= from /live, so logged-in users need no 
 let active = @json($active);
 const panelOf = n => document.querySelector(`[data-campanel="${n}"]`);
 const part = (p, name) => p.querySelector(`[data-live="${name}"]`);
-const setText = (p, name, v) => { const el = part(p, name); if (el) el.textContent = v; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function tween(el, to) {
+  const from = Number(el.textContent), id = el._tw = (el._tw || 0) + 1;  // a newer value cancels a running count
+  if (calm.matches || !Number.isInteger(to) || !Number.isInteger(from) || el.textContent === '' || from === to) { el.textContent = to; return; }
+  const t0 = performance.now(), step = now => {
+    if (el._tw !== id) return;
+    const k = Math.min(1, (now - t0) / 500), e = 1 - (1 - k) ** 3;
+    el.textContent = Math.round(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+const setText = (p, name, v) => { const el = part(p, name); if (el) tween(el, v); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const tableName = n => esc(String(n).replace(/^meja_/, 'Meja '));
 const fmtTime = t => String(t ?? '').slice(11, 16);
@@ -293,14 +317,17 @@ function renderTasks(p, tables, on) {
   if (!box) return;  // R6 not ticked for this CCTV
   const waiting = tables.filter(t => t.status === 'menunggu_makanan').sort((a, b) => b.seated_seconds - a.seated_seconds);
   if (!on || !waiting.length) {
+    box.dataset.seen = '';
     box.innerHTML = `<div class="slip calm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
       <div><b>${on ? 'Semua meja aman' : 'Belum ada data kamera'}</b><span>${on ? 'Tidak ada meja yang menunggu makanan.' : 'Tugas muncul otomatis saat kamera aktif.'}</span></div></div>`;
     return;
   }
+  const seen = new Set((box.dataset.seen || '').split('|'));
+  box.dataset.seen = waiting.map(t => t.name).join('|');
   box.innerHTML = waiting.map(t => {
-    const late = statusOf(t) === 'terlambat';
+    const late = statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
     const since = new Date(Date.now() - t.seated_seconds * 1000).toTimeString().slice(0, 5);
-    return `<article class="slip${late ? ' late' : ''}"><div class="what">${late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
+    return `<article class="slip${late ? ' late' : ''}${fresh ? ' new' : ''}"><div class="what">${late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
       <div class="who">${tableName(t.name)}</div>
       <div class="time"><span>duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</span><b>${mins(t.seated_seconds)} mnt</b></div></article>`;
   }).join('');

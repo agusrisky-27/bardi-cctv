@@ -359,3 +359,29 @@ Belum ada catatan.
     4. Parkir masuk/keluar 0: demo memakai zona kosong. Dibuat `configs/demo_parkiran.yaml` (4 slot + garis gerbang) untuk `uji_15`, dipakai `uji.sh demo`. Diuji offline: slot terisi 4 lalu 3, 1 alert parkir penuh, motor keluar di detik ±178 tercatat `out`. Dapur tetap tanpa zona (piring dicari di seluruh gambar; video tidak punya meja saji).
   Test 106 Python lulus. Demo harus dijalankan ulang agar pengaturan baru terbaca.
 
+### Senin, 23 November 2026 (malam): analisis 9 case dan pengerjaan pertama
+
+Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan malam ini:
+
+- **Data uji dihapus dari `rcis`** (atas izin user). Backup: `rcis_sebelum_hapus_data_uji_2026-11-23.sql` dan `rcis_sebelum_camera_id_2026-11-23.sql`. Foto alert uji dipindah ke `data/backups/alerts_uji_2026-11-23/`.
+- **Demo terpisah:** `uji.sh demo|video` menulis ke `rcis_demo` (dikosongkan tiap mulai), video diputar sekali (`--loop` opsional), dashboard tetap jalan setelah video habis, sidebar menulis "Mode demo". Backup tidak dibuat untuk `rcis_demo`. Bug yang ditemukan saat uji: backup demo sempat menimpa `rcis_2026-11-23.sql`, sudah dibuat ulang dari `rcis`.
+- **Multi-CCTV:** kolom `camera_id` di semua tabel data. CCTV bisa ditambah dari dashboard (tombol "+ Tambah CCTV"), diberi nama, dan dimatikan. `run_engine.sh` menyalakan semua CCTV aktif.
+- **Hitung tamu di pintu:** lintasan dikonfirmasi 1 detik (orang yang berdiri di garis tidak dihitung berkali-kali), staf ditandai, dan Laporan memakai angka pintu bila ada garis. `uji_05` tidak memperlihatkan pintu masuk, jadi demo tetap "perkiraan".
+- **R15 bersih meja + Telegram + `/bersih`:** jadwal diatur di dashboard. Diuji dengan 6 tes sintetis dan 1 uji pose di satu frame (11 ms). Belum diuji dengan rekaman bersih-bersih asli.
+- **Usia:** batas tinggi badan 0,25 → 0,12. Di `uji_12` 30 detik, usia tidak diketahui 3/4 → 0/4. Akurasinya belum diukur.
+- **Belum dikerjakan:** video demo baru (butuh alat unduh dan pengukuran), prototipe MiVOLO (kode Apache-2.0; lisensi bobot tidak dicantumkan), model dapur (butuh data + training di Colab), POS (merek belum diketahui), CCTV asli (menunggu data dari mentor).
+
+
+### Selasa, 24 November 2026: label Baba Bistro dirapikan, dataset versi 1 siap
+
+- **Masalah label:** label awal dari model lama banyak yang belum dikoreksi. Lampu gantung A5 dilabel `table`, banyak meja tidak dilabel (A16 sore: 0 meja), hampir semua `waiter` menempel di tamu yang duduk, beberapa `plate_food` di lampu dan kursi.
+- **Peta meja:** kamera tidak bergerak, jadi semua meja digambar rapi sekali di satu frame acuan per kamera (A16 8 meja oleh user, A5 8 meja), lalu disalin ke semua frame kamera itu lewat API Roboflow. Diperiksa di 115 frame: pas, termasuk jam ramai.
+- **Piring dan pelayan:** kandidat dari YOLO11 (orang, 384) dan YOLO-World (piring, 196) dipotong kecil bernomor lalu dipilih manual: 108 piring, 37 pelayan. Pelayan Baba Bistro memakai kemeja/polo putih (kerah biru) + celana gelap/apron; barista polo biru.
+- **YOLO-World tidak dipakai untuk meja:** dibanding label user, meja hanya 9–32% tertangkap dan kotaknya banyak jatuh di lampu/kursi/meja bar.
+- **Hasil:** Roboflow `object-direction-4hzkg` versi 1 = 292 gambar (train 89 × 3 augmentasi, valid 20, test 5). Salinan YOLO di `data/frames/roboflow/`; label lama di `data/frames/roboflow_sebelum_peta_meja/` dan `roboflow_peta_meja/`.
+- **Versi 2 (siang):** 46 frame baru berisi pelayan diambil dari keyframe klip 11 Juli (hanya keyframe, ±1 dtk/klip, CPU normal), pelayan/piring dipilih manual dari potongan bernomor. Total 161 gambar: 1288 meja, 243 piring, 87 pelayan (v1: 37 pelayan).
+- **Berikutnya:** user menjalankan `colab/train_restaurant_detector.ipynb` (otomatis memakai versi terbaru), lalu `best.pt` dipasang, diekspor ke CoreML, dan diuji di klip 12 Juli (`uji.sh demo`).
+- **Video ruang makan = hanya Baba Bistro:** atas permintaan user, video ruang makan dari internet (`uji_05`, `uji_06`, `uji_12`, ±91 MB) dihapus. `uji.sh demo` CCTV 1 sekarang wajib memakai `data/videos/bababistro/Floor_belakang_A16_12` (tanpa cadangan video internet). Dapur dan parkiran masih video internet karena rekaman Baba Bistro untuk itu belum ada.
+- **Kolaborasi tim Roboflow:** workspace terpisah `RCIS` (`rcis/baba-bistro`, private) dibuat user supaya rekan (sumber data Baba Bistro) bisa ikut unggah/label tanpa melihat kunci workspace pribadi. 161 gambar + 1618 kotak disalin lewat API, versi 2 = 420 gambar (sama dengan project pribadi).
+- **Model final terpasang:** hasil Kaggle (dataset versi 2) di `models/restaurant_detector.pt` + CoreML; validasi P 0,949, R 0,910, mAP50 0,943. Model Colab (versi 1) dipindah ke `models/backup/`. Belum diuji di klip 12 Juli.
+- **A8 pelayan (diukur):** model 24 Nov di keyframe klip uji 12 Juli (1.864 keyframe, 591 orang berdiri diperiksa manual): kotak `waiter` mengenai **98%** potongan pelayan (187/190) dan **14%** potongan tamu (53/384). Penyebab pelayan tidak pernah jadi staf = aturan `staff_waiter_hits` 10 (±5 dtk), padahal pelayan lewat 2–4 dtk → diubah ke 3 (±1,5 dtk; rasio 60% tetap). Test baru: pelayan 2 dtk = staf, tamu dengan kotak nyasar tiap 7 putaran = tetap tamu. 122 test Python lulus. Sisa: tamu berbaju hitam (gaun/overall/kaos hitam) terus dikira pelayan oleh model → perlu contoh negatif saat training berikutnya (A10).

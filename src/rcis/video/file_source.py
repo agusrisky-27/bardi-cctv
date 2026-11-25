@@ -4,8 +4,10 @@ Video file source adapter for processing recorded video files (.mp4, .avi, .mkv)
 
 from __future__ import annotations
 
+from datetime import date, datetime
 import logging
 import os
+import re
 from pathlib import Path
 from typing import Optional
 import cv2
@@ -126,3 +128,74 @@ class FileVideoSource(BaseVideoSource):
                 source_uri=str(self.file_path),
             )
         return self._cached_metadata
+
+
+DVR_NAME = re.compile(r"ch\d+_(\d{14})")  # Hikvision export: ch16_20260711165154.mp4 = 11-07-2026 16:51:54
+
+
+class ClipFolderSource(BaseVideoSource):
+    """A folder of event-mode DVR clips (recorded only while something moves), played in name order.
+
+    wall_time = today's date + the clip's time of day from its name + frame / fps, so the gaps between clips stay
+    real for the analytics (a guest sitting still for 4 unrecorded minutes is still the same table session) and
+    the dashboard's "Hari ini" shows the day. timestamp_sec runs on without the gaps, so --realtime never waits
+    through minutes of nothing. The metadata date of these files is wrong (DVR clock reset): only the name counts.
+    """
+
+    def __init__(self, folder: str | Path) -> None:
+        self.folder = Path(folder)
+        self.clips = sorted(p for p in self.folder.glob("*.mp4") if DVR_NAME.search(p.name))
+        self._i = -1
+        self._file: Optional[FileVideoSource] = None
+        self._start = 0.0  # wall clock of the current clip's first frame
+        self._played = 0.0  # seconds of video before the current clip
+        self._index = 0
+        self._meta: Optional[VideoMetadata] = None
+
+    def _next_clip(self) -> bool:
+        if self._file is not None:
+            self._played += self._file._current_frame_index / (self._file.metadata.fps or 25.0)
+            self._file.release()
+        while self._i + 1 < len(self.clips):
+            self._i += 1
+            clip = self.clips[self._i]
+            self._file = FileVideoSource(clip)
+            if self._file.open():
+                t = datetime.strptime(DVR_NAME.search(clip.name).group(1), "%Y%m%d%H%M%S").time()
+                self._start = datetime.combine(date.today(), t).timestamp()
+                return True
+        self._file = None
+        return False
+
+    def open(self) -> bool:
+        if not self.clips:
+            logger.error("Tidak ada klip DVR (chNN_YYYYMMDDhhmmss.mp4) di %s", self.folder)
+            return False
+        if not self._next_clip():
+            return False
+        self._meta = self._file.metadata
+        logger.info("Folder klip DVR: %d klip, %s s.d. %s", len(self.clips), self.clips[0].name, self.clips[-1].name)
+        return True
+
+    def read(self) -> Optional[FrameData]:
+        while self._file is not None:
+            fd = self._file.read()
+            if fd is not None:
+                out = FrameData(frame_index=self._index, timestamp_sec=self._played + fd.timestamp_sec, frame=fd.frame,
+                                wall_time=self._start + fd.timestamp_sec)
+                self._index += 1
+                return out
+            self._next_clip()
+        return None
+
+    def release(self) -> None:
+        if self._file is not None:
+            self._file.release()
+            self._file = None
+
+    def is_opened(self) -> bool:
+        return self._file is not None
+
+    @property
+    def metadata(self) -> VideoMetadata:
+        return self._meta or VideoMetadata(width=0, height=0, fps=0.0, total_frames=0, source_uri=str(self.folder))

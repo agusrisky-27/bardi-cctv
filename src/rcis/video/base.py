@@ -29,6 +29,7 @@ class FrameData:
     timestamp_sec: float
     frame: np.ndarray
     is_valid: bool = True
+    wall_time: Optional[float] = None  # real clock of this frame (DVR clip folder); None = start time + timestamp_sec
 
 
 class BaseVideoSource(ABC):

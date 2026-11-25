@@ -116,6 +116,21 @@ class TelegramBotTest extends TestCase
         $this->assertStringContainsString('3 orang', $text);
     }
 
+    public function test_bersih_lists_tables_wiped_today_and_missed_windows(): void
+    {
+        DB::table('cleaning_events')->insert([
+            ['schedule' => 'Bersih pagi', 'table_zone' => 'meja_2', 'started_at' => '2026-11-19 06:40:00', 'ended_at' => '2026-11-19 06:41:30'],
+            ['schedule' => 'Bersih pagi', 'table_zone' => 'meja_1', 'started_at' => '2026-11-18 06:40:00', 'ended_at' => '2026-11-18 06:41:00'],
+        ]);
+        DB::table('alerts')->insert(['type' => 'cleaning_missed', 'zone_name' => 'Bersih malam', 'created_at' => '2026-11-19 01:00:00']);
+        $text = $this->bot()->reply('/bersih', CarbonImmutable::parse('2026-11-19 09:00:00'));
+        $this->assertStringContainsString('Meja 2', $text);
+        $this->assertStringContainsString('06:40', $text);
+        $this->assertStringNotContainsString('Meja 1', $text);  // yesterday
+        $this->assertStringContainsString('Bersih malam', $text);
+        $this->assertStringContainsString('/bersih', $this->bot()->reply('/bantuan', CarbonImmutable::now()));
+    }
+
     public function test_mute_stops_alerts(): void
     {
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');

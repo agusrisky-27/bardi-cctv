@@ -248,3 +248,35 @@ def test_no_clean_time_when_no_plate_was_left(tmp_path):
     for i in range(1, 30):
         a.update(sv.Detections.empty(), t + i, food=sv.Detections.empty())
     assert a.storage.conn.execute("SELECT clean_seconds FROM table_sessions").fetchone()[0] is None
+
+
+def _project_waiter_rule(a):
+    import yaml
+    cfg = yaml.safe_load(open("configs/detection.yaml"))["analytics"]
+    a.cfg.staff_waiter_hits, a.cfg.staff_waiter_ratio = cfg["staff_waiter_hits"], cfg["staff_waiter_ratio"]
+
+
+def test_waiter_walking_past_for_two_seconds_is_staff_with_project_config(tmp_path):
+    """Baba Bistro (12 Jul test clips): waiters cross the room in 2-4 s and the model boxes them on 98% of frames.
+    With ~4 detector rounds/s (12 FPS cap, every 3rd frame) a 2 s pass is 8 rounds: that must be enough."""
+    a = _make(tmp_path)
+    _project_waiter_rule(a)
+    t = 1_700_000_000.0
+    for i in range(8):
+        det = _det(1, 300 + 40 * i, 700)
+        a.update(det, t + i * 0.25, waiters=sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]),
+                                                          class_id=np.array([0])))
+    assert a.tracks[1].is_staff
+
+
+def test_guest_with_stray_waiter_boxes_stays_guest_with_project_config(tmp_path):
+    """Same clips: guests got a waiter box on 14% of frames. One stray box every 7 rounds must not make staff."""
+    a = _make(tmp_path)
+    _project_waiter_rule(a)
+    t = 1_700_000_000.0
+    for i in range(40):
+        det = _det(1, 700, 700)
+        waiters = sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0])) \
+            if i % 7 == 0 else sv.Detections.empty()
+        a.update(det, t + i * 0.25, waiters=waiters)
+        assert not a.tracks[1].is_staff, f"round {i}"

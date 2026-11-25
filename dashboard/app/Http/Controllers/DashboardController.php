@@ -16,21 +16,31 @@ class DashboardController extends Controller
     public function index(Request $request): View
     {
         $saved = DB::table('cameras')->get()->keyBy('id');
+        $active = (int) $request->query('cam', 1);
+        $next = CameraController::nextId();
+        $canAdd = $request->user()->can('admin') && $next <= CameraController::MAX;
+        $ids = CameraController::ids();
+        if ($canAdd && $active === $next) {
+            $ids[] = $next;  // "Tambah CCTV": empty settings form, saved = the CCTV exists
+        }
         $cameras = [];
-        foreach (range(1, config('rcis.cameras')) as $n) {
+        foreach ($ids as $n) {
             $row = $saved[$n] ?? null;
             $cameras[$n] = [
                 'id' => $n,
+                'name' => $row?->name,
+                'enabled' => $row ? (bool) $row->enabled : true,
                 'location' => $row?->location,
                 'features' => $row ? (json_decode($row->features, true) ?: []) : [],
+                'cleaning' => $row ? (json_decode($row->cleaning ?? '[]', true) ?: []) : [],
                 'engine' => $this->engineUrl($n),
             ];
         }
-        $active = (int) $request->query('cam', 1);
 
         return view('dashboard', [
             'cameras' => $cameras,
-            'active' => isset($cameras[$active]) ? $active : 1,
+            'active' => isset($cameras[$active]) ? $active : array_key_first($cameras),
+            'nextCam' => $canAdd && ! isset($cameras[$next]) ? $next : null,
             'locations' => config('rcis.locations'),
             'catalog' => config('rcis.features'),
             'kitchenVideo' => is_file((string) config('rcis.kitchen_video')),
@@ -89,7 +99,7 @@ class DashboardController extends Controller
     /** Current state of one CCTV, written by its Python engine every few seconds (live_status.id = CCTV number). */
     public function live(Request $request): JsonResponse
     {
-        $cam = $request->validate(['cam' => ['nullable', 'integer', 'between:1,'.config('rcis.cameras')]])['cam'] ?? 1;
+        $cam = $request->validate(['cam' => ['nullable', 'integer', 'between:1,'.CameraController::MAX]])['cam'] ?? 1;
         $row = DB::table('live_status')->where('id', $cam)->first();
         $age = $row ? CarbonImmutable::parse($row->updated_at)->diffInSeconds(CarbonImmutable::now(), true) : null;
 

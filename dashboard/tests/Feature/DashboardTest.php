@@ -85,6 +85,28 @@ class DashboardTest extends TestCase
         $this->assertSame(4, app(StatsService::class)->stats('7d', $now)['visitors']);
     }
 
+    public function test_guests_are_counted_at_the_door_once_a_door_line_exists(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-09 15:00:00');
+        foreach (range(1, 10) as $i) {  // ten track pieces (ID switches) of fewer people
+            $this->visit('2026-11-09 12:00:00', '2026-11-09 12:00:20');
+        }
+        $this->assertSame('jejak', app(StatsService::class)->stats('today', $now)['visitors_source']);
+        DB::table('line_crossings')->insert([
+            ['track_id' => 1, 'direction' => 'in', 'role' => 'customer', 'door' => 'pintu', 'crossed_at' => '2026-11-09 12:00:00'],
+            ['track_id' => 2, 'direction' => 'in', 'role' => 'customer', 'door' => 'pintu', 'crossed_at' => '2026-11-09 12:01:00'],
+            ['track_id' => 3, 'direction' => 'in', 'role' => 'staff', 'door' => 'pintu', 'crossed_at' => '2026-11-09 12:02:00'],
+            ['track_id' => 1, 'direction' => 'out', 'role' => 'customer', 'door' => 'pintu', 'crossed_at' => '2026-11-09 13:10:00'],
+        ]);
+
+        $s = app(StatsService::class)->stats('today', $now);
+
+        $this->assertSame(2, $s['visitors']);
+        $this->assertSame('pintu', $s['visitors_source']);
+        $this->assertSame(2, $s['series']['in'][12]);
+        $this->assertSame(1, $s['series']['out'][13]);
+    }
+
     public function test_stats_groups_areas_doors_and_waits(): void
     {
         $now = CarbonImmutable::parse('2026-11-09 15:00:00');
@@ -297,6 +319,36 @@ class DashboardTest extends TestCase
             ->assertSee('berlaku setelah mesin CCTV ini dinyalakan ulang');
     }
 
+    public function test_admin_adds_a_named_cctv_and_switches_one_off(): void
+    {
+        config(['rcis.cameras' => 1]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/')->assertSee('Tambah CCTV')->assertSee('?cam=2', false);
+        $this->actingAs($admin)->get('/?cam=2')->assertOk()->assertSee('Atur CCTV 2');  // next free number opens the form
+        $this->actingAs($admin)->put('/cctv/2', ['location' => 'parkiran', 'features' => ['P8'], 'name' => 'Parkir depan', 'enabled' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($admin)->get('/')->assertSee('Parkir depan')->assertSee('?cam=3', false);
+        $this->actingAs($admin)->put('/cctv/4', ['location' => 'dapur'])->assertNotFound();  // no gaps: 3 is next
+
+        $this->actingAs($admin)->put('/cctv/2', ['location' => 'parkiran', 'features' => ['P8'], 'name' => 'Parkir depan', 'enabled' => '0']);  // "Aktif" unticked
+        $this->actingAs($admin)->get('/')->assertDontSee('Parkir depan');
+        $this->actingAs($admin)->get('/live?cam=2')->assertOk();  // still readable, only hidden from the tabs
+    }
+
+    public function test_cleaning_schedule_is_saved_per_cctv(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R15'], 'enabled' => '1', 'cleaning' => [
+            ['name' => 'Bersih pagi', 'start' => '06:00', 'end' => '08:00', 'min_percent' => '80'],
+            ['name' => '', 'start' => '', 'end' => '', 'min_percent' => ''],  // empty row of the form is skipped
+        ]])->assertSessionHasNoErrors();
+        $this->assertSame([['name' => 'Bersih pagi', 'start' => '06:00', 'end' => '08:00', 'min_ratio' => 0.8]],
+            json_decode(DB::table('cameras')->where('id', 1)->value('cleaning'), true));
+        $this->actingAs($admin)->get('/')->assertSee('value="Bersih pagi"', false);
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'enabled' => '1',
+            'cleaning' => [['name' => 'Malam', 'start' => '22:00', 'end' => '25:00', 'min_percent' => '80']]])->assertSessionHasErrors();
+    }
+
     public function test_camera_settings_are_validated_and_admin_only(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
@@ -317,7 +369,7 @@ class DashboardTest extends TestCase
         ]);
         $this->actingAs($user)->getJson('/live')->assertJson(['available' => true, 'people_now' => 3]);
         $this->actingAs($user)->getJson('/live?cam=2')->assertJson(['available' => true, 'people_now' => 7]);
-        $this->actingAs($user)->getJson('/live?cam=9')->assertUnprocessable();
+        $this->actingAs($user)->getJson('/live?cam=17')->assertUnprocessable();  // CCTVs can be added in the web, up to CameraController::MAX
     }
 
     public function test_parking_tab_shows_vehicles_now(): void

@@ -1,12 +1,14 @@
 #!/bin/bash
-# Satu perintah menyalakan semua, dengan DATABASE ASLI `rcis` (MySQL XAMPP):
-# dashboard (port 8080) + bot Telegram + mesin CCTV.
+# Satu perintah menyalakan semua: dashboard (port 8080) + bot Telegram + mesin CCTV.
 #
-#   bash scripts/uji.sh                 kamera (RTSP dari .env)
-#   bash scripts/uji.sh video FILE.mp4  video, diputar berulang
-#   bash scripts/uji.sh demo            3 CCTV dari video contoh: 1 ruang makan, 2 dapur, 3 parkiran
+#   bash scripts/uji.sh                         kamera (RTSP dari .env), database ASLI `rcis`, semua CCTV aktif
+#   bash scripts/uji.sh video FILE.mp4 [--loop] video sekali putar, database `rcis_demo`
+#   bash scripts/uji.sh video FOLDER       folder klip DVR (ch16_YYYYMMDDhhmmss.mp4): urut nama, jam dari nama file, `rcis_demo`
+#   bash scripts/uji.sh demo [--loop]           3 CCTV dari video contoh (1 ruang makan, 2 dapur, 3 parkiran), `rcis_demo`
 #
-# Hentikan dengan Ctrl+C: dashboard dan bot ikut mati. Data tetap di MySQL `rcis` (backup otomatis tiap jam).
+# Video/demo TIDAK pernah menulis ke `rcis`: `rcis_demo` dikosongkan setiap mulai (akun login disalin dari `rcis`).
+# Video diputar sekali (video yang diulang membuat orang yang sama dihitung lagi); --loop = tetap diulang.
+# Setelah video habis dashboard tetap jalan untuk melihat Laporan. Ctrl+C: dashboard dan bot ikut mati.
 # Meja dikenali otomatis (zona meja gambar tangan di configs/zones.yaml tidak dipakai).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,7 +36,36 @@ if ! "$X/bin/mysqladmin" --no-defaults -h127.0.0.1 -P3306 ping >/dev/null 2>&1; 
   echo "lalu ulangi perintah ini."
   exit 1
 fi
+LOOP=(); for a in "$@"; do [ "$a" = "--loop" ] && LOOP=(--loop); done
+if [ "${1:-}" = "demo" ] || [ "${1:-}" = "video" ]; then
+  # Demo data never mixes with the real restaurant: own database, emptied on every start
+  export RCIS_MYSQL_DATABASE=rcis_demo DB_DATABASE=rcis_demo RCIS_DEMO=1
+  .venv/bin/python - <<'EOF'
+import sys; sys.path.insert(0, "src")
+from rcis.config.settings import load_dotenv; load_dotenv()
+import pymysql
+from rcis.storage import mysql_settings
+m = mysql_settings(); m.pop("database")
+c = pymysql.connect(**m, charset="utf8mb4")
+c.cursor().execute("CREATE DATABASE IF NOT EXISTS rcis_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+c.close()
+EOF
+fi
 (cd dashboard && php artisan migrate --force >/dev/null)  # skema terbaru (hanya menambah kolom/tabel)
+if [ -n "${RCIS_DEMO:-}" ]; then
+  .venv/bin/python - <<'EOF'
+import sys; sys.path.insert(0, "src")
+from rcis.config.settings import load_dotenv; load_dotenv()
+from rcis.storage import ANALYTICS_TABLES, Storage
+s = Storage.from_env(); cur = s.conn.cursor()
+assert s._settings["database"] == "rcis_demo"  # never empty the real database
+for t in ANALYTICS_TABLES:
+    cur.execute(f"DELETE FROM {t}")
+cur.execute("INSERT IGNORE INTO users SELECT * FROM rcis.users")  # same login as the real dashboard
+s.conn.commit(); s.close()
+print("Database rcis_demo dikosongkan (data asli di rcis tidak disentuh)")
+EOF
+fi
 
 # 2) Zona dari configs/zones.yaml (dapur = jenis staff, pintu, dll.) TANPA meja gambar tangan: meja dikenali otomatis.
 .venv/bin/python - "$R/zones.yaml" <<'PY'
@@ -49,9 +80,11 @@ print("Zona dipakai:", ", ".join(f'{z["name"]} ({z["kind"]})' for z in data["zon
 PY
 
 # 3) Sumber video
-DEMO=(data/videos/uji_05_anuj_sample.mp4 data/videos/uji_13_dapur_restoran.mp4 data/videos/uji_15_parkir_motor.mp4)
+# Dining room = only the real Baba Bistro DVR clips (user, 2026-11-24: no internet dining videos), TEST day 12 Jul:
+# training frames come from 11 Jul only. Kitchen/parking: no Baba Bistro footage yet.
+DEMO=(data/videos/bababistro/Floor_belakang_A16_12 data/videos/uji_13_dapur_restoran.mp4 data/videos/uji_15_parkir_motor.mp4)
 if [ "${1:-}" = "demo" ]; then
-  for v in "${DEMO[@]}"; do [ -f "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/DATA_TRAINING.md bagian 3)"; exit 1; }; done
+  for v in "${DEMO[@]}"; do [ -e "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/DATA_TRAINING.md bagian 3)"; exit 1; }; done
   export RCIS_CAMERAS=3  # dashboard shows 3 tabs
   # Settings only for CCTVs not set yet in the web (INSERT IGNORE): the owner's own choice always wins.
   .venv/bin/python - <<'PY'
@@ -64,10 +97,10 @@ for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11",
 s.conn.commit(); s.close()
 print("Demo: CCTV 1 ruang makan, 2 dapur, 3 parkiran (pengaturan yang sudah ada di web tidak diubah)")
 PY
-  SRC=(--video "${DEMO[0]}" --loop --realtime)
+  SRC=(--video "${DEMO[0]}" ${LOOP[@]+"${LOOP[@]}"} --realtime)
 elif [ "${1:-}" = "video" ]; then
-  [ -f "${2:-}" ] || { echo "File video tidak ada: ${2:-}"; exit 1; }
-  SRC=(--video "$2" --loop --realtime)  # diputar seperti kamera sungguhan
+  [ -e "${2:-}" ] || { echo "File/folder video tidak ada: ${2:-}"; exit 1; }  # folder = klip DVR
+  SRC=(--video "$2" ${LOOP[@]+"${LOOP[@]}"} --realtime)  # diputar seperti kamera sungguhan
 else
   HOSTPORT=$(.venv/bin/python -c "
 import sys; sys.path.insert(0, 'src')
@@ -81,6 +114,14 @@ print(f'{p.hostname}:{p.port or 554}')")
   fi
   SRC=(--rtsp)
 fi
+CAMS_OTHER=""
+if [ -z "${RCIS_DEMO:-}" ]; then  # camera: the other switched-on CCTVs with an address in .env, in the background
+  CAMS_OTHER=$(PYTHONPATH=src .venv/bin/python -c "
+from rcis.config.settings import load_dotenv; load_dotenv()
+from rcis.storage import Storage
+from rcis.camera import engine_cameras
+s = Storage.from_env(); print(*[n for n in engine_cameras(s) if n != 1]); s.close()")
+fi
 
 # 4) Dashboard + bot Telegram (latar belakang), mesin (depan)
 (cd dashboard && exec env PHP_CLI_SERVER_WORKERS=4 php artisan serve --no-reload --host=0.0.0.0 --port=8080 >"$R/dashboard.log" 2>&1) &
@@ -93,12 +134,17 @@ if [ "${1:-}" = "demo" ]; then  # CCTV 2 and 3 in the background, CCTV 1 in fron
   printf 'coordinate_format: normalized\nzones: []\n' >"$R/zones_kosong.yaml"  # no restaurant doors/zones there
   DEMO_ZONES=("" "$R/zones_kosong.yaml" configs/demo_parkiran.yaml)  # kitchen: whole image; parking: slots + gate of uji_15
   for n in 2 3; do
-    PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" --loop --realtime --stride 3 --web \
+    PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" ${LOOP[@]+"${LOOP[@]}"} --realtime --stride 3 --web \
       --zones "${DEMO_ZONES[$((n - 1))]}" >"$R/cctv$n.log" 2>&1 &
     DEMO_PIDS="${DEMO_PIDS:-} $!"
   done
   echo " Log CCTV 2/3 : data/run/cctv2.log, data/run/cctv3.log"
 fi
+for n in $CAMS_OTHER; do
+  PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --rtsp --web >"$R/cctv$n.log" 2>&1 &
+  DEMO_PIDS="${DEMO_PIDS:-} $!"
+  echo " CCTV $n      : log data/run/cctv$n.log"
+done
 IP=$(ipconfig getifaddr en0 2>/dev/null || echo "IP-Mac")
 echo "============================================================"
 echo " Dashboard : http://localhost:8080   (HP: http://$IP:8080)"
@@ -107,3 +153,7 @@ echo " Telegram  : kirim /bantuan ke bot (log: data/run/bot.log)"
 echo " Berhenti  : Ctrl+C"
 echo "============================================================"
 PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml"
+if [ -n "${RCIS_DEMO:-}" ]; then  # video finished: keep the dashboard to read the Laporan
+  echo "Video CCTV 1 selesai. Dashboard tetap jalan di http://localhost:8080 (Laporan = hasil satu kali putar). Ctrl+C untuk berhenti."
+  wait "$WEB_PID"
+fi

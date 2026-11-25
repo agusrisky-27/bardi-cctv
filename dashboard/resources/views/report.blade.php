@@ -54,17 +54,25 @@
       <p id="range_note">Rekap pelanggan dan layanan.</p>
     </div>
     <div class="tools">
-      <div class="seg" role="group" aria-label="Rentang waktu">
-        @foreach ($ranges as $key => $label)
-          <button data-range="{{ $key }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">{{ $label }}</button>
+      @if (count($tabs) > 1)
+      <div class="seg" role="group" aria-label="Lokasi">
+        @foreach ($tabs as $key => $label)
+          <button data-lokasi="{{ $key }}" aria-pressed="{{ $key === $active ? 'true' : 'false' }}">{{ $label }}</button>
         @endforeach
       </div>
-      <a class="btn" id="export_link" href="{{ route('export', ['range' => 'today']) }}">@include('icon', ['n' => 'download']) Unduh rekap</a>
+      @endif
+      <div class="seg" role="group" aria-label="Rentang waktu">
+        @foreach ($ranges as $key => $label)
+          <button data-range="{{ $key }}" aria-pressed="{{ $key === $range ? 'true' : 'false' }}">{{ $label }}</button>
+        @endforeach
+      </div>
+      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range]) }}">@include('icon', ['n' => 'download']) Unduh rekap</a>
     </div>
   </div>
 
   <p class="alert err" id="error" hidden></p>
 
+  @if ($active === 'ruang_makan')
   <section class="stats" aria-label="Ringkasan">
     <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div></div>
     <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div></div>
@@ -104,8 +112,11 @@
     </div>
   </section>
   @endif
+  @endif
 
-  @if (array_intersect(['D3', 'D4'], $ticked))
+  @if ($active === 'dapur' && ! array_intersect(['D3', 'D4'], $ticked))
+  <div class="empty">Laporan dapur tampil setelah D4 (piring keluar per jam) dicentang di CCTV dapur.</div>
+  @elseif ($active === 'dapur')
   <section class="panel">
     <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2><p>Piring yang diambil pelayan dari meja saji.</p></div></div>
     <p class="mini"><span><b id="plates">-</b>piring keluar</span><span><b id="plate_wait">-</b>rata-rata menunggu diantar</span></p>
@@ -113,7 +124,9 @@
   </section>
   @endif
 
-  @if (in_array('P1', $ticked, true))
+  @if ($active === 'parkiran' && ! in_array('P1', $ticked, true))
+  <div class="empty">Laporan parkiran tampil setelah P1 (kendaraan masuk/keluar per jam) dicentang di CCTV parkiran.</div>
+  @elseif ($active === 'parkiran')
   <section class="panel">
     <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2><p>Dihitung di garis gerbang parkiran. Plat nomor tidak dibaca.</p></div></div>
     <p class="mini" id="parking_types"></p>
@@ -131,7 +144,8 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const dur = s => s == null ? '-' : s < 60 ? `${Math.round(s)}<small>dtk</small>` : s < 3600 ? `${Math.round(s / 60)}<small>mnt</small>` : `${(s / 3600).toFixed(1)}<small>jam</small>`;
 const durText = s => s == null ? '-' : s < 60 ? `${Math.round(s)} dtk` : s < 3600 ? `${Math.round(s / 60)} mnt` : `${(s / 3600).toFixed(1)} jam`;
 const hm = t => String(t ?? '').slice(11, 16);
-let range = 'today', picked = null;
+const DINING = @json($active === 'ruang_makan');  // other tabs have no dining elements
+let range = @json($range), picked = null;
 const charts = {};
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let entrance = !calm;  // first load and range switch animate; the 30 s refresh only morphs to the new values
@@ -200,23 +214,25 @@ async function loadStats() {
     err.hidden = true;
     const hourly = s.bucket === 'hour';
     const label = l => hourly ? `${l}:00` : l.slice(5).split('-').reverse().join('/');
-    document.getElementById('range_note').textContent = `Rekap pelanggan dan layanan, ${TITLES[range].toLowerCase()}.`;
-    countUp(document.getElementById('visitors'), esc(s.visitors));
-    const src = document.getElementById('visitors_src');  // door line = exact; without it = estimate from track pieces
-    src.hidden = false;
-    src.textContent = s.visitors_source === 'pintu' ? 'di pintu' : 'perkiraan';
-    src.title = s.visitors_source === 'pintu' ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.'
-      : 'Belum ada garis pintu: dihitung dari jejak orang, bisa terlalu tinggi. Gambar garis pintu dengan scripts/draw_zones.py.';
-    countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
-    countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
-    countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));
-    const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
-    document.getElementById('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
-    document.getElementById('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
-    document.getElementById('series_title').textContent = hourly ? 'Pelanggan per jam' : 'Pelanggan per hari';
+    document.getElementById('range_note').textContent = `Rekap ${@json(strtolower($tabs[$active]))}, ${TITLES[range].toLowerCase()}.`;
     const labels = s.series.labels.map(label), per = hourly ? 'per jam' : 'per hari';
-    drawChart('c_series', labels, [['Masuk', s.series.in, '--basil'], ['Keluar', s.series.out, '--line-strong']],
-      'Belum ada pelanggan pada rentang ini.');
+    if (DINING) {
+      countUp(document.getElementById('visitors'), esc(s.visitors));
+      const src = document.getElementById('visitors_src');  // door line = exact; without it = estimate from track pieces
+      src.hidden = false;
+      src.textContent = s.visitors_source === 'pintu' ? 'di pintu' : 'perkiraan';
+      src.title = s.visitors_source === 'pintu' ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.'
+        : 'Belum ada garis pintu: dihitung dari jejak orang, bisa terlalu tinggi. Gambar garis pintu dengan scripts/draw_zones.py.';
+      countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
+      countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
+      countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));
+      const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
+      document.getElementById('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
+      document.getElementById('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
+      document.getElementById('series_title').textContent = hourly ? 'Pelanggan per jam' : 'Pelanggan per hari';
+      drawChart('c_series', labels, [['Masuk', s.series.in, '--basil'], ['Keluar', s.series.out, '--line-strong']],
+        'Belum ada pelanggan pada rentang ini.');
+    }
     drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],
       'Belum ada kendaraan lewat gerbang pada rentang ini.');
@@ -235,15 +251,17 @@ async function loadStats() {
     setHTML('age_bars', bars([['Anak', a.anak, '--saffron'], ['Dewasa', a.dewasa, '--basil'], ['Lansia', a.lansia, '--blue'], ['Tidak diketahui', a.unknown, '--line-strong']], at));
     grow(document.getElementById('gender_bars')); grow(document.getElementById('age_bars'));
 
-    const max = Math.max(1, ...s.tables.map(t => t.sessions));
-    document.getElementById('table_rows').innerHTML = s.tables.map(t =>
-      `<tr data-table="${esc(t.table)}" tabindex="0" aria-selected="${t.table === picked}"><td>${tableName(t.table)}</td>
-       <td><div class="usebar"><span style="${w(`${Math.round(70 * t.sessions / max)}px`)}"></span>${esc(t.sessions)}×</div></td>
-       <td>${durText(t.avg_seated_seconds)}</td><td>${durText(t.avg_wait_seconds)}</td></tr>`).join('')
-      || '<tr><td colspan="4" class="muted">Belum ada meja yang dipakai pada rentang ini.</td></tr>';
-    grow(document.getElementById('table_rows'));
+    if (DINING) {
+      const max = Math.max(1, ...s.tables.map(t => t.sessions));
+      document.getElementById('table_rows').innerHTML = s.tables.map(t =>
+        `<tr data-table="${esc(t.table)}" tabindex="0" aria-selected="${t.table === picked}"><td>${tableName(t.table)}</td>
+         <td><div class="usebar"><span style="${w(`${Math.round(70 * t.sessions / max)}px`)}"></span>${esc(t.sessions)}×</div></td>
+         <td>${durText(t.avg_seated_seconds)}</td><td>${durText(t.avg_wait_seconds)}</td></tr>`).join('')
+        || '<tr><td colspan="4" class="muted">Belum ada meja yang dipakai pada rentang ini.</td></tr>';
+      grow(document.getElementById('table_rows'));
+      if (picked) loadHistory(picked, true);
+    }
     entrance = false;
-    if (picked) loadHistory(picked, true);
   } catch (e) {
     err.textContent = `Gagal memuat laporan: ${e.message}`;
     err.hidden = false;
@@ -273,8 +291,8 @@ async function loadHistory(table, quiet = false) {
 }
 
 const rows = document.getElementById('table_rows');
-rows.addEventListener('click', e => { const tr = e.target.closest('tr[data-table]'); if (tr) loadHistory(tr.dataset.table); });
-rows.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-table]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); loadHistory(tr.dataset.table); } });
+if (rows) rows.addEventListener('click', e => { const tr = e.target.closest('tr[data-table]'); if (tr) loadHistory(tr.dataset.table); });
+if (rows) rows.addEventListener('keydown', e => { const tr = e.target.closest('tr[data-table]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); loadHistory(tr.dataset.table); } });
 document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => {
   range = b.dataset.range;
   document.getElementById('export_link').href = `{{ route('export') }}?range=${range}`;
@@ -282,6 +300,8 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   entrance = !calm;
   loadStats();
 }));
+document.querySelectorAll('[data-lokasi]').forEach(b => b.addEventListener('click', () =>
+  location.href = `{{ route('report') }}?lokasi=${b.dataset.lokasi}&range=${range}`));
 // chart colors are read from CSS when drawn: redraw without animation
 addEventListener('themechange', () => { Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k]; loadStats(); });
 loadStats();

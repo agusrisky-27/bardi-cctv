@@ -434,10 +434,41 @@ class DashboardTest extends TestCase
                 $this->assertNotSame('segera', $f['show'], $code);
             }
         }
-        $this->actingAs($user)->get('/laporan')->assertOk()
-            ->assertSee('id="c_kitchen"', false)->assertSee('id="c_parking"', false)->assertDontSee('id="age_bars"', false);
+        $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()->assertSee('id="c_kitchen"', false)->assertDontSee('id="age_bars"', false);
+        $this->actingAs($user)->get('/laporan?lokasi=parkiran')->assertOk()->assertSee('id="c_parking"', false);
         DB::table('live_status')->insert(['id' => 1, 'updated_at' => now(),
             'counts_json' => json_encode(['plates_waiting' => 2, 'plate_wait_max' => 400, 'empty_seconds' => null])]);
         $this->actingAs($user)->getJson('/live?cam=1')->assertJson(['counts' => ['plates_waiting' => 2, 'plate_wait_max' => 400]]);
+    }
+
+    public function test_report_has_one_tab_per_camera_location_and_shows_only_that_location(): void
+    {
+        $user = User::factory()->create();
+        $this->camera(1, 'ruang_makan', ['R1', 'R28']);
+        $this->camera(2, 'dapur', ['D4']);
+        $this->camera(3, 'parkiran', ['P1']);
+        $this->actingAs($user)->get('/laporan')->assertOk()  // first location by default
+            ->assertSee('data-lokasi="ruang_makan"', false)->assertSee('data-lokasi="dapur"', false)->assertSee('data-lokasi="parkiran"', false)
+            ->assertSee('Meja paling sering dipakai')->assertSee('id="age_bars"', false)
+            ->assertDontSee('id="c_kitchen"', false)->assertDontSee('id="c_parking"', false);
+        $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()
+            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja paling sering dipakai')->assertDontSee('id="c_parking"', false);
+        $this->actingAs($user)->get('/laporan?lokasi=entah')->assertOk()->assertSee('Meja paling sering dipakai');  // unknown = first tab
+    }
+
+    public function test_report_without_dining_camera_opens_on_kitchen_and_hides_dining_sections(): void
+    {
+        $user = User::factory()->create();
+        $this->camera(1, 'dapur', ['D4']);
+        $this->actingAs($user)->get('/laporan')->assertOk()
+            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja paling sering dipakai')->assertDontSee('data-lokasi="ruang_makan"', false);
+    }
+
+    public function test_report_features_of_another_location_do_not_leak_into_the_tab(): void
+    {
+        $user = User::factory()->create();
+        $this->camera(1, 'ruang_makan', ['R1']);
+        $this->camera(2, 'dapur', ['D4', 'R28']);  // stale code from an older location: only dining cameras count for the dining tab
+        $this->actingAs($user)->get('/laporan')->assertOk()->assertDontSee('id="age_bars"', false);
     }
 }

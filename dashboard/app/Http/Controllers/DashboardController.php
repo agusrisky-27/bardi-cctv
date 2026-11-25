@@ -68,12 +68,18 @@ class DashboardController extends Controller
         return response()->file($path, ['Content-Type' => 'video/mp4', 'Cache-Control' => 'private, max-age=3600']);
     }
 
-    public function report(): View
+    public function report(Request $request): View
     {
-        // Kitchen / parking / visitor-profile sections only when some CCTV has that feature ticked
-        $ticked = DB::table('cameras')->pluck('features')->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all();
+        // One tab per location that has a CCTV; no CCTV set yet = dining room only (the original single-camera setup)
+        $cams = DB::table('cameras')->whereNotNull('location')->get(['location', 'features']);
+        $tabs = array_intersect_key(config('rcis.locations'), $cams->pluck('location')->flip()->all()) ?: ['ruang_makan' => 'Ruang makan'];
+        $active = is_string($l = $request->query('lokasi')) && isset($tabs[$l]) ? $l : array_key_first($tabs);
+        // Sections of this tab only when one of its CCTVs has that feature ticked
+        $ticked = $cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all();
 
-        return view('report', ['ranges' => StatsService::RANGES, 'ticked' => $ticked]);
+        $range = is_string($r = $request->query('range')) && isset(StatsService::RANGES[$r]) ? $r : array_key_first(StatsService::RANGES);  // kept when switching tabs
+
+        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'tabs' => $tabs, 'active' => $active]);
     }
 
     public function stats(Request $request, StatsService $service): JsonResponse

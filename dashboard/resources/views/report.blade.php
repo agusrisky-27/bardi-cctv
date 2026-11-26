@@ -28,8 +28,13 @@
   @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
   #table_rows tr { cursor: pointer; }
   #table_rows tr:hover td { background: var(--surface-2); }
-  #table_rows tr[aria-selected="true"] td { background: var(--basil-soft); }
+  #table_rows tr[aria-expanded="true"] td { background: var(--basil-soft); }
   #table_rows td:first-child { font-weight: 600; }
+  #table_rows .chev { display: inline-block; width: 16px; color: var(--ink-3); transition: transform .2s var(--ease); }
+  #table_rows tr[aria-expanded="true"] .chev { transform: rotate(90deg); color: var(--basil); }
+  #table_rows tr.detail, #table_rows tr.detail:hover td { cursor: default; background: var(--surface-2); }
+  #table_rows tr.detail td { padding: 14px 18px 16px 34px; }
+  #table_rows .more { color: var(--basil); font-size: 13px; font-weight: 600; margin-left: 8px; }
   .usebar { display: flex; align-items: center; gap: 10px; }
   .usebar span { height: 6px; border-radius: 3px; background: var(--basil); min-width: 3px; transition: width .7s var(--ease); }
 
@@ -96,18 +101,12 @@
     <p class="mini"><span><b id="food_served">-</b>meja dapat makanan</span><span><b id="food_not_seen">-</b>meja belum terlihat makanannya</span><span><b id="food_avg">-</b>rata-rata</span><span><b id="food_fast">-</b>tercepat</span><span><b id="food_slow">-</b>terlama</span></p>
   </section>
 
-  <section class="two">
-    <div class="panel">
-      <div class="panelhead"><div><h2>Meja paling sering dipakai</h2><p>Klik meja untuk melihat riwayatnya.</p></div></div>
-      <div class="table-wrap"><table>
-        <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th><th>Rata-rata makanan datang</th></tr></thead>
-        <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
-      </table></div>
-    </div>
-    <div class="panel">
-      <div class="panelhead"><div><h2 id="history_title">Riwayat meja</h2><p>Jam duduk, makanan datang, dan pergi. Berguna saat ada komplain.</p></div></div>
-      <div class="history" id="history"><div class="empty">Pilih meja di tabel.</div></div>
-    </div>
+  <section class="panel">
+    <div class="panelhead"><div><h2>Meja dan riwayatnya</h2><p>Klik satu meja: riwayatnya (jam duduk, makanan datang, pergi) terbuka tepat di bawahnya. Berguna saat ada komplain.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th><th>Rata-rata makanan datang</th></tr></thead>
+      <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
+    </table></div>
   </section>
 
   @if (in_array('R28', $ticked, true))
@@ -306,7 +305,7 @@ async function loadStats() {
     if (DINING) {
       const max = Math.max(1, ...s.tables.map(t => t.sessions));
       document.getElementById('table_rows').innerHTML = s.tables.map(t =>
-        `<tr data-table="${esc(t.table)}" tabindex="0" aria-selected="${t.table === picked}"><td>${tableName(t.table)}</td>
+        `<tr data-table="${esc(t.table)}" tabindex="0" aria-expanded="false"><td><span class="chev">▸</span>${tableName(t.table)}<span class="more">riwayat</span></td>
          <td><div class="usebar"><span style="${w(`${Math.round(70 * t.sessions / max)}px`)}"></span>${esc(t.sessions)}×</div></td>
          <td>${durText(t.avg_seated_seconds)}</td><td>${durText(t.avg_wait_seconds)}</td></tr>`).join('')
         || '<tr><td colspan="4" class="muted">Belum ada meja yang dipakai pada rentang ini.</td></tr>';
@@ -321,10 +320,17 @@ async function loadStats() {
 }
 
 async function loadHistory(table, quiet = false) {
+  // one table open at a time; clicking the open table again closes it
+  const open = document.querySelector('#table_rows tr.detail');
+  if (open) open.remove();
+  document.querySelectorAll('#table_rows tr[data-table]').forEach(r => r.setAttribute('aria-expanded', 'false'));
+  if (!quiet && picked === table && open) { picked = null; return; }
   picked = table;
-  document.querySelectorAll('#table_rows tr').forEach(r => r.setAttribute('aria-selected', r.dataset.table === table));
-  document.getElementById('history_title').innerHTML = `Riwayat ${tableName(table)}`;
-  const box = document.getElementById('history');
+  const row = [...document.querySelectorAll('#table_rows tr[data-table]')].find(r => r.dataset.table === table);
+  if (!row) return;
+  row.setAttribute('aria-expanded', 'true');
+  row.insertAdjacentHTML('afterend', '<tr class="detail"><td colspan="4"><div class="history"><div class="empty">Memuat riwayat…</div></div></td></tr>');
+  const box = row.nextElementSibling.querySelector('.history');
   try {
     const h = await getJSON(`{{ url('meja') }}/${encodeURIComponent(table)}?range=${range}`);
     box.innerHTML = h.sessions.map(v => {

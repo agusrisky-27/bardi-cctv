@@ -191,7 +191,7 @@ class DashboardTest extends TestCase
     {
         $this->get('/laporan')->assertRedirect('/login');
         $this->actingAs(User::factory()->create(['role' => 'petugas']))->get('/laporan')
-            ->assertOk()->assertSee('Pelanggan per jam')->assertSee('Meja paling sering dipakai');
+            ->assertOk()->assertSee('Pelanggan per jam')->assertSee('Meja dan riwayatnya');
     }
 
     public function test_table_history_lists_sessions_of_the_range(): void
@@ -289,14 +289,23 @@ class DashboardTest extends TestCase
         DB::table('cameras')->insert(['id' => $id, 'location' => $location, 'features' => json_encode($features), 'updated_at' => now()]);
     }
 
-    public function test_other_features_show_todays_number_and_link_to_their_laporan_tab(): void
+    public function test_dining_room_tab_shows_staff_now_and_todays_guest_mix_without_other_features(): void
     {
-        $this->camera(1, 'ruang_makan', ['R4', 'R1', 'R15']);
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R28', 'R7']);
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
-            ->assertSee('data-stat="R1"', false)                     // filled from /stats?range=today
-            ->assertSee(route('report', ['lokasi' => 'ruang_makan']), false)
-            ->assertSee('Cek status hari ini dengan /bersih')       // R15 goes to Telegram, no number
-            ->assertSee('class="planwrap"', false);                  // floor plan scrolls sideways on a phone
+            ->assertSee('data-live="staff_now"', false)              // pelayan in the top strip (R2)
+            ->assertSee('data-today="visitors"', false)              // R1 today, filled from /stats?range=today
+            ->assertSee('data-today="female"', false)->assertSee('data-today="anak"', false)   // R28 split bars
+            ->assertSee('perkiraan')
+            ->assertDontSee('Fitur lain di CCTV ini')                 // the rest lives in Laporan
+            ->assertSee('class="planwrap"', false);                  // floor plan pans in every direction
+    }
+
+    public function test_unready_feature_is_hidden_from_the_checklist(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/')->assertOk()
+            ->assertSee('value="R4"', false)
+            ->assertDontSee('value="R15"', false)->assertDontSee('Jadwal bersih meja');
     }
 
     public function test_unset_camera_tab_asks_admin_to_choose_location_and_features(): void
@@ -354,7 +363,7 @@ class DashboardTest extends TestCase
         ]])->assertSessionHasNoErrors();
         $this->assertSame([['name' => 'Bersih pagi', 'start' => '06:00', 'end' => '08:00', 'min_ratio' => 0.8]],
             json_decode(DB::table('cameras')->where('id', 1)->value('cleaning'), true));
-        $this->actingAs($admin)->get('/')->assertSee('value="Bersih pagi"', false);
+        // the form fields stay hidden while R15 is not ready (config rcis.features ready=false); saving still works
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'enabled' => '1',
             'cleaning' => [['name' => 'Malam', 'start' => '22:00', 'end' => '25:00', 'min_percent' => '80']]])->assertSessionHasErrors();
     }
@@ -459,11 +468,11 @@ class DashboardTest extends TestCase
         $this->camera(3, 'parkiran', ['P1']);
         $this->actingAs($user)->get('/laporan')->assertOk()  // first location by default
             ->assertSee('data-lokasi="ruang_makan"', false)->assertSee('data-lokasi="dapur"', false)->assertSee('data-lokasi="parkiran"', false)
-            ->assertSee('Meja paling sering dipakai')->assertSee('id="age_bars"', false)
+            ->assertSee('Meja dan riwayatnya')->assertSee('id="age_bars"', false)
             ->assertDontSee('id="c_kitchen"', false)->assertDontSee('id="c_parking"', false);
         $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()
-            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja paling sering dipakai')->assertDontSee('id="c_parking"', false);
-        $this->actingAs($user)->get('/laporan?lokasi=entah')->assertOk()->assertSee('Meja paling sering dipakai');  // unknown = first tab
+            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_parking"', false);
+        $this->actingAs($user)->get('/laporan?lokasi=entah')->assertOk()->assertSee('Meja dan riwayatnya');  // unknown = first tab
     }
 
     public function test_report_without_dining_camera_opens_on_kitchen_and_hides_dining_sections(): void
@@ -471,7 +480,7 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $this->camera(1, 'dapur', ['D4']);
         $this->actingAs($user)->get('/laporan')->assertOk()
-            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja paling sering dipakai')->assertDontSee('data-lokasi="ruang_makan"', false);
+            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('data-lokasi="ruang_makan"', false);
     }
 
     public function test_report_features_of_another_location_do_not_leak_into_the_tab(): void

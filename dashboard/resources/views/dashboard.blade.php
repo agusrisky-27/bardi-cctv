@@ -20,24 +20,20 @@
   .rail-wrap { display: grid; gap: 12px; }
   .railhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
   .railhead p { color: var(--ink-3); font-size: 13.5px; }
-  .rail { display: flex; gap: 14px; overflow-x: auto; padding: 10px 2px 6px; scroll-snap-type: x proximity;
-          border-top: 3px solid var(--line-strong); }
-  .slip { --c: var(--saffron); position: relative; flex: 0 0 236px; scroll-snap-align: start; background: var(--paper);
-          border: 1px solid var(--line); border-radius: 2px 2px 8px 8px; padding: 16px 14px 14px; }
+  .rail { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
+  .slip { --c: var(--saffron); position: relative; background: var(--paper); border: 1px solid var(--line);
+          border-left: 4px solid var(--c); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
   .slip.new { animation: drop .35s var(--ease) both; }
   @keyframes drop { from { opacity: 0; transform: translateY(-8px) rotate(-1deg); } }
-  .slip::before { content: ""; position: absolute; top: -10px; left: 50%; width: 30px; height: 12px; margin-left: -15px;
-                  border-radius: 3px; background: var(--line-strong); }
-  .slip::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 3px 3px 0 0; background: var(--c); }
   .slip.late { --c: var(--chili); }
-  .slip .what { font-size: 13px; font-weight: 600; color: var(--c); }
-  .slip .who { font-size: 24px; font-weight: 600; line-height: 1.15; letter-spacing: -.015em; margin-top: 4px; }
-  .slip .time { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; padding-top: 12px;
-                border-top: 1px dashed var(--line-strong); color: var(--ink-3); font-size: 13px; }
-  .slip .time b { font-size: 20px; font-weight: 600; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .slip.calm { --c: var(--basil); flex-basis: 100%; max-width: 520px; display: flex; gap: 12px; align-items: center; }
-  .slip.calm .i { width: 26px; height: 26px; color: var(--basil); }
-  .slip.calm b { display: block; font-size: 15px; font-weight: 600; }
+  .slip .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .slip .who { font-size: 17px; font-weight: 600; line-height: 1.2; }
+  .slip .top b { font-size: 17px; font-weight: 600; color: var(--c); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .slip .what { font-size: 12.5px; font-weight: 600; color: var(--c); }
+  .slip .time { color: var(--ink-3); font-size: 12.5px; }
+  .slip.calm { --c: var(--basil); grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding: 9px 12px; }
+  .slip.calm .i { width: 20px; height: 20px; color: var(--basil); flex: none; }
+  .slip.calm b { font-size: 14.5px; font-weight: 600; }
   .slip.calm span { color: var(--ink-3); font-size: 13.5px; }
   .soon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
 
@@ -51,6 +47,21 @@
   .strip .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; align-items: center; gap: 7px; }
   .strip .l i { width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--ink-3)); }
   .strip.stale .v { color: var(--ink-3); }
+  .daystrip { display: grid; gap: 0; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); background: var(--surface-2);
+              border: 1px solid var(--line); border-radius: 10px; }
+  .daystrip > div { padding: 14px 20px; border-left: 1px solid var(--line); min-width: 0; display: grid; gap: 8px; align-content: start; }
+  .daystrip > div:first-child { border-left: 0; }
+  .daystrip .v { font-size: 26px; line-height: 1; }
+  .daystrip .l { color: var(--ink-2); font-size: 13.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .split { display: grid; gap: 6px; }
+  .split .nums { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink-2); }
+  .split .nums b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .split .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--line); }
+  .split .bar i { display: block; height: 100%; transition: width .5s var(--ease); }
+  .split .bar i:first-child { background: var(--blue); } .split .bar i:last-child { background: var(--saffron); }
+  .split .lead { font-size: 12.5px; color: var(--ink-3); }
+  @media (max-width: 760px) { .daystrip { grid-template-columns: 1fr; } .daystrip > div { border-left: 0; border-top: 1px solid var(--line); }
+    .daystrip > div:first-child { border-top: 0; } }
   @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .strip > div:nth-child(3) { border-left: 0; } .strip > div:nth-child(n+3) { border-top: 1px solid var(--line); } }
 
@@ -79,10 +90,11 @@
   .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 8px; overflow: hidden;
           background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
           background-size: 24px 24px; }
-  .planwrap { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 8px; -webkit-overflow-scrolling: touch; }
-  .planwrap .plan { min-width: 720px; }  /* phone: swipe left/right to see the tables on the right */
+  .planwrap { overflow: auto; overscroll-behavior: contain; border-radius: 8px; max-height: 70vh; cursor: grab; touch-action: pan-x pan-y; }
+  .planwrap.drag { cursor: grabbing; user-select: none; }
+  .planwrap .plan { min-width: 640px; }  /* swipe / drag in every direction to see all tables */
   .planhint { display: none; font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-  @media (max-width: 760px) { .planhint { display: block; } }
+  @media (max-width: 900px) { .planhint { display: block; } }
   .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-3); background: var(--surface-2); }
   .tbl { position: absolute; border: 1.5px solid var(--c); background: var(--cs); border-radius: 6px; min-width: 70px; min-height: 44px;
          display: grid; align-content: center; justify-items: center; text-align: center; padding: 3px 6px; transition: background-color .3s, border-color .3s; }
@@ -113,14 +125,6 @@
   .settings > summary::-webkit-details-marker { display: none; }
   .settings > summary::after { content: "▾"; color: var(--ink-3); }
   .settings[open] > summary { margin-bottom: 16px; }
-  .featgrid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-  .camtabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .feat { display: grid; gap: 6px; padding: 14px 16px; border-radius: 8px; background: var(--surface-2); color: inherit; text-decoration: none; }
-  .feat b { font-weight: 600; }
-  .feat span { font-size: 13px; color: var(--ink-3); }
-  a.feat:hover { outline: 2px solid var(--basil-soft); }
-  a.feat span { color: var(--basil); font-weight: 600; }
-  .feat .today { font-style: normal; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
 @endpush
 @section('content')
@@ -151,9 +155,8 @@
   @php
     $f = $c['features'];
     $loc = $c['location'];
-    $others = $loc ? array_filter(array_intersect_key($catalog[$loc], array_flip($f)), fn ($x) => $x['show'] !== 'beranda') : [];
     // numbers in the "now" strip per ticked feature
-    $cols = array_sum(array_intersect_key(['R2' => 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3, 'P2' => 1], array_flip($f)));
+    $cols = array_sum(array_intersect_key(['R2' => 2, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3, 'P2' => 1], array_flip($f)));
     $plan = in_array('R4', $f, true) || in_array('P2', $f, true);
   @endphp
   <div class="campanel" data-campanel="{{ $c['id'] }}" data-engine="{{ $c['engine'] }}" @if ($c['id'] !== $active) hidden @endif>
@@ -189,7 +192,10 @@
 
     @if ($cols)
     <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
-      @if (in_array('R2', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div></div>@endif
+      @if (in_array('R2', $f, true))
+        <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div></div>
+        <div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div></div>
+      @endif
       @if (in_array('P8', $f, true))
         <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
         <div style="--c: var(--blue)"><div class="v num" data-live="veh_mobil">-</div><div class="l"><i></i>Mobil</div></div>
@@ -205,6 +211,29 @@
       @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
       @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div></div>@endif
+    </section>
+    @endif
+
+    @php $today = array_values(array_intersect(['R1', 'R28'], $f)); @endphp
+    @if ($loc === 'ruang_makan' && $today)
+    <section class="daystrip" aria-label="Tamu hari ini" style="--cols: {{ in_array('R28', $today, true) ? count($today) + 1 : 1 }}">
+      @if (in_array('R1', $today, true))
+        <div><div class="v num" data-today="visitors">-</div><div class="l">Pelanggan hari ini</div></div>
+      @endif
+      @if (in_array('R28', $today, true))
+        <div class="split" data-split="gender">
+          <div class="l">Pria dan wanita hari ini <span class="tag">perkiraan</span></div>
+          <div class="nums"><span><b data-today="male">-</b>pria</span><span><b data-today="female">-</b>wanita</span></div>
+          <div class="bar"><i data-bar="male" style="width:50%"></i><i data-bar="female" style="width:50%"></i></div>
+          <div class="lead" data-lead="gender"></div>
+        </div>
+        <div class="split" data-split="age">
+          <div class="l">Anak dan dewasa hari ini <span class="tag">perkiraan</span></div>
+          <div class="nums"><span><b data-today="anak">-</b>anak</span><span><b data-today="dewasa">-</b>dewasa</span></div>
+          <div class="bar"><i data-bar="anak" style="width:50%"></i><i data-bar="dewasa" style="width:50%"></i></div>
+          <div class="lead" data-lead="age"></div>
+        </div>
+      @endif
     </section>
     @endif
 
@@ -233,7 +262,7 @@
           </div>
         </div>
         <div class="planwrap"><div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div></div>
-        <p class="planhint">Geser denah ke kiri/kanan untuk melihat semua meja.</p>
+        <p class="planhint">Geser denah ke segala arah untuk melihat semua meja.</p>
         <div class="tlist" data-live="tlist"></div>
       </div>
       @endif
@@ -250,22 +279,6 @@
       @endif
     </section>
 
-    @if ($others)
-    <section class="panel">
-      <div class="panelhead"><div><h2>Fitur lain di CCTV ini</h2><p>Angka hari ini. Grafik dan perbandingan lengkap ada di Laporan.</p></div></div>
-      <div class="featgrid">
-        @foreach ($others as $code => $x)
-          @if ($x['show'] === 'laporan')
-            <a class="feat" href="{{ route('report', ['lokasi' => $loc]) }}"><b>{{ $x['label'] }}</b><em class="today" data-stat="{{ $code }}">-</em><span>Lihat di Laporan</span></a>
-          @elseif ($x['show'] === 'telegram')
-            <div class="feat"><b>{{ $x['label'] }}</b><span>{{ $code === 'R15' ? 'Dikirim ke Telegram sesuai jadwal. Cek status hari ini dengan /bersih.' : 'Dikirim ke Telegram saat terjadi, sekali per kejadian.' }}</span></div>
-          @else
-            <div class="feat"><b>{{ $x['label'] }}</b><span><span class="tag">Segera</span> Belum dihitung mesin.</span></div>
-          @endif
-        @endforeach
-      </div>
-    </section>
-    @endif
 
     @if ($loc)
       @can('admin')
@@ -337,9 +350,10 @@ function renderTasks(p, tables, on) {
   box.innerHTML = waiting.map(t => {
     const hi = greet(t), late = !hi && statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
     const since = new Date(Date.now() - t.seated_seconds * 1000).toTimeString().slice(0, 5);
-    return `<article class="slip${hi || late ? ' late' : ''}${fresh ? ' new' : ''}"><div class="what">${hi ? 'Belum disapa' : late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
-      <div class="who">${tableName(t.name)}</div>
-      <div class="time"><span>duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</span><b>${mins(t.seated_seconds)} mnt</b></div></article>`;
+    return `<article class="slip${hi || late ? ' late' : ''}${fresh ? ' new' : ''}">
+      <div class="top"><span class="who">${tableName(t.name)}</span><b>${mins(t.seated_seconds)} mnt</b></div>
+      <div class="what">${hi ? 'Belum disapa' : late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
+      <div class="time">duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</div></article>`;
   }).join('');
 }
 
@@ -353,8 +367,14 @@ function renderPlan(p, tables, on) {
     list.innerHTML = '';
     return;
   }
-  plan.innerHTML = tables.map(t => {
-    const [x1, y1, x2, y2] = t.box.map(v => Math.min(1, Math.max(0, v)) * 100), st = statusOf(t);
+  // crop the plan to the tables (no empty camera area around them), keeping the camera's 16:9 proportions
+  const bx = tables.map(t => t.box.map(v => Math.min(1, Math.max(0, v))));
+  const pad = 0.04, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
+  const X2 = Math.min(1, Math.max(...bx.map(b => b[2])) + pad), Y2 = Math.min(1, Math.max(...bx.map(b => b[3])) + pad);
+  plan.style.aspectRatio = `${(X2 - X1) * 16} / ${Math.max(0.2, Y2 - Y1) * 9}`;
+  plan.innerHTML = tables.map((t, k) => {
+    const b = bx[k], st = statusOf(t), sx = v => (v - X1) / (X2 - X1) * 100, sy = v => (v - Y1) / (Y2 - Y1) * 100;
+    const [x1, y1, x2, y2] = [sx(b[0]), sy(b[1]), sx(b[2]), sy(b[3])];
     const info = t.status === 'kosong' ? 'Kosong' : `${t.guests || '?'} tamu · ${fmtSeat(t.seated_seconds)}`;
     return `<div class="tbl s-${st}" style="left:${x1}%;top:${y1}%;width:${x2 - x1}%;height:${y2 - y1}%" title="${tableName(t.name)}: ${LABEL[st]}">
       <b>${tableName(t.name)}</b><span>${esc(info)}</span></div>`;
@@ -380,26 +400,33 @@ function renderSlots(p, slots, on) {
   }).join('');
 }
 
-const TODAY = {  // feature code -> today's number from /stats?range=today (Laporan "Hari ini")
-  R1: s => `${s.visitors} pengunjung`,
-  R7: s => s.avg_seated_seconds == null ? 'belum ada data' : `rata-rata ${Math.max(1, mins(s.avg_seated_seconds))} mnt`,
-  R11: s => `${s.groups?.total ?? 0} rombongan`,
-  R14: s => s.avg_clean_seconds == null ? 'belum ada data' : `rata-rata ${Math.max(1, mins(s.avg_clean_seconds))} mnt`,
-  R28: s => `${s.gender?.male ?? 0} pria · ${s.gender?.female ?? 0} wanita · ${s.age?.anak ?? 0} anak`,
-  D4: s => `${s.kitchen?.plates ?? 0} piring`,
-  P1: s => `${Object.values(s.parking?.in || {}).reduce((a, b) => a + b, 0)} kendaraan masuk`,
-};
-async function loadToday() {
-  const cells = document.querySelectorAll('[data-stat]');
-  if (!cells.length) return;
+async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Hari ini
+  if (!document.querySelector('[data-today]')) return;
   try {
     const r = await fetch(`${@json(route('stats'))}?range=today`, {cache: 'no-store', headers: {Accept: 'application/json'}});
     if (!r.ok) return;
-    const s = await r.json();
-    cells.forEach(el => { const f = TODAY[el.dataset.stat]; el.textContent = f ? f(s) : ''; });
+    const s = await r.json(), g = s.gender || {}, a = s.age || {};
+    const put = (k, v) => document.querySelectorAll(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
+    put('visitors', s.visitors); put('male', g.male); put('female', g.female); put('anak', a.anak); put('dewasa', a.dewasa);
+    const split = (k1, k2, n1, n2, kind, w1, w2) => {
+      const tot = (n1 || 0) + (n2 || 0), pct = tot ? Math.round((n1 || 0) * 100 / tot) : 50;
+      document.querySelectorAll(`[data-bar="${k1}"]`).forEach(el => el.style.width = pct + '%');
+      document.querySelectorAll(`[data-bar="${k2}"]`).forEach(el => el.style.width = (100 - pct) + '%');
+      document.querySelectorAll(`[data-lead="${kind}"]`).forEach(el => el.textContent = !tot ? 'Belum ada tamu yang bisa ditebak.'
+        : pct === 50 ? 'Seimbang.' : `Lebih banyak ${pct > 50 ? w1 : w2} (${Math.max(pct, 100 - pct)}%).`);
+    };
+    split('male', 'female', g.male, g.female, 'gender', 'pria', 'wanita');
+    split('anak', 'dewasa', a.anak, a.dewasa, 'age', 'anak', 'dewasa');
   } catch (e) { /* keep the last numbers */ }
 }
 loadToday(); setInterval(loadToday, 60000);
+
+document.querySelectorAll('.planwrap').forEach(w => {
+  let start = null;
+  w.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; start = [e.clientX, e.clientY, w.scrollLeft, w.scrollTop]; w.classList.add('drag'); });
+  addEventListener('pointermove', e => { if (start) { w.scrollLeft = start[2] - (e.clientX - start[0]); w.scrollTop = start[3] - (e.clientY - start[1]); } });
+  addEventListener('pointerup', () => { start = null; w.classList.remove('drag'); });
+});
 
 async function loadLive() {
   const cam = active, p = panelOf(cam);
@@ -422,6 +449,7 @@ async function loadLive() {
       : 'Mesin analitik untuk CCTV ini belum pernah mengirim data.';
     part(p, 'strip')?.classList.toggle('stale', !on);
     setText(p, 'people_now', on ? (l.people_now ?? 0) : '-');
+    setText(p, 'staff_now', on ? ((l.counts || {}).staff_now ?? 0) : '-');
     const occ = part(p, 'tables_occupied');
     if (occ) occ.innerHTML = !on ? '-' : total ? `${l.tables_occupied ?? 0}<small>/${total}</small>` : (l.tables_occupied ?? 0);
     const veh = l.counts || {};  // kitchen / parking CCTV numbers (counts_json)

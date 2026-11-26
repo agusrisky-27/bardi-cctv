@@ -112,9 +112,21 @@ def test_plate_already_on_table_does_not_count(tmp_path):
     for i in range(17):  # sits 8 s with a plate already there
         a.update(_det(1, 700, 700), t0 + i * 0.5, food=_box(700, 650))
     assert _wait(a) is None
-    a.update(_det(1, 700, 700), t0 + 9, food=sv.Detections.empty())  # plate cleared
+    for i in range(4):  # plate cleared (gone longer than FOOD_GAP_SECONDS)
+        a.update(_det(1, 700, 700), t0 + 9 + i, food=sv.Detections.empty())
     for i in range(6):  # a new plate arrives
-        a.update(_det(1, 700, 700), t0 + 10 + i, food=_box(700, 650))
+        a.update(_det(1, 700, 700), t0 + 13 + i, food=_box(700, 650))
+    assert _wait(a) is not None
+
+
+def test_plate_hidden_by_arms_now_and_then_still_counts(tmp_path):
+    """A5 12 Jul via the web demo: plates on meja_8 were missed every few rounds (arms, cutlery) and each miss
+    restarted the 3 s check, so 'makanan datang' came ~1 min late. Short gaps (<= FOOD_GAP_SECONDS) are ignored."""
+    a = _make(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    a.update(_det(1, 700, 700), t + 0.5, food=sv.Detections.empty())  # no plate yet
+    for i in range(2, 14):  # plate seen in every other round only
+        a.update(_det(1, 700, 700), t + i * 0.5, food=_box(700, 650) if i % 2 == 0 else sv.Detections.empty())
     assert _wait(a) is not None
 
 

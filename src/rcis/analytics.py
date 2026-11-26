@@ -31,6 +31,7 @@ ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (bo
 TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
 STAFF_COLOR, GUEST_COLOR = (200, 120, 255), (80, 200, 80)  # BGR: waiter purple, guest green (live video)
 GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
+FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still there: the 3 s check goes on
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
@@ -170,6 +171,7 @@ class RestaurantAnalytics:
         self.gender_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
         self.age_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # age GenderVoter.pop
         self._food_seen: Dict[str, float] = {}
+        self._food_last: Dict[str, float] = {}  # table -> last round a plate was seen on it
         self._cleaning: Dict[str, dict] = {}  # table -> watch for leftover plates after the guests left (R14)
         self._now = 0.0
         self._staff_seen_t: Optional[float] = None  # R19: last time staff was in view (or nobody sat)
@@ -530,15 +532,18 @@ class RestaurantAnalytics:
             sess = self.table_sessions.get(z.name) if z.kind == "table" else None
             if sess is None or sess["food_done"]:
                 self._food_seen.pop(z.name, None)
+                self._food_last.pop(z.name, None)
                 continue
             poly = z.polygon.astype(np.float32)
             present = any(cv2.pointPolygonTest(poly, (float(cx), float(cy)), False) >= 0 for cx, cy in centers)
+            if present:
+                self._food_last[z.name] = t
             if sess["food_blocked"] is None:
                 sess["food_blocked"] = present  # a plate already on the table before seating does not count
-            if not present:
+            if not present and t - self._food_last.get(z.name, -np.inf) > FOOD_GAP_SECONDS:  # really gone
                 sess["food_blocked"] = False
                 self._food_seen.pop(z.name, None)
-            elif not sess["food_blocked"]:
+            elif present and not sess["food_blocked"]:
                 first = self._food_seen.setdefault(z.name, t)
                 if t - first >= self.cfg.food_confirm_seconds:
                     sess["food_done"] = True

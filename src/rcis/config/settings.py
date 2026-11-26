@@ -131,7 +131,7 @@ class ModelsConfig(BaseModel):
     gender_min_votes: int = Field(default=5, ge=1)
     gender_min_confidence: float = Field(default=0.65, ge=0.0, le=1.0)
     gender_max_history: int = Field(default=30, ge=1)
-    # Age group (anak / dewasa / lansia), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
+    # Age group (anak / dewasa; the model's lansia is added to dewasa, gender.AGE_MERGE), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
     age_path: str = "models/age_classifier.pt"
     age_input_size: int = Field(default=128, ge=32)
     # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows

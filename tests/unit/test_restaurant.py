@@ -59,6 +59,16 @@ def test_gender_votes():
     assert aggregate_votes([unsure] * 6, NAMES, 5, 0.65)[0] is None  # low confidence -> unknown
 
 
+def test_age_counts_only_child_and_adult_elderly_votes_go_to_adult():
+    """User 2026-11-26: elderly is too hard to guess; its probability is added to 'dewasa' (not thrown away)."""
+    from rcis.gender import AGE_MERGE
+    names = [AGE_MERGE.get(n, n) for n in ["anak", "dewasa", "lansia"]]
+    split = np.array([0.25, 0.40, 0.35])  # alone neither adult nor elderly reaches 0.65
+    assert aggregate_votes([split] * 5, names, 5, 0.65) == ("dewasa", 0.75)
+    child = np.array([0.8, 0.1, 0.1])
+    assert aggregate_votes([child] * 5, names, 5, 0.65) == ("anak", 0.8)
+
+
 def test_food_arrival_sets_wait_seconds(tmp_path):
     a = _make(tmp_path)
     t = _sit(a, 1_700_000_000.0)
@@ -67,6 +77,9 @@ def test_food_arrival_sets_wait_seconds(tmp_path):
     for i in range(1, 8):  # plate appears on the table and stays
         a.update(_det(1, 700, 700), t + i, food=_box(700, 650))
     assert 5 <= _wait(a) <= 15  # arrival ~2 s after the plate appeared, well after seating
+    # floor plan: the table now shows how long the food took (None while still waiting)
+    meja = next(x for x in a.live_summary()["tables"] if x["name"] == "meja_1")
+    assert meja["status"] == "terisi" and meja["food_wait_seconds"] == round(_wait(a))
 
 
 def test_live_summary_lists_each_table_with_status(tmp_path):
@@ -78,6 +91,7 @@ def test_live_summary_lists_each_table_with_status(tmp_path):
     assert tables["meja_1"]["status"] == "menunggu_makanan" and tables["meja_1"]["guests"] == 1
     assert tables["meja_1"]["box"] == [0.5, 0.5, 0.9, 0.9]  # normalized 0..1, for drawing the plan
     assert tables["meja_1"]["seated_seconds"] >= 5
+    assert tables["meja_1"]["food_wait_seconds"] is None
     a.update(_det(1, 700, 700), t + 0.5, food=sv.Detections.empty())
     for i in range(1, 8):
         a.update(_det(1, 700, 700), t + i, food=_box(700, 650))
@@ -167,6 +181,42 @@ def test_walking_between_tables_marks_staff(tmp_path):
     for i, x in enumerate([700, 700, 700, 200, 200, 200]):  # stops 2 s at meja_1, then 2 s at meja_2 (staff_min_tables=2)
         a.update(_det(1, x, 700), t + i)
     assert a.tracks[1].is_staff
+
+
+def test_waiter_box_goes_to_the_waiter_not_the_seated_guest_behind(tmp_path):
+    """Baba Bistro A5 12 Jul (2026-11-26): a waiter standing in front of a seated guest. Both person boxes overlap the
+    one 'waiter' box; only the best-fitting person gets it, so the guest is not turned into staff."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(20):
+        guest, waiter = _det(1, 700, 700), _det(2, 720, 690)  # person boxes IoU ~0.55
+        w = sv.Detections(xyxy=waiter.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0]))
+        a.update(sv.Detections.merge([guest, waiter]), t + i * 0.5, waiters=w)
+    assert a.tracks[2].is_staff
+    assert not a.tracks[1].is_staff
+
+
+def test_waiter_box_on_the_upper_body_still_counts(tmp_path):
+    """The waiter detector often boxes only the upper body (apron, shirt): IoU with the full person box is low,
+    but the waiter box lies inside that person's box."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(20):
+        det = _det(2, 300, 300)
+        x1, y1, x2, y2 = det.xyxy[0]
+        upper = np.array([[x1, y1, x2, y1 + 0.35 * (y2 - y1)]])  # IoU 0.35 with the person box
+        a.update(det, t + i * 0.5, waiters=sv.Detections(xyxy=upper, confidence=np.array([0.9]), class_id=np.array([0])))
+    assert a.tracks[2].is_staff
+
+
+def test_seated_guest_moving_to_another_table_is_not_staff(tmp_path):
+    """A seated guest whose box jumps to a neighbouring (overlapping) table is still a guest: table stops count
+    toward staff only for people who never sat (2026-11-26, A5: a guest in a white shirt became 'staff')."""
+    a = _make(tmp_path)
+    t = _sit(a, 1_700_000_000.0)  # seated at meja_1
+    for i in range(1, 9):  # 4 s at meja_2 (staff_min_tables = 2 in _make)
+        a.update(_det(1, 200, 700), t + i * 0.5)
+    assert not a.tracks[1].is_staff
 
 
 def test_gender_goes_to_visit_for_customers(tmp_path):

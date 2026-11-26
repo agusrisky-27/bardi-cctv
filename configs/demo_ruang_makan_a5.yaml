@@ -1,0 +1,9 @@
+# Demo only: zones for the Baba Bistro A5 "Floor2-Stair" clips (CCTV 1 in `bash scripts/uji.sh demo`, the room with
+# the bar). Tables are NOT drawn: the restaurant model finds them. A real camera gets its own file:
+#   python scripts/draw_zones.py --source rtsp
+# Placed on a 12 Jul 13:40 frame (grid 0..1). Feet = bottom of the person box.
+coordinate_format: normalized
+zones:
+  # Behind the bar counter: whoever stands here is staff (sticky). Baristas' legs are hidden by the counter, so the
+  # 'waiter' box only matches ~40% of the time (2026-11-26); guests ordering at the bar stand on the floor in front.
+  - {name: "bar", kind: "staff", polygon: [[0.10, 0.30], [0.40, 0.24], [0.51, 0.26], [0.51, 0.34], [0.33, 0.46], [0.10, 0.46]]}

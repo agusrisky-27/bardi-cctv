@@ -405,7 +405,7 @@ class DashboardTest extends TestCase
 
         $s = app(StatsService::class)->stats('today', $now);
 
-        $this->assertSame(['anak' => 1, 'dewasa' => 1, 'lansia' => 0, 'unknown' => 1], $s['age']);
+        $this->assertSame(['anak' => 1, 'dewasa' => 1, 'unknown' => 1], $s['age']);  // only child / adult since 2026-11-26
         $this->assertSame(2, $s['kitchen']['plates']);
         $this->assertEqualsWithDelta(120.0, $s['kitchen']['avg_wait_seconds'], 0.01);
         $this->assertSame(2, $s['kitchen']['series'][12]);

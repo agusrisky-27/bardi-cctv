@@ -64,9 +64,9 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | R1 | Jumlah pengunjung dan grafik per jam | Jalan | Laporan | Tanpa garis pintu = perkiraan dari jejak orang |
 | R2 | Orang di dalam sekarang | Jalan | Beranda | |
 | R3 | Masuk dan keluar per pintu | Sebagian | Laporan | Garis pintu belum digambar (`scripts/draw_zones.py`) |
-| R4 | Denah meja: kosong, terisi, menunggu makanan | Jalan | Beranda | Meja dikenali model, tidak digambar |
+| R4 | Denah meja: kosong, menunggu makanan, sedang makan | Jalan | Beranda | Meja dikenali model, tidak digambar. Meja yang sudah dapat makanan menampilkan "makanan datang setelah N mnt" (26 Nov) |
 | R5 | Papan tugas: meja menunggu makanan, merah setelah 20 menit | Jalan | Beranda | Ikut R6 |
-| R6 | Waktu tunggu makanan | Jalan | Beranda | |
+| R6 | Waktu tunggu makanan | Jalan | Beranda, Laporan | Laporan: panel Makanan (meja dapat makanan, belum terlihat, rata-rata, tercepat, terlama; 26 Nov) |
 | R7 | Lama duduk dan perputaran meja | Jalan | Laporan | |
 | R8 | Meja paling sering dipakai | Jalan | Laporan | |
 | R9 | Riwayat per meja, untuk komplain | Jalan | Laporan | |
@@ -78,7 +78,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | R18 | Peringatan restoran penuh | Jalan | Telegram | 25 Nov. Sekali per masa penuh |
 | R19 | Ruang makan tanpa pelayan ≥ 5 menit | Jalan | Telegram | 25 Nov. Batas `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk |
 | R24 | Skor layanan harian 0–100 | Jalan | Laporan, Telegram | 25 Nov. Tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0), disapa ≤ 5 mnt 30%, meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0) |
-| R28 | Jenis kelamin dan kelompok usia pengunjung | Jalan | Laporan | Lansia masih lemah (F1 0,132) |
+| R28 | Jenis kelamin dan kelompok usia pengunjung | Jalan | Laporan | Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa) |
 | R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Jalan | Laporan | 25 Nov. Ikut centangan R28 |
 
 R12 (heatmap area ramai) dihapus 23 Nov karena tidak dipakai dashboard.

@@ -67,13 +67,14 @@ class TrackState:
     box: Optional[np.ndarray] = None  # last box xyxy (px): a relinked ID must be about the same size / spot
     sat_in: Set[str] = field(default_factory=set)
     sitting: bool = False
+    has_sat: bool = False  # sat at a table at least once in this visit: a guest, its table stops are not a waiter's
     waiter_hits: int = 0
     waiter_checks: int = 0  # detector rounds this track was seen in
     tables_visited: Set[str] = field(default_factory=set)
     is_staff: bool = False  # staff place (sticky) or waiter detector (share over the whole visit)
     staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
-    age: Tuple[Optional[str], Optional[float]] = (None, None)  # same, for the age group (anak / dewasa / lansia)
+    age: Tuple[Optional[str], Optional[float]] = (None, None)  # same, for the age group (anak / dewasa; lansia counts as dewasa)
     door_pending: Dict[str, Tuple[str, float, int]] = field(default_factory=dict)  # door -> (direction, time, tracker id)
     door_last: Dict[str, str] = field(default_factory=dict)  # door -> last counted direction (no "in" twice in a row)
     crossings: List[Tuple[int, float]] = field(default_factory=list)  # stored (tracker id, time): relabelled if staff
@@ -82,6 +83,24 @@ class TrackState:
 Door = Tuple[str, sv.LineZone]
 ROW_NAMES = {1: [""], 2: ["belakang", "depan"], 3: ["belakang", "tengah", "depan"]}  # top -> bottom of the image
 COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
+
+
+WAITER_INSIDE = 0.7  # share of a 'waiter' box inside a person box for that person to own it
+
+
+def _waiter_owner(people: np.ndarray, waiters: np.ndarray) -> np.ndarray:
+    """Per person: owns a 'waiter' box this round. Each waiter box goes to ONE person: among the people whose box
+    holds >= WAITER_INSIDE of it, the best IoU. The detector often boxes only the upper body (IoU with the full
+    person box is low), and a waiter standing in front of a seated guest overlaps both (2026-11-26, A5 12 Jul)."""
+    ix = np.clip(np.minimum(people[:, None, 2], waiters[None, :, 2]) - np.maximum(people[:, None, 0], waiters[None, :, 0]), 0, None)
+    iy = np.clip(np.minimum(people[:, None, 3], waiters[None, :, 3]) - np.maximum(people[:, None, 1], waiters[None, :, 1]), 0, None)
+    w_area = np.maximum((waiters[:, 2] - waiters[:, 0]) * (waiters[:, 3] - waiters[:, 1]), 1.0)
+    score = np.where(ix * iy / w_area[None, :] >= WAITER_INSIDE, sv.box_iou_batch(people, waiters), -1.0)
+    owner = np.zeros(len(people), dtype=bool)
+    for k in range(score.shape[1]):
+        j = int(score[:, k].argmax())
+        owner[j] |= score[j, k] > 0
+    return owner
 
 
 def area_name(cx: float, cy: float, w: int, h: int, grid: Sequence[int]) -> str:
@@ -173,7 +192,7 @@ class RestaurantAnalytics:
         if len(detections) and detections.tracker_id is not None:
             waiter_hit = np.zeros(len(detections), dtype=bool)
             if waiters is not None and len(waiters):
-                waiter_hit = sv.box_iou_batch(detections.xyxy, waiters.xyxy).max(axis=1) > 0.4
+                waiter_hit = _waiter_owner(detections.xyxy, waiters.xyxy)
             feet = detections.get_anchors_coordinates(ANCHOR)
             inside = {z.name: z.detector.trigger(detections) for z in self.zones if z.kind != "table"}
             inside.update(self._at_table(detections.xyxy))
@@ -304,7 +323,7 @@ class RestaurantAnalytics:
             if inside[z.name]:
                 st.zone_last[z.name] = t
                 st.zones.setdefault(z.name, t)
-                if z.kind == "table" and t - st.zones[z.name] >= TABLE_VISIT_SECONDS:
+                if z.kind == "table" and t - st.zones[z.name] >= TABLE_VISIT_SECONDS and not st.has_sat:
                     st.tables_visited.add(z.name)  # a stop, not walking past (staff_min_tables)
             elif z.name in st.zones and t - st.zone_last[z.name] > ZONE_GRACE_SECONDS:
                 self._close_zone(tid, st, z.name, st.zone_last[z.name])
@@ -312,6 +331,7 @@ class RestaurantAnalytics:
             z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= self.cfg.sitting_min_seconds
             for z in self.zones)
         if st.sitting:
+            st.has_sat = True
             st.sat_in.update(z.name for z in self.zones if z.kind == "table" and z.name in st.zones)
 
     def live_summary(self) -> dict:
@@ -352,6 +372,7 @@ class RestaurantAnalytics:
                 "guests": sum(1 for st in seen if st.sitting and z.name in st.zones),
                 "seated_seconds": round(self._now - sess["seated_at"]) if sess else 0,
                 "greeted": bool(sess and (sess.get("greeted") or sess["food_done"])),  # food served = greeted
+                "food_wait_seconds": round(sess["food_wait"]) if sess and sess["food_done"] else None,
             })
         return out
 
@@ -509,6 +530,7 @@ class RestaurantAnalytics:
                 first = self._food_seen.setdefault(z.name, t)
                 if t - first >= self.cfg.food_confirm_seconds:
                     sess["food_done"] = True
+                    sess["food_wait"] = t - sess["seated_at"]
                     self._food_seen.pop(z.name, None)
                     self._store("set_food_arrived", z.name, sess["seated_at"], t, t - sess["seated_at"])
 

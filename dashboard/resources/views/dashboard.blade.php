@@ -353,7 +353,10 @@ function renderPlan(p, tables, on) {
       <b>${tableName(t.name)}</b><span>${esc(info)}</span></div>`;
   }).join('');
   list.innerHTML = tables.map(t => { const st = statusOf(t);
-    return `<div><i class="sw s-${st}"></i><b>${tableName(t.name)}</b><em>${LABEL[st]}${t.status === 'kosong' ? '' : ' · ' + fmtSeat(t.seated_seconds)}</em></div>`; }).join('');
+    // eating: how long the food took; waiting: how long they have waited so far
+    const when = t.status === 'kosong' ? '' : t.food_wait_seconds != null ? ` · makanan datang setelah ${Math.max(1, mins(t.food_wait_seconds))} mnt`
+      : t.status === 'menunggu_makanan' ? ` · sudah ${fmtSeat(t.seated_seconds)}` : ' · ' + fmtSeat(t.seated_seconds);
+    return `<div><i class="sw s-${st}"></i><b>${tableName(t.name)}</b><em>${LABEL[st]}${when}</em></div>`; }).join('');
 }
 
 function renderSlots(p, slots, on) {

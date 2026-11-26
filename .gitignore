@@ -96,3 +96,6 @@ data/videos/bababistro/
 
 # CLIP weights downloaded by ultralytics (YOLO-World), 354 MB
 weights/
+
+# Screenshot bukti untuk laporan/PPT (rekaman Baba Bistro: wajah tamu, jangan di-push)
+BUKTI/

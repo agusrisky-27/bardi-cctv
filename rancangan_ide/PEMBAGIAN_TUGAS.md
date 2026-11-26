@@ -8,6 +8,8 @@ Pembagian kerja RCIS. Diperbarui 24 November 2026. Masing-masing boleh memakai A
 | B | **Ryan** | **Dapur** (logika & fitur yang tampil di dashboard; sekarang baru hitung orang) + **parkiran** |
 | C | **Fajar** | **Data**: mencari video, foto, dan label. Tidak menulis kode |
 
+**Laptop baru / belum bisa menjalankan project:** ikuti `MULAI_DI_LAPTOP_BARU.md` dulu (clone, database, `.env`, model, video uji, demo).
+
 **Bacaan minimal untuk AI agent (hemat token):** `CLAUDE.md` (folder utama) → file ini, hanya bagian 1 dan bagian pemilikmu → `RANCANGAN.md` bagian 6 (kontrak bersama). File lain dibaca hanya kalau dibutuhkan tugasnya.
 
 ---
@@ -68,9 +70,9 @@ File milik A:
 
 ### 4.1 Dikerjakan sekarang
 
-1. **A8. Pelayan dibedakan dari tamu.** Aturan sekarang butuh pelayan terlihat ±5 detik dengan ID sama; pelayan Baba Bistro lewat 2–4 detik. Ukur akurasi kotak `waiter` model baru di klip 12 Juli, lalu longgarkan aturan sesuai hasil ukur.
+1. **A8. Pelayan dibedakan dari tamu.** Sebagian selesai 26 Nov: aturan dilonggarkan (3 hit), kotak waiter satu orang, tamu duduk tidak jadi staf, zona staf bar di demo A5 (bukti `BUKTI/`). Sisa: pelayan berpolo putih kerah biru belum dikenali model → perlu label polo di data berikutnya (C2).
 2. **A9. Orang hilang di balik lampu gantung/tanaman.** Perpanjang ingatan tracker, bawa status (pelayan, meja) saat ID tersambung ulang. Ukur di klip 12 Juli.
-3. **A10. Piring belum terdeteksi.** Training ulang model restoran di 960 px (sekarang 640 px, sedangkan Mac menjalankan 960 px) + lengkapi label piring. Satu kali training, digabung dengan A11.
+3. ✅ **A10. Training ulang model restoran 960 px** (dataset v3): terpasang 26 Nov sebagai CoreML. Piring di meja makan terdeteksi; kotak bento dapur belum (model dapur terpisah menunggu rekaman A7).
 4. **A11. Detektor orang khusus Baba Bistro** (`MODEL = "orang"`), hanya jika A9 belum cukup.
 5. ✅ A2. Tamu belum disapa (R13), A4. restoran penuh (R18) dan tanpa pelayan (R19): selesai 2026-11-25 (papan tugas + Telegram + `/tugas`). Belum diuji di klip Baba Bistro panjang.
 

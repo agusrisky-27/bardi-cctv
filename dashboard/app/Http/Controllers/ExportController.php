@@ -81,7 +81,7 @@ class ExportController extends Controller
             $row(['Daftar kunjungan: masuk', 'Keluar', 'Lama (menit)', 'Arah datang', 'Gender (estimasi)', 'Usia (estimasi)']);
             foreach ($visits as $v) {
                 $row([$v->entered_at, $v->exited_at, $min($v->total_seconds), $v->entry_side ?? '-',
-                    self::GENDER[$v->gender_est] ?? 'Tidak diketahui', $v->age_est ?? 'Tidak diketahui']);
+                    self::GENDER[$v->gender_est] ?? 'Tidak diketahui', ($v->age_est === 'lansia' ? 'dewasa' : $v->age_est) ?? 'Tidak diketahui']);  // child / adult only since 2026-11-26
             }
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);

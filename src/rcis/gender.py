@@ -21,16 +21,22 @@ from rcis.config.settings import ModelsConfig
 logger = logging.getLogger("rcis.gender")
 
 
+# User 2026-11-26: only child / adult. Elderly is too hard to guess from CCTV; its probability counts as adult.
+AGE_MERGE = {"lansia": "dewasa"}
+
+
 def aggregate_votes(
     history: Sequence[np.ndarray], names: Sequence[str], min_votes: int, min_conf: float
 ) -> Tuple[Optional[str], Optional[float]]:
-    """Mean probability over frames. Too few votes or low confidence -> label None (unknown)."""
+    """Mean probability over frames; classes sharing a name are added up. Too few votes or low confidence -> None."""
     if len(history) < min_votes:
         return None, None
     mean = np.mean(history, axis=0)
-    idx = int(mean.argmax())
-    conf = float(mean[idx])
-    return (names[idx] if conf >= min_conf else None), round(conf, 3)
+    labels = list(dict.fromkeys(names))
+    summed = [float(sum(p for n, p in zip(names, mean) if n == label)) for label in labels]
+    idx = int(np.argmax(summed))
+    conf = summed[idx]
+    return (labels[idx] if conf >= min_conf else None), round(conf, 3)
 
 
 class GenderVoter:
@@ -56,6 +62,8 @@ class GenderVoter:
 
         self._model = YOLO(str(path))
         self.names = [str(n).lower() for _, n in sorted(self._model.names.items())]
+        if prefix == "age":
+            self.names = [AGE_MERGE.get(n, n) for n in self.names]
         self.available = True
         logger.info("%s classifier loaded: %s (classes: %s)", prefix, path, self.names)
 

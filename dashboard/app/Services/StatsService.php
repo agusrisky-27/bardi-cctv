@@ -15,8 +15,10 @@ class StatsService
 {
     public const RANGES = ['today' => 'Hari ini', 'yesterday' => 'Kemarin', '7d' => '7 hari terakhir', '30d' => '30 hari terakhir'];
 
-    /** Age groups of models/age_classifier.pt (R28). Relationships between guests are never guessed. */
-    public const AGES = ['anak', 'dewasa', 'lansia'];
+    /** Age groups shown (R28): child / adult only since 2026-11-26. Rows stored as 'lansia' before that count as adult. */
+    public const AGES = ['anak', 'dewasa'];
+
+    private const AGE_STORED = ['anak' => ['anak'], 'dewasa' => ['dewasa', 'lansia']];
 
     /** party_size -> group kind */
     public const GROUPS = ['sendiri' => 'Sendiri (1)', 'berdua' => 'Berdua (2)', 'kelompok' => 'Kelompok (3-4)', 'rombongan' => 'Rombongan (5+)'];
@@ -89,9 +91,13 @@ class StatsService
         return [
             'range' => $range, 'start' => $start, 'end' => $end, 'bucket' => $bucket, 'previous' => $previous,
             'service' => $this->service($allSessions, min(CarbonImmutable::parse($end), $now ?? CarbonImmutable::now())),
+            // R6: tables that got food vs not seen yet (still waiting, or plate not recognised), fastest / slowest wait
+            'food' => ['served' => $allSessions->whereNotNull('wait_seconds')->count(), 'not_seen' => $allSessions->whereNull('wait_seconds')->count(),
+                'fastest_seconds' => ($v = $allSessions->whereNotNull('wait_seconds')->min('wait_seconds')) === null ? null : (float) $v,
+                'slowest_seconds' => ($v = $allSessions->whereNotNull('wait_seconds')->max('wait_seconds')) === null ? null : (float) $v],
             // R29: guests per hour/day by age group and gender (same data as R28)
             'mix' => [
-                'age' => array_map(fn ($a) => $perBucket($visits->where('age_est', $a), 'entered_at'), array_combine(self::AGES, self::AGES)),
+                'age' => array_map(fn ($a) => $perBucket($visits->whereIn('age_est', self::AGE_STORED[$a]), 'entered_at'), array_combine(self::AGES, self::AGES)),
                 'gender' => ['male' => $perBucket($visits->where('gender_est', 'male'), 'entered_at'),
                     'female' => $perBucket($visits->where('gender_est', 'female'), 'entered_at')],
             ],
@@ -100,8 +106,8 @@ class StatsService
             'peak_people' => $this->peak($visits),
             'avg_dwell_seconds' => round((float) $visits->avg('total_seconds'), 1),
             'gender' => ['male' => $male, 'female' => $female, 'unknown' => $visits->count() - $male - $female],
-            'age' => array_merge(array_map(fn ($a) => $visits->where('age_est', $a)->count(), array_combine(self::AGES, self::AGES)),
-                ['unknown' => $visits->whereNotIn('age_est', self::AGES)->count()]),
+            'age' => array_merge(array_map(fn ($a) => $visits->whereIn('age_est', self::AGE_STORED[$a])->count(), array_combine(self::AGES, self::AGES)),
+                ['unknown' => $visits->whereNotIn('age_est', array_merge(...array_values(self::AGE_STORED)))->count()]),
             // Kitchen pass (D3 / D4): plates taken by a waiter, per hour/day by the time they left the pass
             'kitchen' => ['plates' => $plates->count(), 'avg_wait_seconds' => $avgOrNull($plates, 'wait_seconds'),
                 'series' => $perBucket($plates, 'picked_at')],

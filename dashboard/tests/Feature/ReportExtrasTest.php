@@ -57,11 +57,13 @@ class ReportExtrasTest extends TestCase
         $this->guest('2026-11-25 11:10:00', 'anak', 'female');
         $this->guest('2026-11-25 11:20:00', 'dewasa', 'male');
         $this->guest('2026-11-25 13:00:00', 'dewasa', null);
+        $this->guest('2026-11-25 13:30:00', 'lansia', null);  // stored before 2026-11-26: counted as adult
 
         $mix = app(StatsService::class)->stats('today', $now)['mix'];
 
         $this->assertSame([1, 0], [$mix['age']['anak'][11], $mix['age']['anak'][13]]);
-        $this->assertSame([1, 1], [$mix['age']['dewasa'][11], $mix['age']['dewasa'][13]]);
+        $this->assertSame([1, 2], [$mix['age']['dewasa'][11], $mix['age']['dewasa'][13]]);
+        $this->assertSame(['anak', 'dewasa'], array_keys($mix['age']));
         $this->assertSame([1, 1, 0], [$mix['gender']['male'][11], $mix['gender']['female'][11], $mix['gender']['male'][13]]);
     }
 
@@ -99,5 +101,19 @@ class ReportExtrasTest extends TestCase
 
         $this->assertSame([100, 100, null, 100], [$sv['food'], $sv['greet'], $sv['clean'], $sv['score']]);
         $this->assertNull(app(StatsService::class)->stats('yesterday', $now)['service']['score']);  // no tables at all
+    }
+
+    public function test_food_summary_counts_served_tables_and_fastest_slowest_wait(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-26 15:00:00');
+        DB::table('table_sessions')->insert([
+            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-26 12:00:00', 'food_arrived_at' => '2026-11-26 12:10:00', 'wait_seconds' => 600],
+            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-26 12:00:00', 'food_arrived_at' => '2026-11-26 12:20:00', 'wait_seconds' => 1200],
+            ['table_zone' => 'meja_3', 'seated_at' => '2026-11-26 14:50:00', 'food_arrived_at' => null, 'wait_seconds' => null],  // still waiting
+        ]);
+
+        $f = app(StatsService::class)->stats('today', $now)['food'];
+
+        $this->assertSame(['served' => 2, 'not_seen' => 1, 'fastest_seconds' => 600.0, 'slowest_seconds' => 1200.0], $f);
     }
 }

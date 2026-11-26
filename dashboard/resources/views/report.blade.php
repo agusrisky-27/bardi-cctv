@@ -16,6 +16,7 @@
     .stats > div:nth-child(even) { border-left: 1px solid var(--line); } }
 
   /* U9: change against the previous period; colour only where up/down means better/worse */
+  .stats .hint { color: var(--ink-3); font-size: 12px; margin-top: 2px; line-height: 1.35; }
   .delta { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; font-variant-numeric: tabular-nums; }
   .delta.good { color: var(--basil); } .delta.bad { color: var(--chili); }
   .chart { position: relative; height: 260px; }
@@ -77,12 +78,12 @@
 
   @if ($active === 'ruang_makan')
   <section class="stats" aria-label="Ringkasan">
-    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div><div class="delta" id="d_visitors"></div></div>
-    <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div></div>
-    <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
-    <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>
-    <div><div class="v num" id="cleaned">-</div><div class="l">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>
-    <div><div class="v num" id="score">-</div><div class="l" id="score_label" title="Tunggu makanan 40%, tamu disapa dalam 5 menit 30%, meja dibersihkan 30%">Skor layanan</div><div class="delta" id="d_score"></div></div>
+    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div><div class="hint">Orang yang masuk. Staf tidak dihitung.</div><div class="delta" id="d_visitors"></div></div>
+    <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div><div class="hint">Pelanggan masuk paling banyak.</div></div>
+    <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div><div class="hint">Dari tamu duduk sampai makanan tiba di meja.</div><div class="delta" id="d_food_wait"></div></div>
+    <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div><div class="hint">Dari duduk sampai meja ditinggal.</div><div class="delta" id="d_seated"></div></div>
+    <div><div class="v num" id="cleaned">-</div><div class="l">Rata-rata meja dibersihkan</div><div class="hint">Dari tamu pergi sampai piring sisa diangkat.</div><div class="delta" id="d_cleaned"></div></div>
+    <div><div class="v num" id="score">-</div><div class="l" id="score_label" title="Tunggu makanan 40%, tamu disapa dalam 5 menit 30%, meja dibersihkan 30%">Skor layanan</div><div class="hint">0–100, makin tinggi makin baik. Arahkan kursor untuk rinciannya.</div><div class="delta" id="d_score"></div></div>
   </section>
 
   <section class="panel">
@@ -90,11 +91,16 @@
     <div class="chart"><canvas id="c_series" aria-label="Grafik pelanggan masuk dan keluar"></canvas></div>
   </section>
 
+  <section class="panel">
+    <div class="panelhead"><div><h2>Makanan</h2><p>Waktu dari tamu duduk sampai piring berisi makanan terlihat di meja. "Belum terlihat" = masih menunggu, atau piringnya tertutup sehingga kamera tidak melihatnya.</p></div></div>
+    <p class="mini"><span><b id="food_served">-</b>meja dapat makanan</span><span><b id="food_not_seen">-</b>meja belum terlihat makanannya</span><span><b id="food_avg">-</b>rata-rata</span><span><b id="food_fast">-</b>tercepat</span><span><b id="food_slow">-</b>terlama</span></p>
+  </section>
+
   <section class="two">
     <div class="panel">
       <div class="panelhead"><div><h2>Meja paling sering dipakai</h2><p>Klik meja untuk melihat riwayatnya.</p></div></div>
       <div class="table-wrap"><table>
-        <thead><tr><th>Meja</th><th>Dipakai</th><th>Lama duduk</th><th>Makanan datang</th></tr></thead>
+        <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th><th>Rata-rata makanan datang</th></tr></thead>
         <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
       </table></div>
     </div>
@@ -111,12 +117,12 @@
       <div class="bars" id="gender_bars"></div>
     </div>
     <div class="panel">
-      <div class="panelhead"><div><h2>Kelompok usia pengunjung</h2><p>Tebakan kasar: lansia masih sering tidak tertebak.</p></div></div>
+      <div class="panelhead"><div><h2>Kelompok usia pengunjung</h2><p>Tebakan kasar dari bentuk badan: anak atau dewasa. Bukan dari wajah.</p></div></div>
       <div class="bars" id="age_bars"></div>
     </div>
   </section>
   <section class="panel">
-    <div class="panelhead"><div><h2 id="mix_title">Komposisi tamu per jam</h2><p>Kapan anak, dewasa, dan lansia datang, untuk menentukan jam promo menu. Tamu yang tidak tertebak tidak ditampilkan.</p></div></div>
+    <div class="panelhead"><div><h2 id="mix_title">Komposisi tamu per jam</h2><p>Kapan anak dan dewasa datang, untuk menentukan jam promo menu. Tamu yang tidak tertebak tidak ditampilkan.</p></div></div>
     <div class="two">
       <div class="chart"><canvas id="c_mix_age" aria-label="Grafik kelompok usia tamu"></canvas></div>
       <div class="chart"><canvas id="c_mix_gender" aria-label="Grafik jenis kelamin tamu"></canvas></div>
@@ -251,6 +257,11 @@ async function loadStats() {
       countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
       countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
       countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));
+      countUp(document.getElementById('food_served'), esc(s.food.served));
+      countUp(document.getElementById('food_not_seen'), esc(s.food.not_seen));
+      countUp(document.getElementById('food_avg'), dur(s.avg_food_wait_seconds));
+      countUp(document.getElementById('food_fast'), dur(s.food.fastest_seconds));
+      countUp(document.getElementById('food_slow'), dur(s.food.slowest_seconds));
       const sv = s.service, part = v => v == null ? '-' : v;  // R24
       countUp(document.getElementById('score'), sv.score == null ? '-' : `${sv.score}<small>/100</small>`);
       document.getElementById('score_label').title = `Tunggu makanan ${part(sv.food)} (40%), tamu disapa ${part(sv.greet)} (30%), meja dibersihkan ${part(sv.clean)} (30%)`;
@@ -278,7 +289,7 @@ async function loadStats() {
     delta('d_plates', s.kitchen.plates, p.plates, p.label);
     delta('d_vehicles', Object.values(s.parking.in).reduce((a, b) => a + b, 0), p.vehicles_in, `kendaraan masuk ${p.label}`);
     setHTML('mix_title', `Komposisi tamu ${per}`);
-    drawChart('c_mix_age', labels, [['Anak', s.mix.age.anak, '--saffron'], ['Dewasa', s.mix.age.dewasa, '--basil'], ['Lansia', s.mix.age.lansia, '--blue']],
+    drawChart('c_mix_age', labels, [['Anak', s.mix.age.anak, '--saffron'], ['Dewasa', s.mix.age.dewasa, '--basil']],
       'Belum ada tamu yang usianya tertebak.', true);
     drawChart('c_mix_gender', labels, [['Laki-laki', s.mix.gender.male, '--blue'], ['Perempuan', s.mix.gender.female, '--chili']],
       'Belum ada tamu yang jenis kelaminnya tertebak.', true);
@@ -287,9 +298,9 @@ async function loadStats() {
       || '<span>Belum ada kendaraan lewat gerbang.</span>');
     const bars = (rows, total) => rows.map(([name, n, color]) =>
       `<div style="--c: var(${color})"><span>${name}</span><i style="${w(`${total ? Math.round(100 * n / total) : 0}%`)}"></i><b>${esc(n)}</b></div>`).join('');
-    const g = s.gender, a = s.age, gt = g.male + g.female + g.unknown, at = a.anak + a.dewasa + a.lansia + a.unknown;
+    const g = s.gender, a = s.age, gt = g.male + g.female + g.unknown, at = a.anak + a.dewasa + a.unknown;
     setHTML('gender_bars', bars([['Laki-laki', g.male, '--blue'], ['Perempuan', g.female, '--chili'], ['Tidak diketahui', g.unknown, '--line-strong']], gt));
-    setHTML('age_bars', bars([['Anak', a.anak, '--saffron'], ['Dewasa', a.dewasa, '--basil'], ['Lansia', a.lansia, '--blue'], ['Tidak diketahui', a.unknown, '--line-strong']], at));
+    setHTML('age_bars', bars([['Anak', a.anak, '--saffron'], ['Dewasa', a.dewasa, '--basil'], ['Tidak diketahui', a.unknown, '--line-strong']], at));
     grow(document.getElementById('gender_bars')); grow(document.getElementById('age_bars'));
 
     if (DINING) {

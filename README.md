@@ -120,6 +120,8 @@ Semua angka batas bisa diubah di `configs/detection.yaml`.
 
 ## Lampiran A. Pemasangan (sekali saja)
 
+Anggota tim di laptop sendiri: ikuti `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` (lebih lengkap, termasuk model dan video uji).
+
 1. **Python:**
    ```bash
    cd ~/Documents/cctv

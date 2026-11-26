@@ -289,6 +289,16 @@ class DashboardTest extends TestCase
         DB::table('cameras')->insert(['id' => $id, 'location' => $location, 'features' => json_encode($features), 'updated_at' => now()]);
     }
 
+    public function test_other_features_show_todays_number_and_link_to_their_laporan_tab(): void
+    {
+        $this->camera(1, 'ruang_makan', ['R4', 'R1', 'R15']);
+        $this->actingAs(User::factory()->create())->get('/')->assertOk()
+            ->assertSee('data-stat="R1"', false)                     // filled from /stats?range=today
+            ->assertSee(route('report', ['lokasi' => 'ruang_makan']), false)
+            ->assertSee('Cek status hari ini dengan /bersih')       // R15 goes to Telegram, no number
+            ->assertSee('class="planwrap"', false);                  // floor plan scrolls sideways on a phone
+    }
+
     public function test_unset_camera_tab_asks_admin_to_choose_location_and_features(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

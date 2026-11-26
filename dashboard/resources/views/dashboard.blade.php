@@ -79,6 +79,10 @@
   .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 8px; overflow: hidden;
           background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
           background-size: 24px 24px; }
+  .planwrap { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 8px; -webkit-overflow-scrolling: touch; }
+  .planwrap .plan { min-width: 720px; }  /* phone: swipe left/right to see the tables on the right */
+  .planhint { display: none; font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
+  @media (max-width: 760px) { .planhint { display: block; } }
   .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-3); background: var(--surface-2); }
   .tbl { position: absolute; border: 1.5px solid var(--c); background: var(--cs); border-radius: 6px; min-width: 70px; min-height: 44px;
          display: grid; align-content: center; justify-items: center; text-align: center; padding: 3px 6px; transition: background-color .3s, border-color .3s; }
@@ -116,6 +120,7 @@
   .feat span { font-size: 13px; color: var(--ink-3); }
   a.feat:hover { outline: 2px solid var(--basil-soft); }
   a.feat span { color: var(--basil); font-weight: 600; }
+  .feat .today { font-style: normal; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 </style>
 @endpush
 @section('content')
@@ -227,7 +232,8 @@
             <span><i class="sw s-terisi"></i>Makan</span>
           </div>
         </div>
-        <div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div>
+        <div class="planwrap"><div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div></div>
+        <p class="planhint">Geser denah ke kiri/kanan untuk melihat semua meja.</p>
         <div class="tlist" data-live="tlist"></div>
       </div>
       @endif
@@ -238,20 +244,21 @@
           <h2>Slot parkir</h2>
           <div class="legend"><span><i class="sw s-kosong"></i>Kosong</span><span><i class="sw s-terisi"></i>Terisi</span></div>
         </div>
-        <div class="plan" data-live="slots"><div class="empty">Menunggu data parkir…</div></div>
+        <div class="planwrap"><div class="plan" data-live="slots"><div class="empty">Menunggu data parkir…</div></div></div>
+        <p class="planhint">Geser ke kiri/kanan untuk melihat semua slot.</p>
       </div>
       @endif
     </section>
 
     @if ($others)
     <section class="panel">
-      <div class="panelhead"><h2>Fitur lain di CCTV ini</h2></div>
+      <div class="panelhead"><div><h2>Fitur lain di CCTV ini</h2><p>Angka hari ini. Grafik dan perbandingan lengkap ada di Laporan.</p></div></div>
       <div class="featgrid">
-        @foreach ($others as $x)
+        @foreach ($others as $code => $x)
           @if ($x['show'] === 'laporan')
-            <a class="feat" href="{{ route('report') }}"><b>{{ $x['label'] }}</b><span>Lihat di Laporan</span></a>
+            <a class="feat" href="{{ route('report', ['lokasi' => $loc]) }}"><b>{{ $x['label'] }}</b><em class="today" data-stat="{{ $code }}">-</em><span>Lihat di Laporan</span></a>
           @elseif ($x['show'] === 'telegram')
-            <div class="feat"><b>{{ $x['label'] }}</b><span>Dikirim ke Telegram. Cek status hari ini dengan /bersih.</span></div>
+            <div class="feat"><b>{{ $x['label'] }}</b><span>{{ $code === 'R15' ? 'Dikirim ke Telegram sesuai jadwal. Cek status hari ini dengan /bersih.' : 'Dikirim ke Telegram saat terjadi, sekali per kejadian.' }}</span></div>
           @else
             <div class="feat"><b>{{ $x['label'] }}</b><span><span class="tag">Segera</span> Belum dihitung mesin.</span></div>
           @endif
@@ -372,6 +379,27 @@ function renderSlots(p, slots, on) {
     return `<div class="tbl s-${st}" style="left:${x1}%;top:${y1}%;width:${x2 - x1}%;height:${y2 - y1}%"><b>${esc(s.name)}</b><span>${s.occupied ? 'Terisi' : 'Kosong'}</span></div>`;
   }).join('');
 }
+
+const TODAY = {  // feature code -> today's number from /stats?range=today (Laporan "Hari ini")
+  R1: s => `${s.visitors} pengunjung`,
+  R7: s => s.avg_seated_seconds == null ? 'belum ada data' : `rata-rata ${Math.max(1, mins(s.avg_seated_seconds))} mnt`,
+  R11: s => `${s.groups?.total ?? 0} rombongan`,
+  R14: s => s.avg_clean_seconds == null ? 'belum ada data' : `rata-rata ${Math.max(1, mins(s.avg_clean_seconds))} mnt`,
+  R28: s => `${s.gender?.male ?? 0} pria · ${s.gender?.female ?? 0} wanita · ${s.age?.anak ?? 0} anak`,
+  D4: s => `${s.kitchen?.plates ?? 0} piring`,
+  P1: s => `${Object.values(s.parking?.in || {}).reduce((a, b) => a + b, 0)} kendaraan masuk`,
+};
+async function loadToday() {
+  const cells = document.querySelectorAll('[data-stat]');
+  if (!cells.length) return;
+  try {
+    const r = await fetch(`${@json(route('stats'))}?range=today`, {cache: 'no-store', headers: {Accept: 'application/json'}});
+    if (!r.ok) return;
+    const s = await r.json();
+    cells.forEach(el => { const f = TODAY[el.dataset.stat]; el.textContent = f ? f(s) : ''; });
+  } catch (e) { /* keep the last numbers */ }
+}
+loadToday(); setInterval(loadToday, 60000);
 
 async function loadLive() {
   const cam = active, p = panelOf(cam);

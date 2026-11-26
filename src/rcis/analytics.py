@@ -29,6 +29,7 @@ ANCHOR = sv.Position.BOTTOM_CENTER
 TABLE_TOUCH = 0.2  # share of a person box over a table box that counts as "at the table"
 ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (boxes flicker)
 TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
+GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
 # ...except a guest hidden at their seat (passer-by, waiter) for longer: a new box almost on top of the lost one
@@ -67,7 +68,7 @@ class TrackState:
     box: Optional[np.ndarray] = None  # last box xyxy (px): a relinked ID must be about the same size / spot
     sat_in: Set[str] = field(default_factory=set)
     sitting: bool = False
-    has_sat: bool = False  # sat at a table at least once in this visit: a guest, its table stops are not a waiter's
+    has_sat: bool = False  # sat at a table >= GUEST_SAT_SECONDS in this visit: a guest, its table stops are not a waiter's
     waiter_hits: int = 0
     waiter_checks: int = 0  # detector rounds this track was seen in
     tables_visited: Set[str] = field(default_factory=set)
@@ -331,8 +332,9 @@ class RestaurantAnalytics:
             z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= self.cfg.sitting_min_seconds
             for z in self.zones)
         if st.sitting:
-            st.has_sat = True
             st.sat_in.update(z.name for z in self.zones if z.kind == "table" and z.name in st.zones)
+            st.has_sat |= any(z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= GUEST_SAT_SECONDS
+                              for z in self.zones)
 
     def live_summary(self) -> dict:
         """Current state for the web dashboard (people now, door counts, zone occupancy, tables)."""

@@ -406,4 +406,7 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 - **Makanan:** Beranda menampilkan "makanan datang setelah N mnt" per meja; Laporan punya panel Makanan (dapat makanan, belum terlihat, rata-rata, tercepat, terlama) dan keterangan singkat di tiap angka. Usia hanya anak / dewasa (keputusan user; peluang lansia ditambahkan ke dewasa).
 - **Dapur & parkiran demo** (izin user, sementara sampai rekaman asli dari rekan): rekaman siaran live CCTV asli dari YouTube, `uji_17_dapur_bento_tokyo.mp4` (pegawai terdeteksi; kotak bento tidak dikenali sebagai piring) dan `uji_16_parkir_mobil_jepang.mp4` (+`configs/demo_parkiran_mobil.yaml`: 12 mobil, 4 masuk / 4 keluar, parkir penuh).
 - **Bukti** foto (kepala diburamkan) di `BUKTI/` (gitignored) untuk laporan/PPT.
-- Test: 130 Python + 50 Laravel lulus.
+- **Uji jam malam** (12 Juli 19:34–20:18, A5 + zona bar; 44 mnt video, proses 15,5 mnt, CPU maks. ±77 °C, pengawas suhu menjeda uji di ≥ 85 °C): 9 meja, 15 sesi, 326 kunjungan tamu / 76 staf, makanan datang di 5 sesi (3–39 mnt). Barista dan pelayan berdiri dekat bar dikenali.
+- **Perbaikan dari uji malam (TDD):** pelayan yang berdiri ≥ 5 dtk di meja (mencatat pesanan) ikut ditandai `has_sat`, sehingga tidak pernah jadi staf lewat aturan meja. Sekarang `has_sat` baru setelah duduk ≥ 60 dtk (`GUEST_SAT_SECONDS`). Uji ulang 20:08–20:18: staf lewat aturan meja 1 → 5.
+- **Masih terbuka:** pelayan berpolo putih kerah biru yang lama di satu meja tetap tamu (model hanya 9% putaran, butuh label polo); usia/jenis kelamin di cahaya malam meragukan (perempuan 195 vs laki-laki 34, anak 87), belum diperiksa.
+- Test: 131 Python + 50 Laravel lulus.

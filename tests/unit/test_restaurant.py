@@ -7,7 +7,7 @@ import json
 import numpy as np
 import supervision as sv
 
-from rcis.analytics import RestaurantAnalytics, load_zones
+from rcis.analytics import GUEST_SAT_SECONDS, RestaurantAnalytics, load_zones
 from rcis.config.settings import AnalyticsConfig
 from rcis.gender import aggregate_votes
 from memdb import memory_storage
@@ -213,10 +213,22 @@ def test_seated_guest_moving_to_another_table_is_not_staff(tmp_path):
     """A seated guest whose box jumps to a neighbouring (overlapping) table is still a guest: table stops count
     toward staff only for people who never sat (2026-11-26, A5: a guest in a white shirt became 'staff')."""
     a = _make(tmp_path)
-    t = _sit(a, 1_700_000_000.0)  # seated at meja_1
+    t = _sit(a, 1_700_000_000.0, seconds=GUEST_SAT_SECONDS + 1)  # really seated at meja_1
     for i in range(1, 9):  # 4 s at meja_2 (staff_min_tables = 2 in _make)
         a.update(_det(1, 200, 700), t + i * 0.5)
     assert not a.tracks[1].is_staff
+
+
+def test_waiter_taking_orders_at_tables_is_still_staff(tmp_path):
+    """Standing at a table for an order (longer than sitting_min_seconds) is not 'has sat': the waiter still becomes
+    staff by visiting tables (2026-11-26 night test, A5: polo waiters at meja_1 / meja_9 stayed 'tamu')."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(16):  # 8 s at meja_1: past sitting_min_seconds (5)
+        a.update(_det(1, 700, 700), t + i * 0.5)
+    for i in range(16):  # 8 s at meja_2 (staff_min_tables = 2 in _make)
+        a.update(_det(1, 200, 700), t + 8 + i * 0.5)
+    assert a.tracks[1].is_staff
 
 
 def test_gender_goes_to_visit_for_customers(tmp_path):

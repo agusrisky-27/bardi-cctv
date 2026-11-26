@@ -39,6 +39,14 @@ if TYPE_CHECKING:
 logger = logging.getLogger("rcis.pipeline")
 
 
+PAUSE_SECONDS = 2.0  # a gap this long between two frames = the process was paused (uji.sh demo pauses unseen CCTVs)
+
+
+def pause_gap(last: float, now: float) -> float:
+    """Seconds to shift a --realtime video clock after a pause, so it resumes instead of racing to catch up."""
+    return now - last if now - last > PAUSE_SECONDS else 0.0
+
+
 class VideoAnalyticsPipeline:
     """
     Coordinates ingestion, detection, tracking, visualization, and profiling.
@@ -263,7 +271,7 @@ class VideoAnalyticsPipeline:
         # camera, or a --realtime video standing in for one: same frame cap, same heat
         live_cap = 1 / max_fps if max_fps and (realtime or isinstance(self.video_source, RTSPSource)) else 0.0
         last_proc = 0.0
-        play_start = time.monotonic()
+        play_start = last_seen = time.monotonic()
         last_t = self._t0
 
         writer: Optional[cv2.VideoWriter] = None
@@ -287,6 +295,8 @@ class VideoAnalyticsPipeline:
                 if frame_data.frame_index % stride:
                     continue  # --stride: skip frames to keep 5-10 FPS on the Mac
                 if realtime:  # video file shown like a live camera: never run ahead of the clip's own clock
+                    play_start += pause_gap(last_seen, time.monotonic())  # demo: paused (SIGSTOP) = resume, no catch-up
+                    last_seen = time.monotonic()
                     ahead = frame_data.timestamp_sec - (time.monotonic() - play_start)
                     if ahead > 0:
                         time.sleep(ahead)

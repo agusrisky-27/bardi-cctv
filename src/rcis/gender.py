@@ -50,17 +50,22 @@ class GenderVoter:
         self.names: list[str] = []
         self._history: Dict[int, Deque[np.ndarray]] = {}
         self._n = 0
+        self.one_by_one = False  # CoreML export: fixed batch 1
         model_path = getattr(cfg, f"{prefix}_path")
         if not model_path:
             logger.info("%s estimate off (%s_path empty).", prefix, prefix)
             return
         path = Path(model_path)
+        if not path.exists() and path.with_suffix(".pt").exists():  # CoreML not exported on this laptop
+            logger.warning("%s not found, using %s instead.", path, path.with_suffix(".pt"))
+            path = path.with_suffix(".pt")
         if not path.exists():
             logger.warning("%s weights not found at %s: %s estimate disabled (train in Colab).", prefix, path, prefix)
             return
         from ultralytics import YOLO
 
-        self._model = YOLO(str(path))
+        self._model = YOLO(str(path), task="classify")  # task: exported CoreML has no .pt metadata guess
+        self.one_by_one = path.suffix == ".mlpackage"
         self.names = [str(n).lower() for _, n in sorted(self._model.names.items())]
         if prefix == "age":
             self.names = [AGE_MERGE.get(n, n) for n in self.names]
@@ -86,7 +91,10 @@ class GenderVoter:
                 tids.append(int(tid))
         if not crops:
             return
-        results = self._model.predict(crops, imgsz=self.input_size, device=self.device, verbose=False)
+        if self.one_by_one:  # CoreML on the Neural Engine, not the GPU (less heat on a fanless Mac)
+            results = [self._model.predict(c, imgsz=self.input_size, verbose=False)[0] for c in crops]
+        else:
+            results = self._model.predict(crops, imgsz=self.input_size, device=self.device, verbose=False)
         for tid, res in zip(tids, results):
             hist = self._history.setdefault(tid, deque(maxlen=self.cfg.gender_max_history))
             hist.append(res.probs.data.cpu().numpy())

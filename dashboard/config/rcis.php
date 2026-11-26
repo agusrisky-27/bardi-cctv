@@ -14,6 +14,8 @@ return [
     'plate_late_minutes' => (float) env('RCIS_PLATE_LATE_MINUTES', 5),
     // scripts/uji.sh demo|video: database rcis_demo, shown in the sidebar so nobody mistakes it for real data
     'demo' => (bool) env('RCIS_DEMO', false),
+    // uji.sh demo: the CCTV being watched; uji.sh runs that engine and pauses the others (less heat on the fanless Mac)
+    'demo_switch_file' => base_path('../data/run/demo_active'),
     // live_status older than this = engine is off
     'live_stale_seconds' => 30,
 

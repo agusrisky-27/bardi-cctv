@@ -76,7 +76,7 @@ models:
   waiter_classes: ["waiter"]
   table_classes: ["table"]
   pose_path: "models/yolo11n-pose.pt"  # R15 bersih meja: pose COCO bawaan (tanpa training), hanya jalan di jendela jadwal
-  gender_path: "models/gender_classifier.pt"
+  gender_path: "models/gender_classifier.mlpackage"  # CoreML (Neural Engine) since 2026-11-26; missing = .pt
   gender_input_size: 96
   gender_every_n: 3                    # classify each track every 3rd processed frame
   gender_min_height_ratio: 0.12       # skip people smaller than 12% of frame height (0.25 left 99% of guests "unknown": seated, far camera; 2026-11-23 uji_12 30 dtk: unknown usia 3/4 -> 0/4)

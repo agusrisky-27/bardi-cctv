@@ -21,6 +21,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/media/dapur', [DashboardController::class, 'kitchenVideo'])->name('kitchen-video');
     Route::get('/live', [DashboardController::class, 'live'])->name('live');
     Route::get('/export', ExportController::class)->name('export');
+    Route::post('/demo/aktif', [DashboardController::class, 'demoActive'])->name('demo.active');  // uji.sh demo only
 
     Route::middleware('can:admin')->group(function () {
         Route::put('/cctv/{cam}', [CameraController::class, 'update'])->whereNumber('cam')->name('cameras.update');

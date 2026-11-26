@@ -308,6 +308,21 @@ class DashboardTest extends TestCase
             ->assertDontSee('value="R15"', false)->assertDontSee('Jadwal bersih meja');
     }
 
+    public function test_demo_switch_records_the_cctv_being_watched_only_in_demo_mode(): void
+    {
+        $file = sys_get_temp_dir().'/rcis_demo_active_test';
+        @unlink($file);
+        config(['rcis.demo_switch_file' => $file, 'rcis.demo' => false]);
+        $user = User::factory()->create();
+        $this->actingAs($user)->postJson('/demo/aktif', ['cam' => 2])->assertNotFound();  // real cameras: never paused
+        $this->assertFileDoesNotExist($file);
+        config(['rcis.demo' => true]);
+        $this->actingAs($user)->postJson('/demo/aktif', ['cam' => 2])->assertNoContent();
+        $this->assertSame('2', trim(file_get_contents($file)));                               // uji.sh runs CCTV 2, pauses 1 and 3
+        $this->actingAs($user)->postJson('/demo/aktif', ['cam' => 'x'])->assertUnprocessable();
+        @unlink($file);
+    }
+
     public function test_unset_camera_tab_asks_admin_to_choose_location_and_features(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

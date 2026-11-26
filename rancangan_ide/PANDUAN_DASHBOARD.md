@@ -22,11 +22,11 @@ Di bagian atas ada **tab CCTV 1, 2, 3**. Tiap tab menampilkan hanya fitur yang d
 | Bagian | Isi | Fitur |
 |---|---|---|
 | Perlu ditangani sekarang | Kartu meja yang menunggu makanan. Merah = lewat 20 menit, atau tamu belum disapa pelayan ≥ 5 menit | R6, R13 |
-| Angka sekarang | Orang di dalam, meja terisi, menunggu makanan, meja kosong (ruang makan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
+| Angka sekarang | Orang di dalam, **pelayan**, meja terisi, menunggu makanan, meja kosong (ruang makan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
+| Hari ini (ruang makan) | Pelanggan hari ini, pria vs wanita, anak vs dewasa dengan bar perbandingan dan kalimat "lebih banyak …". Usia dan jenis kelamin berlabel **perkiraan** | R1, R28 |
 | Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
-| Denah meja | Posisi meja seperti di kamera, warnanya = status: hijau kosong, kuning menunggu makanan, merah terlambat, biru sudah makan. Di HP denah bisa **digeser kiri/kanan**. Di bawahnya daftar meja: "makanan datang setelah N mnt" atau "sudah N mnt" | R4 |
+| Denah meja | Posisi meja seperti di kamera (dipotong pas ke area meja), warnanya = status: hijau kosong, kuning menunggu makanan, merah terlambat, biru sudah makan. Denah bisa **digeser ke segala arah** (geser dengan jari, atau tarik dengan mouse). Di bawahnya daftar meja: "makanan datang setelah N mnt" atau "sudah N mnt" | R4 |
 | Slot parkir | Slot terisi / kosong, banner merah saat penuh | P2, P3 |
-| Fitur lain di CCTV ini | Fitur yang tidak punya bagian di Beranda. Untuk fitur Laporan tampil **angka hari ini** (misalnya "37 pengunjung", "rata-rata 42 mnt"); klik kartu = buka Laporan di tab lokasi itu. Untuk fitur Telegram tertulis kapan pesan dikirim | R1, R7, R11, R14, R28, D4, P1, R15, R18, R19 |
 
 Angka di Beranda diperbarui otomatis tiap beberapa detik. Kalau mesin mati, ada banner "Kamera belum aktif" dan denah jadi abu-abu.
 
@@ -47,7 +47,7 @@ Angka di Beranda diperbarui otomatis tiap beberapa detik. Kalau mesin mati, ada 
 | 6 angka ringkasan | Pelanggan datang, jam paling ramai, rata-rata makanan datang, rata-rata lama duduk, rata-rata meja dibersihkan, **skor layanan 0–100**. Di bawah tiap angka: naik/turun dibanding periode sebelumnya (hari ini vs hari yang sama minggu lalu sampai jam yang sama; 7/30 hari vs 7/30 hari sebelumnya). Hijau = membaik, merah = memburuk |
 | Pelanggan per jam | Grafik masuk dan keluar per jam (per hari untuk 7/30 hari). Staf tidak dihitung |
 | Makanan | Berapa meja dapat makanan, berapa belum terlihat, rata-rata, tercepat, terlama |
-| Meja paling sering dipakai | Klik satu meja → **Riwayat meja**: jam duduk, makanan datang, jam pergi. Berguna saat ada komplain |
+| Meja dan riwayatnya | Daftar meja (berapa kali dipakai, rata-rata lama duduk dan makanan datang). Klik satu meja → riwayatnya (jam duduk, makanan datang, jam pergi) terbuka tepat di bawah baris itu; klik lagi untuk menutup. Berguna saat ada komplain |
 | Jenis kelamin dan kelompok usia | Total pria/wanita dan anak/dewasa (tebakan dari bentuk badan, bukan wajah) |
 | Komposisi tamu per jam | Kapan anak dan dewasa datang, untuk jam promo menu |
 
@@ -68,13 +68,15 @@ Di tab CCTV yang belum diatur muncul form **Atur CCTV N**. Untuk CCTV yang sudah
 
 ### Jadwal bersih meja (fitur R15)
 
+**Saat ini disembunyikan** dari daftar fitur dan form, karena belum diuji dengan video bersih meja sungguhan. Cara kerjanya tetap dicatat di sini untuk nanti.
+
 Untuk restoran yang punya jadwal bersih meja (misalnya sebelum buka dan setelah makan siang). Bisa diisi sampai 3 jadwal.
 
 | Kolom | Arti |
 |---|---|
 | Nama | Nama jadwal, misalnya "Bersih pagi" |
 | Mulai | Jam mulai memantau |
-| Batas | Jam batas selesai. Lebih kecil dari Mulai = lewat tengah malam |
+| Batas | Jam paling lambat harus selesai. Contoh: Mulai 07:00, Batas 08:00. Kalau jadwalnya lewat tengah malam (Mulai 23:00, Batas 01:00), 01:00 dibaca sebagai jam 1 dini hari berikutnya |
 | Min. meja (%) | Persen meja yang harus terlihat dibersihkan, misalnya 80 |
 
 Cara mesin menilai: di antara jam Mulai dan Batas, orang yang berdiri di meja ≥ 20 detik dan tangannya bergerak menyapu meja ≥ 10 detik dihitung "membersihkan meja itu". Foto bukti disimpan dengan kepala diburamkan.
@@ -105,12 +107,12 @@ Pesan otomatis (sekali per kejadian): makanan > 20 mnt, tamu belum disapa ≥ 5 
 | R4 | Status meja | Beranda (denah + daftar meja) |
 | R6 | Waktu tunggu makanan + papan tugas | Beranda (papan tugas, angka) + Laporan (Makanan) |
 | R13 | Tamu belum disapa | Beranda (papan tugas) + Telegram |
-| R1 | Pengunjung per jam | Laporan (grafik) + kartu Fitur lain |
-| R7 | Lama duduk | Laporan (angka) + kartu Fitur lain |
-| R11 | Ukuran rombongan | Laporan + kartu Fitur lain |
-| R14 | Meja dibersihkan setelah tamu pergi | Laporan (angka) + kartu Fitur lain |
-| R28 | Jenis kelamin + usia | Laporan (total + per jam) + kartu Fitur lain |
-| R15 | Bersih meja sesuai jadwal | Telegram + `/bersih` |
+| R1 | Pengunjung per jam | Beranda (pelanggan hari ini) + Laporan (grafik) |
+| R7 | Lama duduk | Laporan (angka) |
+| R11 | Ukuran rombongan | Laporan |
+| R14 | Meja dibersihkan setelah tamu pergi | Laporan (angka, data masih lemah) |
+| R28 | Jenis kelamin + usia (perkiraan) | Beranda (hari ini) + Laporan (total + per jam) |
+| R15 | Bersih meja sesuai jadwal | Disembunyikan sampai diuji dengan video |
 | R18, R19 | Restoran penuh, tanpa pelayan | Telegram |
 | R24 | Skor layanan | Laporan + rekap Telegram |
 | U9 | Banding periode sebelumnya | Laporan (di bawah tiap angka) |
@@ -126,3 +128,7 @@ Pesan otomatis (sekali per kejadian): makanan > 20 mnt, tamu belum disapa ≥ 5 
 - Tamu yang hanya minum tetap berstatus "menunggu makanan", karena sistem tidak tahu pesanannya.
 - Usia dan jenis kelamin adalah tebakan kasar dari bentuk badan, terutama di cahaya malam.
 - Dapur dan parkiran di demo memakai rekaman CCTV publik dari YouTube, sampai rekaman asli dari restoran tersedia.
+
+## 8. Demo hemat panas
+
+`bash scripts/uji.sh demo` menyalakan 3 CCTV, tapi **hanya CCTV yang sedang dilihat yang jalan**; yang lain dibekukan (0% CPU) dan lanjut dari posisi terakhir saat dilihat lagi. Pindah CCTV = klik tab CCTV di Beranda, atau tab Dapur/Parkiran di Laporan. Kamera sungguhan (tanpa `demo`) tidak pernah dibekukan.

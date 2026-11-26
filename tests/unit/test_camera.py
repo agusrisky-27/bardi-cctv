@@ -148,3 +148,31 @@ def test_greeting_full_and_no_staff_alerts_keep_the_restaurant_detector_on():
         m = ModelsConfig(restaurant_path="models/r.pt", gender_path="models/g.pt")
         apply_features(m, {f})
         assert m.restaurant_path == "models/r.pt", f
+
+
+def test_coreml_classifier_gets_one_crop_per_call():
+    """Exported CoreML classifiers take one image per call (fixed batch 1); the .pt took the whole list."""
+    import numpy as np
+    import supervision as sv
+    from types import SimpleNamespace
+    calls = []
+
+    class Fake:
+        def predict(self, src, **kw):
+            calls.append(len(src) if isinstance(src, list) else 1)
+            n = len(src) if isinstance(src, list) else 1
+            t = SimpleNamespace(cpu=lambda: SimpleNamespace(numpy=lambda: np.array([0.2, 0.8])))  # like a torch tensor
+            return [SimpleNamespace(probs=SimpleNamespace(data=t)) for _ in range(n)]
+
+    v = GenderVoter(ModelsConfig(gender_path="", gender_every_n=1, gender_min_height_ratio=0.0), "cpu")
+    v._model, v.available, v.names, v.one_by_one = Fake(), True, ["female", "male"], True
+    dets = sv.Detections(xyxy=np.array([[0, 0, 10, 20], [20, 0, 30, 20]], dtype=float), tracker_id=np.array([1, 2]))
+    v.update(np.zeros((40, 40, 3), np.uint8), dets)
+    assert calls == [1, 1]
+
+
+def test_paused_demo_video_resumes_instead_of_catching_up():
+    """uji.sh demo pauses (SIGSTOP) the CCTVs nobody is looking at; after 10 min the video goes on where it stopped."""
+    from rcis.pipeline import pause_gap
+    assert pause_gap(100.0, 100.1) == 0.0        # normal frame gap: nothing to shift
+    assert pause_gap(100.0, 700.0) == 600.0      # paused 10 min: shift the clock by 10 min

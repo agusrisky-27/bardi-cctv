@@ -358,8 +358,18 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   entrance = !calm;
   loadStats();
 }));
-document.querySelectorAll('[data-lokasi]').forEach(b => b.addEventListener('click', () =>
-  location.href = `{{ route('report') }}?lokasi=${b.dataset.lokasi}&range=${range}`));
+// uji.sh demo: the location's CCTV runs, the others are paused (fanless Mac); real cameras: plain navigation
+const DEMO_CAM = @json(config('rcis.demo') ? $camOf : (object) []);
+async function demoWatch(loc) {
+  if (!DEMO_CAM[loc]) return;
+  try { await fetch(@json(route('demo.active')), {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json',
+    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: JSON.stringify({cam: DEMO_CAM[loc]})}); } catch (e) {}
+}
+demoWatch(@json($active));
+document.querySelectorAll('[data-lokasi]').forEach(b => b.addEventListener('click', async () => {
+  await demoWatch(b.dataset.lokasi);
+  location.href = `{{ route('report') }}?lokasi=${b.dataset.lokasi}&range=${range}`;
+}));
 // chart colors are read from CSS when drawn: redraw without animation
 addEventListener('themechange', () => { Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k]; loadStats(); });
 loadStats();

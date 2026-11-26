@@ -6,6 +6,7 @@ use App\Services\StatsService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -71,7 +72,7 @@ class DashboardController extends Controller
     public function report(Request $request): View
     {
         // One tab per location that has a CCTV; no CCTV set yet = dining room only (the original single-camera setup)
-        $cams = DB::table('cameras')->whereNotNull('location')->get(['location', 'features']);
+        $cams = DB::table('cameras')->whereNotNull('location')->orderBy('id')->get(['id', 'location', 'features']);
         $tabs = array_intersect_key(config('rcis.locations'), $cams->pluck('location')->flip()->all()) ?: ['ruang_makan' => 'Ruang makan'];
         $active = is_string($l = $request->query('lokasi')) && isset($tabs[$l]) ? $l : array_key_first($tabs);
         // Sections of this tab only when one of its CCTVs has that feature ticked
@@ -79,12 +80,22 @@ class DashboardController extends Controller
 
         $range = is_string($r = $request->query('range')) && isset(StatsService::RANGES[$r]) ? $r : array_key_first(StatsService::RANGES);  // kept when switching tabs
 
-        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'tabs' => $tabs, 'active' => $active]);
+        $camOf = $cams->groupBy('location')->map(fn ($c) => $c->first()->id)->all();  // uji.sh demo: which engine to run
+        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'tabs' => $tabs, 'active' => $active, 'camOf' => $camOf]);
     }
 
     public function stats(Request $request, StatsService $service): JsonResponse
     {
         return response()->json($service->stats($this->range($request)));
+    }
+
+    /** uji.sh demo: remember which CCTV someone is looking at; uji.sh runs only that engine (the rest are paused). */
+    public function demoActive(Request $request): Response
+    {
+        abort_unless(config('rcis.demo'), 404);  // a real camera is never paused from the web
+        $cam = $request->validate(['cam' => ['required', 'integer', 'between:1,9']])['cam'];
+        file_put_contents(config('rcis.demo_switch_file'), $cam);
+        return response()->noContent();
     }
 
     /** One table's sessions in the range, oldest first: answers "how long did table 5 wait at noon?". */

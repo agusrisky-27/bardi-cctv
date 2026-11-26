@@ -125,7 +125,7 @@ class ModelsConfig(BaseModel):
     food_classes: List[str] = Field(default_factory=lambda: ["plate_food"])
     waiter_classes: List[str] = Field(default_factory=lambda: ["waiter"])
     table_classes: List[str] = Field(default_factory=lambda: ["table"])
-    gender_path: str = "models/gender_classifier.pt"
+    gender_path: str = "models/gender_classifier.mlpackage"
     gender_input_size: int = Field(default=96, ge=32)
     gender_every_n: int = Field(default=3, ge=1)  # classify each track every Nth processed frame
     gender_min_height_ratio: float = Field(default=0.25, ge=0.0, le=1.0)  # bbox height / frame height
@@ -133,7 +133,7 @@ class ModelsConfig(BaseModel):
     gender_min_confidence: float = Field(default=0.65, ge=0.0, le=1.0)
     gender_max_history: int = Field(default=30, ge=1)
     # Age group (anak / dewasa; the model's lansia is added to dewasa, gender.AGE_MERGE), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
-    age_path: str = "models/age_classifier.pt"
+    age_path: str = "models/age_classifier.mlpackage"
     age_input_size: int = Field(default=128, ge=32)
     # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows
     pose_path: str = "models/yolo11n-pose.pt"

@@ -460,3 +460,21 @@ def test_standing_at_a_table_for_a_few_seconds_is_not_seated(tmp_path):
     for i in range(30, 50):  # 25 s in total
         a.update(_det(1, 700, 700), t + i * 0.5)
     assert a.tracks[1].sitting
+
+
+def test_waiter_hidden_behind_a_guest_does_not_turn_the_guest_into_staff(tmp_path):
+    """A5 12 Jul 12:00:37 (web demo): a waiter walked behind a standing guest; only the guest's person box was left,
+    the waiter box (0.9) of the hidden waiter landed on her for seconds and she was locked as PELAYAN. A 'waiter' box
+    on someone who now covers a staff member that just disappeared belongs to that staff member."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(4):  # waiter (staff) and guest side by side, waiter box on the waiter
+        guest, waiter = _det(1, 300, 300), _det(2, 330, 300)
+        w = sv.Detections(xyxy=waiter.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0]))
+        a.update(sv.Detections.merge([guest, waiter]), t + i * 0.5, waiters=w)
+        a.tracks[2].staff_place = True
+    for i in range(4, 20):  # waiter hidden behind the guest for 8 s: one person box left, waiter box on it
+        guest = _det(1, 310, 300)
+        w = sv.Detections(xyxy=_det(2, 325, 300).xyxy, confidence=np.array([0.9]), class_id=np.array([0]))
+        a.update(guest, t + i * 0.5, waiters=w)
+    assert not a.tracks[1].is_staff

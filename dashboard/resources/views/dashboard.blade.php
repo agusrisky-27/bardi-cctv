@@ -428,6 +428,13 @@ document.querySelectorAll('.planwrap').forEach(w => {
   addEventListener('pointerup', () => { start = null; w.classList.remove('drag'); });
 });
 
+// uji.sh demo: only the CCTV on screen runs, the others are paused (fanless Mac). Real cameras: no-op.
+function demoWatch(n) {
+  if (!@json((bool) config('rcis.demo'))) return;
+  fetch(@json(route('demo.active')), {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json',
+    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: JSON.stringify({cam: n})}).catch(() => {});
+}
+
 async function loadLive() {
   const cam = active, p = panelOf(cam);
   try {
@@ -497,9 +504,11 @@ function showCam(n) {
     if (kv) on ? kv.play().catch(() => {}) : kv.pause();
   });
   history.replaceState(null, '', `?cam=${n}`);
+  demoWatch(n);
   loadLive();
 }
 document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => showCam(Number(b.dataset.cam))));
+demoWatch(active);
 
 // Settings form: only the chosen location's features are shown and sent
 document.querySelectorAll('[data-camform]').forEach(form => {

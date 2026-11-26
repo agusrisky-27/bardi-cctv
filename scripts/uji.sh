@@ -25,7 +25,8 @@ cleanup() {
   [ -n "${WEB_PID:-}" ] && kill "$WEB_PID" 2>/dev/null || true
   pkill -f "php -S 0.0.0.0:8080" 2>/dev/null || true  # --no-reload workers outlive artisan serve
   [ -n "${BOT_PID:-}" ] && kill "$BOT_PID" 2>/dev/null || true
-  for p in ${DEMO_PIDS:-}; do kill "$p" 2>/dev/null || true; done  # CCTV 2/3 of demo (background jobs ignore Ctrl+C)
+  [ -n "${SWITCH_PID:-}" ] && kill "$SWITCH_PID" 2>/dev/null || true
+  for p in ${DEMO_PIDS:-} ${CCTV1_PID:-}; do kill -CONT "$p" 2>/dev/null; kill "$p" 2>/dev/null || true; done  # paused engines only die after CONT
 }
 trap cleanup EXIT
 
@@ -140,7 +141,7 @@ if [ "${1:-}" = "demo" ]; then  # CCTV 2 and 3 in the background, CCTV 1 in fron
   for n in 2 3; do
     PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" ${LOOP[@]+"${LOOP[@]}"} --realtime --stride 3 --web \
       --zones "${DEMO_ZONES[$((n - 1))]}" >"$R/cctv$n.log" 2>&1 &
-    DEMO_PIDS="${DEMO_PIDS:-} $!"
+    DEMO_PIDS="${DEMO_PIDS:-} $!"; CAM_PID[$n]=$!
   done
   echo " Log CCTV 2/3 : data/run/cctv2.log, data/run/cctv3.log"
 fi
@@ -156,7 +157,28 @@ echo " Login     : cat data/run/login.txt"
 echo " Telegram  : kirim /bantuan ke bot (log: data/run/bot.log)"
 echo " Berhenti  : Ctrl+C"
 echo "============================================================"
-PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml"
+if [ "${1:-}" = "demo" ]; then
+  # Only the CCTV on screen runs; the dashboard writes data/run/demo_active when a CCTV tab (Beranda) or a location
+  # tab (Laporan) is clicked. Paused engines use no CPU and resume where they stopped (fanless Mac, user 2026-11-26).
+  PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml" &
+  CCTV1_PID=$!; CAM_PID[1]=$CCTV1_PID
+  echo 1 >"$R/demo_active"
+  ( last=""
+    while sleep 1; do
+      a=$(cat "$R/demo_active" 2>/dev/null || echo 1)
+      [ "$a" = "$last" ] && continue
+      last=$a
+      for n in 1 2 3; do
+        [ -n "${CAM_PID[$n]:-}" ] || continue
+        if [ "$n" = "$a" ]; then kill -CONT "${CAM_PID[$n]}" 2>/dev/null; else kill -STOP "${CAM_PID[$n]}" 2>/dev/null; fi
+      done
+      echo " Demo: CCTV $a jalan, CCTV lain dijeda (hemat panas)"
+    done ) &
+  SWITCH_PID=$!
+  wait "$CCTV1_PID" || true
+else
+  PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml"
+fi
 if [ -n "${RCIS_DEMO:-}" ]; then  # video finished: keep the dashboard to read the Laporan
   echo "Video CCTV 1 selesai. Dashboard tetap jalan di http://localhost:8080 (Laporan = hasil satu kali putar). Ctrl+C untuk berhenti."
   wait "$WEB_PID"

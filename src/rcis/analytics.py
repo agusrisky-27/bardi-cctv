@@ -31,6 +31,7 @@ ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (bo
 TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
 STAFF_COLOR, GUEST_COLOR = (200, 120, 255), (80, 200, 80)  # BGR: waiter purple, guest green (live video)
 GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
+STAFF_HIDDEN_SECONDS = 10.0  # a waiter box on someone standing where staff vanished this recently = that staff's
 FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still there: the 3 s check goes on
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
@@ -91,6 +92,16 @@ COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
 
 
 WAITER_INSIDE = 0.7  # share of a 'waiter' box inside a person box for that person to own it
+
+
+def _covers(people: np.ndarray, hidden: np.ndarray) -> np.ndarray:
+    """Per person: does its box hold >= half of the last box of a staff track that just disappeared (hidden behind)?"""
+    if not len(people) or not len(hidden):
+        return np.zeros(len(people), dtype=bool)
+    ix = np.clip(np.minimum(people[:, None, 2], hidden[None, :, 2]) - np.maximum(people[:, None, 0], hidden[None, :, 0]), 0, None)
+    iy = np.clip(np.minimum(people[:, None, 3], hidden[None, :, 3]) - np.maximum(people[:, None, 1], hidden[None, :, 1]), 0, None)
+    area = np.maximum((hidden[:, 2] - hidden[:, 0]) * (hidden[:, 3] - hidden[:, 1]), 1.0)
+    return (ix * iy / area[None, :] >= 0.5).any(axis=1)
 
 
 def _waiter_owner(people: np.ndarray, waiters: np.ndarray) -> np.ndarray:
@@ -172,6 +183,7 @@ class RestaurantAnalytics:
         self.age_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # age GenderVoter.pop
         self._food_seen: Dict[str, float] = {}
         self._food_last: Dict[str, float] = {}  # table -> last round a plate was seen on it
+        self._staff_gone: List[Tuple[float, np.ndarray]] = []  # (last seen, box) of staff tracks that disappeared
         self._cleaning: Dict[str, dict] = {}  # table -> watch for leftover plates after the guests left (R14)
         self._now = 0.0
         self._staff_seen_t: Optional[float] = None  # R19: last time staff was in view (or nobody sat)
@@ -199,6 +211,11 @@ class RestaurantAnalytics:
             waiter_hit = np.zeros(len(detections), dtype=bool)
             if waiters is not None and len(waiters):
                 waiter_hit = _waiter_owner(detections.xyxy, waiters.xyxy)
+            seen = {int(tid) for tid in detections.tracker_id}
+            self._staff_gone = [(lt, b) for lt, b in self._staff_gone if t - lt <= STAFF_HIDDEN_SECONDS]
+            covers_staff = _covers(detections.xyxy, np.array(
+                [st.box for tid, st in self.tracks.items() if st.is_staff and tid not in seen and st.box is not None]
+                + [b for _, b in self._staff_gone]).reshape(-1, 4))
             feet = detections.get_anchors_coordinates(ANCHOR)
             inside = {z.name: z.detector.trigger(detections) for z in self.zones if z.kind != "table"}
             inside.update(self._at_table(detections.xyxy))
@@ -216,9 +233,10 @@ class RestaurantAnalytics:
                 st.history.append((t, x, y))
                 st.box = box
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
-                st.waiter_hits += int(waiter_hit[i])
-                st.waiter_checks += waiters is not None
-                if waiters is not None:
+                counted = waiters is not None and not covers_staff[i]  # a hidden waiter's box is not this person's
+                st.waiter_hits += int(waiter_hit[i] and counted)
+                st.waiter_checks += counted
+                if counted:
                     r = st.waiter_rounds
                     r.append((t, bool(waiter_hit[i])))
                     while len(r) > 1 and r[1][0] <= t - WAITER_LOCK_SECONDS:
@@ -563,6 +581,8 @@ class RestaurantAnalytics:
             for name in list(st.zones):
                 self._close_zone(tid, st, name, st.last_t)
             self._confirm_doors(st, st.last_t, force=True)
+            if st.is_staff and st.box is not None:
+                self._staff_gone.append((st.last_t, st.box))  # maybe hidden behind someone: see _covers
             if st.is_staff and st.crossings:  # staff known only after a while: their door crossings are not guests
                 self._store("mark_crossings_staff", st.crossings)
             gender, conf = self.gender_lookup(tid) if self.gender_lookup else (None, None)  # also frees memory

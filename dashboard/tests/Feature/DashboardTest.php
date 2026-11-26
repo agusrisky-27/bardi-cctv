@@ -298,7 +298,7 @@ class DashboardTest extends TestCase
             ->assertSee('data-today="female"', false)->assertSee('data-today="anak"', false)   // R28 split bars
             ->assertSee('perkiraan')
             ->assertDontSee('Fitur lain di CCTV ini')                 // the rest lives in Laporan
-            ->assertSee('class="tgrid"', false);                    // table cards, 2 columns, scroll up/down
+            ->assertSee('class="planwrap"', false)->assertSee('data-live="tlist"', false);  // floor plan + status list below
     }
 
     public function test_parking_shows_counts_only_even_if_slots_were_ticked_before(): void

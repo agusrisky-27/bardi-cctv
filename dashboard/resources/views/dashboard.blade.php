@@ -67,16 +67,24 @@
 
   .floor { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
   .floor > .panel { display: flex; flex-direction: column; min-height: 0; }
-  .tgrid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start;
-           overflow-y: auto; flex: 1 1 0; min-height: 220px; max-height: 520px; padding-right: 2px; }
-  .tcard { border: 1px solid var(--line); border-left: 4px solid var(--c); background: var(--cs); border-radius: 8px; padding: 9px 11px;
-           display: grid; gap: 2px; transition: background-color .3s, border-color .3s; }
-  .tcard .top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-  .tcard b { font-size: 15px; font-weight: 600; }
-  .tcard .st { font-size: 12.5px; font-weight: 600; color: var(--c); }
-  .tcard span { font-size: 12.5px; color: var(--ink-2); }
+  /* right panel = exactly as tall as the camera panel (no empty black area); its content scrolls up/down */
+  @media (min-width: 1081px) { .floor > .panel.side { contain: size; } }
+  .sidebody { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; gap: 10px; align-content: start; padding-right: 2px; }
+  .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 8px; overflow: hidden;
+          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+          background-size: 20px 20px; }
+  .planwrap { overflow: auto; border-radius: 8px; }
+  .planwrap .plan { min-width: 420px; }
+  .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--ink-3); }
+  .tbl { position: absolute; border: 1.5px solid var(--c); background: var(--cs); border-radius: 5px; display: grid; place-items: center;
+         font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; transition: background-color .3s, border-color .3s; }
+  .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
+  .tgrid { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
+  .tcard { border-left: 3px solid var(--c); background: var(--cs); border-radius: 6px; padding: 5px 8px; min-width: 0;
+           display: flex; align-items: baseline; gap: 6px; font-size: 13px; transition: background-color .3s; }
+  .tcard b { font-weight: 600; white-space: nowrap; }
+  .tcard span { color: var(--ink-2); font-size: 12px; margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tgrid.stale .tcard { opacity: .45; filter: grayscale(.7); }
-  .tgrid .empty { grid-column: 1 / -1; padding: 26px 14px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
   .strip .hint, .daystrip .hint { color: var(--ink-3); font-size: 12px; margin-top: 4px; line-height: 1.35; }
   @media (max-width: 1080px) { .floor { grid-template-columns: 1fr; } }
   .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; object-fit: contain; display: block; }
@@ -252,7 +260,7 @@
       </div>
 
       @if (in_array('R4', $f, true))
-      <div class="panel">
+      <div class="panel side">
         <div class="panelhead">
           <h2>Denah meja</h2>
           <div class="legend">
@@ -262,7 +270,10 @@
             <span><i class="sw s-terisi"></i>Makan</span>
           </div>
         </div>
-        <div class="tgrid" data-live="plan"><div class="empty">Menunggu data meja…</div></div>
+        <div class="sidebody">
+          <div class="planwrap"><div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div></div>
+          <div class="tgrid" data-live="tlist"></div>
+        </div>
       </div>
       @endif
 
@@ -346,21 +357,34 @@ function renderTasks(p, tables, on) {
   }).join('');
 }
 
-function renderPlan(p, tables, on) {  // one card per table, 2 columns, scrolls up/down when there are many
-  const grid = part(p, 'plan');
-  if (!grid) return;  // R4 not ticked for this CCTV
-  grid.classList.toggle('stale', !on);
+function renderPlan(p, tables, on) {  // floor plan (where the tables are) + status list, 1–4 left / 5–8 right
+  const plan = part(p, 'plan'), list = part(p, 'tlist');
+  if (!plan) return;  // R4 not ticked for this CCTV
+  plan.classList.toggle('stale', !on); list.classList.toggle('stale', !on);
   tables = [...tables].sort((a, b) => String(a.name).localeCompare(String(b.name), 'id', {numeric: true}));
   if (!on || !tables.length) {
-    grid.innerHTML = `<div class="empty">${on ? 'Belum ada meja yang dikenali. Meja muncul otomatis setelah kamera melihatnya beberapa saat.' : 'Denah muncul saat kamera aktif.'}</div>`;
+    plan.innerHTML = `<div class="empty">${on ? 'Belum ada meja yang dikenali. Meja muncul otomatis setelah kamera melihatnya beberapa saat.' : 'Denah muncul saat kamera aktif.'}</div>`;
+    list.innerHTML = '';
     return;
   }
-  grid.innerHTML = tables.map(t => {
+  // crop to the tables, then draw each table a bit smaller than its camera box so neighbours do not overlap
+  const bx = tables.map(t => t.box.map(v => Math.min(1, Math.max(0, v))));
+  const pad = 0.03, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
+  const X2 = Math.min(1, Math.max(...bx.map(b => b[2])) + pad), Y2 = Math.min(1, Math.max(...bx.map(b => b[3])) + pad);
+  plan.style.aspectRatio = `${(X2 - X1) * 16} / ${Math.max(0.25, Y2 - Y1) * 9}`;
+  const SHRINK = 0.62;
+  plan.innerHTML = tables.map((t, k) => {
+    const [a, b, c, d] = bx[k], cx = (a + c) / 2, cy = (b + d) / 2, w = (c - a) * SHRINK, h = (d - b) * SHRINK;
+    const L = (cx - w / 2 - X1) / (X2 - X1) * 100, T = (cy - h / 2 - Y1) / (Y2 - Y1) * 100;
+    const W = w / (X2 - X1) * 100, H = h / (Y2 - Y1) * 100, st = statusOf(t);
+    return `<div class="tbl s-${st}" style="left:${L}%;top:${T}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}">${esc(String(t.name).replace(/^meja_/, ''))}</div>`;
+  }).join('');
+  list.style.gridTemplateRows = `repeat(${Math.ceil(tables.length / 2)}, auto)`;
+  list.innerHTML = tables.map(t => {
     const st = statusOf(t);
-    // eating: how long the food took; waiting: how long they have waited so far
-    const info = t.status === 'kosong' ? 'Siap untuk tamu' : `${t.guests || '?'} tamu · ` + (t.food_wait_seconds != null
-      ? `makanan datang setelah ${Math.max(1, mins(t.food_wait_seconds))} mnt` : `duduk ${fmtSeat(t.seated_seconds)}`);
-    return `<div class="tcard s-${st}"><div class="top"><b>${tableName(t.name)}</b><em class="st">${LABEL[st]}</em></div><span>${esc(info)}</span></div>`;
+    const info = t.status === 'kosong' ? 'Kosong' : t.food_wait_seconds != null ? `${LABEL[st]} · makanan ${Math.max(1, mins(t.food_wait_seconds))} mnt`
+      : `${LABEL[st]} · ${fmtSeat(t.seated_seconds)}`;
+    return `<div class="tcard s-${st}" title="${tableName(t.name)}: ${esc(info)}"><b>${tableName(t.name)}</b><span>${esc(info)}</span></div>`;
   }).join('');
 }
 

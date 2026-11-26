@@ -50,6 +50,10 @@
   .bars div { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 14px; }
   .bars i { height: 8px; border-radius: 4px; background: var(--c, var(--basil)); min-width: 3px; transition: width .8s var(--ease); }
   .bars b { text-align: right; font-variant-numeric: tabular-nums; }
+  .foodbox { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .foodbox > div { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; }
+  .foodbox b { font-size: 22px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .foodbox span { font-size: 13px; color: var(--ink-3); }
   .mini { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
   .mini b { font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 5px; }
   .empty { padding: 26px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
@@ -83,26 +87,32 @@
 
   @if ($active === 'ruang_makan')
   <section class="stats" aria-label="Ringkasan">
-    <div><div class="v num" id="visitors">-</div><div class="l">Pelanggan datang <span class="tag" id="visitors_src" hidden></span></div><div class="hint">Orang yang masuk. Staf tidak dihitung.</div><div class="delta" id="d_visitors"></div></div>
-    <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label">Jam paling ramai</div><div class="hint">Pelanggan masuk paling banyak.</div></div>
-    <div><div class="v num" id="food_wait">-</div><div class="l">Rata-rata makanan datang</div><div class="hint">Dari tamu duduk sampai makanan tiba di meja.</div><div class="delta" id="d_food_wait"></div></div>
-    <div><div class="v num" id="seated">-</div><div class="l">Rata-rata lama duduk</div><div class="hint">Dari duduk sampai meja ditinggal.</div><div class="delta" id="d_seated"></div></div>
-    <div><div class="v num" id="cleaned">-</div><div class="l">Rata-rata meja dibersihkan</div><div class="hint">Dari tamu pergi sampai piring sisa diangkat.</div><div class="delta" id="d_cleaned"></div></div>
-    <div><div class="v num" id="score">-</div><div class="l" id="score_label" title="Tunggu makanan 40%, tamu disapa dalam 5 menit 30%, meja dibersihkan 30%">Skor layanan</div><div class="hint">0–100, makin tinggi makin baik. Arahkan kursor untuk rinciannya.</div><div class="delta" id="d_score"></div></div>
+    <div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pelanggan datang</div><div class="delta" id="d_visitors"></div></div>
+    <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label" title="Jam dengan pelanggan masuk paling banyak.">Jam paling ramai</div></div>
+    <div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
+    <div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>
+    <div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>
+    <div><div class="v num" id="score">-</div><div class="l" id="score_label" title="Tunggu makanan 40%, tamu disapa dalam 5 menit 30%, meja dibersihkan 30%">Skor layanan</div><div class="delta" id="d_score"></div></div>
   </section>
 
   <section class="panel">
-    <div class="panelhead"><div><h2 id="series_title">Pelanggan per jam</h2><p>Jumlah pelanggan yang masuk dan keluar. Staf tidak dihitung.</p></div></div>
+    <div class="panelhead"><div><h2 id="series_title">Pelanggan per jam</h2></div></div>
     <div class="chart"><canvas id="c_series" aria-label="Grafik pelanggan masuk dan keluar"></canvas></div>
   </section>
 
   <section class="panel">
-    <div class="panelhead"><div><h2>Makanan</h2><p>Waktu dari tamu duduk sampai piring berisi makanan terlihat di meja. "Belum terlihat" = masih menunggu, atau piringnya tertutup sehingga kamera tidak melihatnya.</p></div></div>
-    <p class="mini"><span><b id="food_served">-</b>meja dapat makanan</span><span><b id="food_not_seen">-</b>meja belum terlihat makanannya</span><span><b id="food_avg">-</b>rata-rata</span><span><b id="food_fast">-</b>tercepat</span><span><b id="food_slow">-</b>terlama</span></p>
+    <div class="panelhead"><div><h2>Makanan</h2></div></div>
+    <div class="foodbox">
+      <div title="Meja yang makanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
+      <div title="Masih menunggu, atau piring tertutup sehingga tidak terlihat kamera"><b id="food_not_seen">-</b><span>Belum terlihat</span></div>
+      <div><b id="food_avg">-</b><span>Rata-rata tunggu</span></div>
+      <div><b id="food_fast">-</b><span>Tercepat</span></div>
+      <div><b id="food_slow">-</b><span>Terlama</span></div>
+    </div>
   </section>
 
   <section class="panel">
-    <div class="panelhead"><div><h2>Meja dan riwayatnya</h2><p>Klik satu meja: riwayatnya (jam duduk, makanan datang, pergi) terbuka tepat di bawahnya. Berguna saat ada komplain.</p></div></div>
+    <div class="panelhead"><div><h2>Meja dan riwayatnya</h2><p>Klik meja untuk melihat riwayatnya.</p></div></div>
     <div class="table-wrap"><table>
       <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th><th>Rata-rata makanan datang</th></tr></thead>
       <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
@@ -112,16 +122,16 @@
   @if (in_array('R28', $ticked, true))
   <section class="two">
     <div class="panel">
-      <div class="panelhead"><div><h2>Jenis kelamin pengunjung</h2><p>Tebakan dari bentuk badan, bukan wajah. Staf tidak dihitung.</p></div></div>
+      <div class="panelhead"><div><h2>Jenis kelamin pengunjung</h2><p>Perkiraan dari bentuk badan.</p></div></div>
       <div class="bars" id="gender_bars"></div>
     </div>
     <div class="panel">
-      <div class="panelhead"><div><h2>Kelompok usia pengunjung</h2><p>Tebakan kasar dari bentuk badan: anak atau dewasa. Bukan dari wajah.</p></div></div>
+      <div class="panelhead"><div><h2>Kelompok usia pengunjung</h2><p>Perkiraan dari bentuk badan.</p></div></div>
       <div class="bars" id="age_bars"></div>
     </div>
   </section>
   <section class="panel">
-    <div class="panelhead"><div><h2 id="mix_title">Komposisi tamu per jam</h2><p>Kapan anak dan dewasa datang, untuk menentukan jam promo menu. Tamu yang tidak tertebak tidak ditampilkan.</p></div></div>
+    <div class="panelhead"><div><h2 id="mix_title">Komposisi tamu per jam</h2></div></div>
     <div class="two">
       <div class="chart"><canvas id="c_mix_age" aria-label="Grafik kelompok usia tamu"></canvas></div>
       <div class="chart"><canvas id="c_mix_gender" aria-label="Grafik jenis kelamin tamu"></canvas></div>
@@ -134,7 +144,7 @@
   <div class="empty">Laporan dapur tampil setelah D4 (piring keluar per jam) dicentang di CCTV dapur.</div>
   @elseif ($active === 'dapur')
   <section class="panel">
-    <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2><p>Piring yang diambil pelayan dari meja saji.</p></div></div>
+    <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2></div></div>
     <p class="mini"><span><b id="plates">-</b>piring keluar</span><span><b id="plate_wait">-</b>rata-rata menunggu diantar</span><span class="delta" id="d_plates"></span></p>
     <div class="chart"><canvas id="c_kitchen" aria-label="Grafik piring keluar dari dapur"></canvas></div>
   </section>
@@ -144,7 +154,7 @@
   <div class="empty">Laporan parkiran tampil setelah P1 (kendaraan masuk/keluar per jam) dicentang di CCTV parkiran.</div>
   @elseif ($active === 'parkiran')
   <section class="panel">
-    <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2><p>Dihitung di garis gerbang parkiran. Plat nomor tidak dibaca.</p></div></div>
+    <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2></div></div>
     <p class="mini" id="parking_types"></p>
     <p class="delta" id="d_vehicles"></p>
     <div class="chart"><canvas id="c_parking" aria-label="Grafik kendaraan masuk dan keluar"></canvas></div>
@@ -248,11 +258,8 @@ async function loadStats() {
     const labels = s.series.labels.map(label), per = hourly ? 'per jam' : 'per hari';
     if (DINING) {
       countUp(document.getElementById('visitors'), esc(s.visitors));
-      const src = document.getElementById('visitors_src');  // door line = exact; without it = estimate from track pieces
-      src.hidden = false;
-      src.textContent = s.visitors_source === 'pintu' ? 'di pintu' : 'perkiraan';
-      src.title = s.visitors_source === 'pintu' ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.'
-        : 'Belum ada garis pintu: dihitung dari jejak orang, bisa terlalu tinggi. Gambar garis pintu dengan scripts/draw_zones.py.';
+      document.getElementById('visitors_label').title = s.visitors_source === 'pintu'  // door line = exact; else estimate
+        ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.' : 'Perkiraan dari jejak orang (belum ada garis pintu). Staf tidak dihitung.';
       countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
       countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
       countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));

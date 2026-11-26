@@ -29,6 +29,7 @@ ANCHOR = sv.Position.BOTTOM_CENTER
 TABLE_TOUCH = 0.2  # share of a person box over a table box that counts as "at the table"
 ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (boxes flicker)
 TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
+STAFF_COLOR, GUEST_COLOR = (200, 120, 255), (80, 200, 80)  # BGR: waiter purple, guest green (live video)
 GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
@@ -575,7 +576,8 @@ class RestaurantAnalytics:
             self._close_table(name)
 
     # --------------------------------------------------------------- rendering
-    def draw(self, frame: np.ndarray, detections: sv.Detections) -> np.ndarray:
+    def draw(self, frame: np.ndarray, detections: sv.Detections, roles: bool = True) -> np.ndarray:
+        """roles: label each person box PELAYAN / tamu (dining room; off for kitchen / parking)."""
         for z in self.zones:
             color = ZONE_COLORS.get(z.kind, ZONE_COLORS["area"])
             occupancy = sum(1 for st in self.tracks.values() if z.name in st.zones)
@@ -594,12 +596,19 @@ class RestaurantAnalytics:
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
         if len(detections) and detections.tracker_id is not None:
             feet = detections.get_anchors_coordinates(ANCHOR)
-            for (x, y), tid in zip(feet, detections.tracker_id):
+            for (x, y), box, tid in zip(feet, detections.xyxy.astype(int), detections.tracker_id):
                 st = self.tracks.get(int(tid))
                 if st is None:
                     continue
-                tags = ["staf"] if st.is_staff else []
+                color = STAFF_COLOR if st.is_staff else GUEST_COLOR
+                if roles:  # colored box over the plain one + role on top
+                    x1, y1, x2, y2 = box
+                    cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+                    text = "PELAYAN" if st.is_staff else "tamu"
+                    (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.6, 2)
+                    cv2.rectangle(frame, (x1, max(0, y1 - th - 8)), (x1 + tw + 6, max(th + 8, y1)), color, -1)
+                    cv2.putText(frame, text, (x1 + 3, max(th + 4, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 2)
+                tags = ["staf"] if st.is_staff and not roles else []
                 tags.append(f"{int(self._now - st.first_t) // 60} mnt")  # time in room so far
-                cv2.putText(frame, " ".join(tags), (int(x) - 20, int(y) + 16),
-                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 120, 255) if st.is_staff else (80, 200, 80), 2)
+                cv2.putText(frame, " ".join(tags), (int(x) - 20, int(y) + 16), cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
         return frame

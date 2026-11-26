@@ -7,7 +7,7 @@ import json
 import numpy as np
 import supervision as sv
 
-from rcis.analytics import GUEST_SAT_SECONDS, RestaurantAnalytics, load_zones
+from rcis.analytics import GUEST_COLOR, GUEST_SAT_SECONDS, STAFF_COLOR, RestaurantAnalytics, load_zones
 from rcis.config.settings import AnalyticsConfig
 from rcis.gender import aggregate_votes
 from memdb import memory_storage
@@ -389,3 +389,17 @@ def test_staff_absent_seconds_is_zero_without_guests(tmp_path):
     a.update(sv.Detections.empty(), 1_700_000_000.0)
     a.update(sv.Detections.empty(), 1_700_000_600.0)
     assert a.live_summary()["counts"]["staff_absent_seconds"] == 0
+
+
+def test_draw_colors_person_box_by_role(tmp_path):
+    """Live video: waiter box purple, guest box green (user 2026-11-26: plain blue boxes were confusing)."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    a.update(_det(1, 300, 300), t)
+    a.tracks[1].is_staff = True
+    a.update(_det(2, 700, 300), t)
+    img = a.draw(np.zeros((H, W, 3), np.uint8), sv.Detections.merge([_det(1, 300, 300), _det(2, 700, 300)]))
+    assert tuple(img[200, 300 - 40]) == STAFF_COLOR  # left edge of each box
+    assert tuple(img[200, 700 - 40]) == GUEST_COLOR
+    plain = a.draw(np.zeros((H, W, 3), np.uint8), _det(2, 700, 300), roles=False)  # kitchen / parking
+    assert not plain[200, 700 - 40].any()

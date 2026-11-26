@@ -226,7 +226,7 @@ class VideoAnalyticsPipeline:
                 for kind, text in alerts:
                     self.security.alert(kind, None, t_now, frame, tracked_detections.xyxy, text, 0,
                                         blur_all=self.parking is not None)
-            self.analytics.draw(annotated_frame, tracked_detections)
+            self.analytics.draw(annotated_frame, tracked_detections, roles=self.kitchen is None and self.parking is None)
         vis_ms = (time.perf_counter() - t_vis_start) * 1000.0
 
         # Record latencies into profiler (decode_ms is passed as 0 or measured in loop)

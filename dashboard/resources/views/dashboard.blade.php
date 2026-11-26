@@ -65,7 +65,19 @@
   @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .strip > div:nth-child(3) { border-left: 0; } .strip > div:nth-child(n+3) { border-top: 1px solid var(--line); } }
 
-  .floor { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
+  .floor { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+  .floor > .panel { display: flex; flex-direction: column; min-height: 0; }
+  .tgrid { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start;
+           overflow-y: auto; flex: 1 1 0; min-height: 220px; max-height: 520px; padding-right: 2px; }
+  .tcard { border: 1px solid var(--line); border-left: 4px solid var(--c); background: var(--cs); border-radius: 8px; padding: 9px 11px;
+           display: grid; gap: 2px; transition: background-color .3s, border-color .3s; }
+  .tcard .top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .tcard b { font-size: 15px; font-weight: 600; }
+  .tcard .st { font-size: 12.5px; font-weight: 600; color: var(--c); }
+  .tcard span { font-size: 12.5px; color: var(--ink-2); }
+  .tgrid.stale .tcard { opacity: .45; filter: grayscale(.7); }
+  .tgrid .empty { grid-column: 1 / -1; padding: 26px 14px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
+  .strip .hint, .daystrip .hint { color: var(--ink-3); font-size: 12px; margin-top: 4px; line-height: 1.35; }
   @media (max-width: 1080px) { .floor { grid-template-columns: 1fr; } }
   .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; object-fit: contain; display: block; }
   .novideo { aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 20px;
@@ -87,24 +99,7 @@
   .banner.full { background: var(--chili-soft); border-color: color-mix(in srgb, var(--chili) 30%, transparent); }
   .banner.full .i { color: var(--chili); }
   .strip .warn .v { color: var(--chili); }
-  .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 8px; overflow: hidden;
-          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-          background-size: 24px 24px; }
-  .planwrap { overflow: auto; overscroll-behavior: contain; border-radius: 8px; max-height: 70vh; cursor: grab; touch-action: pan-x pan-y; }
-  .planwrap.drag { cursor: grabbing; user-select: none; }
-  .planwrap .plan { min-width: 640px; }  /* swipe / drag in every direction to see all tables */
-  .planhint { display: none; font-size: 12.5px; color: var(--ink-3); margin-top: 6px; }
-  @media (max-width: 900px) { .planhint { display: block; } }
-  .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 20px; color: var(--ink-3); background: var(--surface-2); }
-  .tbl { position: absolute; border: 1.5px solid var(--c); background: var(--cs); border-radius: 6px; min-width: 70px; min-height: 44px;
-         display: grid; align-content: center; justify-items: center; text-align: center; padding: 3px 6px; transition: background-color .3s, border-color .3s; }
-  .tbl b { font-size: 12.5px; font-weight: 600; line-height: 1.2; }
-  .tbl span { font-size: 11.5px; color: var(--ink-2); line-height: 1.25; }
-  .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
-  .tlist { display: grid; gap: 6px; margin-top: 14px; }
-  .tlist div { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 6px; background: var(--surface-2); font-size: 14px; }
-  .tlist b { font-weight: 600; }
-  .tlist em { font-style: normal; color: var(--ink-3); margin-left: auto; text-align: right; font-size: 13px; }
+  
   .privacy { color: var(--ink-3); font-size: 13px; display: flex; gap: 8px; align-items: center; }
   .privacy .i { width: 16px; height: 16px; }
 
@@ -156,8 +151,8 @@
     $f = $c['features'];
     $loc = $c['location'];
     // numbers in the "now" strip per ticked feature
-    $cols = array_sum(array_intersect_key(['R2' => 2, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3, 'P2' => 1], array_flip($f)));
-    $plan = in_array('R4', $f, true) || in_array('P2', $f, true);
+    $cols = array_sum(array_intersect_key(['R2' => 2, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3], array_flip($f)));
+    $plan = in_array('R4', $f, true);
   @endphp
   <div class="campanel" data-campanel="{{ $c['id'] }}" data-engine="{{ $c['engine'] }}" @if ($c['id'] !== $active) hidden @endif>
     @if (! $loc)
@@ -193,24 +188,30 @@
     @if ($cols)
     <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
       @if (in_array('R2', $f, true))
-        <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div></div>
-        <div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div></div>
+        <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div><div class="hint">Semua yang terlihat kamera sekarang, tamu + pelayan.</div></div>
+        <div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div><div class="hint">Staf yang terlihat sekarang.</div></div>
       @endif
       @if (in_array('P8', $f, true))
         <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
         <div style="--c: var(--blue)"><div class="v num" data-live="veh_mobil">-</div><div class="l"><i></i>Mobil</div></div>
         <div style="--c: var(--saffron)"><div class="v num" data-live="veh_besar">-</div><div class="l"><i></i>Bus / truk</div></div>
       @endif
-      @if (in_array('P2', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="slots_used">-</div><div class="l"><i></i>Slot terisi</div></div>@endif
       @if (in_array('D1', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Pegawai di dapur</div></div>@endif
       @if (in_array('D2', $f, true))<div data-live="empty_cell"><div class="v num" data-live="kitchen_empty">-</div><div class="l">Menit dapur kosong</div></div>@endif
       @if (in_array('D3', $f, true))
         <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar</div></div>
         <div data-live="plate_cell"><div class="v num" data-live="plate_wait_max">-</div><div class="l">Menit piring terlama</div></div>
       @endif
-      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
-      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div></div>@endif
-      @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div></div>@endif
+      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div><div class="hint">Meja yang ada tamu duduk / semua meja.</div></div>@endif
+      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Tamu duduk, piring belum terlihat di meja.</div></div>@endif
+      @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div><div class="hint">Siap untuk tamu baru.</div></div>@endif
+    </section>
+    @endif
+
+    @if ($loc === 'parkiran' && in_array('P1', $f, true))
+    <section class="daystrip" aria-label="Kendaraan hari ini" style="--cols: 2">
+      <div><div class="v num" data-today="veh_in">-</div><div class="l">Kendaraan masuk hari ini</div><div class="hint" data-today-mix="in">-</div></div>
+      <div><div class="v num" data-today="veh_out">-</div><div class="l">Kendaraan keluar hari ini</div><div class="hint" data-today-mix="out">-</div></div>
     </section>
     @endif
 
@@ -218,7 +219,7 @@
     @if ($loc === 'ruang_makan' && $today)
     <section class="daystrip" aria-label="Tamu hari ini" style="--cols: {{ in_array('R28', $today, true) ? count($today) + 1 : 1 }}">
       @if (in_array('R1', $today, true))
-        <div><div class="v num" data-today="visitors">-</div><div class="l">Pelanggan hari ini</div></div>
+        <div><div class="v num" data-today="visitors">-</div><div class="l">Pelanggan hari ini</div><div class="hint">Tamu yang datang sejak pagi. Pelayan tidak dihitung.</div></div>
       @endif
       @if (in_array('R28', $today, true))
         <div class="split" data-split="gender">
@@ -261,22 +262,10 @@
             <span><i class="sw s-terisi"></i>Makan</span>
           </div>
         </div>
-        <div class="planwrap"><div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div></div>
-        <p class="planhint">Geser denah ke segala arah untuk melihat semua meja.</p>
-        <div class="tlist" data-live="tlist"></div>
+        <div class="tgrid" data-live="plan"><div class="empty">Menunggu data meja…</div></div>
       </div>
       @endif
 
-      @if (in_array('P2', $f, true))
-      <div class="panel">
-        <div class="panelhead">
-          <h2>Slot parkir</h2>
-          <div class="legend"><span><i class="sw s-kosong"></i>Kosong</span><span><i class="sw s-terisi"></i>Terisi</span></div>
-        </div>
-        <div class="planwrap"><div class="plan" data-live="slots"><div class="empty">Menunggu data parkir…</div></div></div>
-        <p class="planhint">Geser ke kiri/kanan untuk melihat semua slot.</p>
-      </div>
-      @endif
     </section>
 
 
@@ -357,46 +346,21 @@ function renderTasks(p, tables, on) {
   }).join('');
 }
 
-function renderPlan(p, tables, on) {
-  const plan = part(p, 'plan'), list = part(p, 'tlist');
-  if (!plan) return;  // R4 not ticked for this CCTV
-  plan.classList.toggle('stale', !on);
+function renderPlan(p, tables, on) {  // one card per table, 2 columns, scrolls up/down when there are many
+  const grid = part(p, 'plan');
+  if (!grid) return;  // R4 not ticked for this CCTV
+  grid.classList.toggle('stale', !on);
   tables = [...tables].sort((a, b) => String(a.name).localeCompare(String(b.name), 'id', {numeric: true}));
   if (!on || !tables.length) {
-    plan.innerHTML = `<div class="empty">${on ? 'Belum ada meja yang dikenali. Meja muncul otomatis setelah kamera melihatnya beberapa saat.' : 'Denah muncul saat kamera aktif.'}</div>`;
-    list.innerHTML = '';
+    grid.innerHTML = `<div class="empty">${on ? 'Belum ada meja yang dikenali. Meja muncul otomatis setelah kamera melihatnya beberapa saat.' : 'Denah muncul saat kamera aktif.'}</div>`;
     return;
   }
-  // crop the plan to the tables (no empty camera area around them), keeping the camera's 16:9 proportions
-  const bx = tables.map(t => t.box.map(v => Math.min(1, Math.max(0, v))));
-  const pad = 0.04, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
-  const X2 = Math.min(1, Math.max(...bx.map(b => b[2])) + pad), Y2 = Math.min(1, Math.max(...bx.map(b => b[3])) + pad);
-  plan.style.aspectRatio = `${(X2 - X1) * 16} / ${Math.max(0.2, Y2 - Y1) * 9}`;
-  plan.innerHTML = tables.map((t, k) => {
-    const b = bx[k], st = statusOf(t), sx = v => (v - X1) / (X2 - X1) * 100, sy = v => (v - Y1) / (Y2 - Y1) * 100;
-    const [x1, y1, x2, y2] = [sx(b[0]), sy(b[1]), sx(b[2]), sy(b[3])];
-    const info = t.status === 'kosong' ? 'Kosong' : `${t.guests || '?'} tamu · ${fmtSeat(t.seated_seconds)}`;
-    return `<div class="tbl s-${st}" style="left:${x1}%;top:${y1}%;width:${x2 - x1}%;height:${y2 - y1}%" title="${tableName(t.name)}: ${LABEL[st]}">
-      <b>${tableName(t.name)}</b><span>${esc(info)}</span></div>`;
-  }).join('');
-  list.innerHTML = tables.map(t => { const st = statusOf(t);
+  grid.innerHTML = tables.map(t => {
+    const st = statusOf(t);
     // eating: how long the food took; waiting: how long they have waited so far
-    const when = t.status === 'kosong' ? '' : t.food_wait_seconds != null ? ` · makanan datang setelah ${Math.max(1, mins(t.food_wait_seconds))} mnt`
-      : t.status === 'menunggu_makanan' ? ` · sudah ${fmtSeat(t.seated_seconds)}` : ' · ' + fmtSeat(t.seated_seconds);
-    return `<div><i class="sw s-${st}"></i><b>${tableName(t.name)}</b><em>${LABEL[st]}${when}</em></div>`; }).join('');
-}
-
-function renderSlots(p, slots, on) {
-  const plan = part(p, 'slots');
-  if (!plan) return;  // P2 not ticked for this CCTV
-  plan.classList.toggle('stale', !on);
-  if (!on || !slots.length) {
-    plan.innerHTML = `<div class="empty">${on ? 'Belum ada slot. Gambar slot sekali dengan scripts/draw_zones.py (jenis "slot").' : 'Slot muncul saat kamera aktif.'}</div>`;
-    return;
-  }
-  plan.innerHTML = slots.map(s => {
-    const [x1, y1, x2, y2] = s.box.map(v => Math.min(1, Math.max(0, v)) * 100), st = s.occupied ? 'terisi' : 'kosong';
-    return `<div class="tbl s-${st}" style="left:${x1}%;top:${y1}%;width:${x2 - x1}%;height:${y2 - y1}%"><b>${esc(s.name)}</b><span>${s.occupied ? 'Terisi' : 'Kosong'}</span></div>`;
+    const info = t.status === 'kosong' ? 'Siap untuk tamu' : `${t.guests || '?'} tamu · ` + (t.food_wait_seconds != null
+      ? `makanan datang setelah ${Math.max(1, mins(t.food_wait_seconds))} mnt` : `duduk ${fmtSeat(t.seated_seconds)}`);
+    return `<div class="tcard s-${st}"><div class="top"><b>${tableName(t.name)}</b><em class="st">${LABEL[st]}</em></div><span>${esc(info)}</span></div>`;
   }).join('');
 }
 
@@ -405,25 +369,29 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
   try {
     const r = await fetch(`${@json(route('stats'))}?range=today`, {cache: 'no-store', headers: {Accept: 'application/json'}});
     if (!r.ok) return;
-    const s = await r.json(), g = s.gender || {}, a = s.age || {};
+    const s = await r.json(), g = s.gender || {}, a = s.age || {}, pk = s.parking || {};
+    const sum = o => Object.values(o || {}).reduce((x, y) => x + y, 0);
+    const mix = o => Object.entries(o || {}).map(([k, v]) => `${v} ${k}`).join(' · ') || 'belum ada';
+    document.querySelectorAll('[data-today="veh_in"]').forEach(el => tween(el, sum(pk.in)));
+    document.querySelectorAll('[data-today="veh_out"]').forEach(el => tween(el, sum(pk.out)));
+    document.querySelectorAll('[data-today-mix="in"]').forEach(el => el.textContent = mix(pk.in));
+    document.querySelectorAll('[data-today-mix="out"]').forEach(el => el.textContent = mix(pk.out));
     const put = (k, v) => document.querySelectorAll(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
     put('visitors', s.visitors); put('male', g.male); put('female', g.female); put('anak', a.anak); put('dewasa', a.dewasa);
-    const split = (k1, k2, n1, n2, kind, w1, w2) => {
+    const split = (k1, k2, n1, n2, kind, w1, w2, unknown) => {
       const tot = (n1 || 0) + (n2 || 0), pct = tot ? Math.round((n1 || 0) * 100 / tot) : 50;
+      const seen = `${tot} dari ${tot + (unknown || 0)} tamu bisa ditebak`;
       document.querySelectorAll(`[data-bar="${k1}"]`).forEach(el => el.style.width = pct + '%');
       document.querySelectorAll(`[data-bar="${k2}"]`).forEach(el => el.style.width = (100 - pct) + '%');
       document.querySelectorAll(`[data-lead="${kind}"]`).forEach(el => el.textContent = !tot ? 'Belum ada tamu yang bisa ditebak.'
-        : pct === 50 ? 'Seimbang.' : `Lebih banyak ${pct > 50 ? w1 : w2} (${Math.max(pct, 100 - pct)}%).`);
+        : `${seen}. ` + (pct === 50 ? 'Seimbang.' : `Lebih banyak ${pct > 50 ? w1 : w2} (${Math.max(pct, 100 - pct)}%).`));
     };
-    split('male', 'female', g.male, g.female, 'gender', 'pria', 'wanita');
-    split('anak', 'dewasa', a.anak, a.dewasa, 'age', 'anak', 'dewasa');
+    split('male', 'female', g.male, g.female, 'gender', 'pria', 'wanita', g.unknown);
+    split('anak', 'dewasa', a.anak, a.dewasa, 'age', 'anak', 'dewasa', a.unknown);
   } catch (e) { /* keep the last numbers */ }
 }
 loadToday(); setInterval(loadToday, 60000);
 
-document.querySelectorAll('.planwrap').forEach(w => {
-  let start = null;
-  w.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; start = [e.clientX, e.clientY, w.scrollLeft, w.scrollTop]; w.classList.add('drag'); });
   addEventListener('pointermove', e => { if (start) { w.scrollLeft = start[2] - (e.clientX - start[0]); w.scrollTop = start[3] - (e.clientY - start[1]); } });
   addEventListener('pointerup', () => { start = null; w.classList.remove('drag'); });
 });
@@ -464,7 +432,6 @@ async function loadLive() {
     setText(p, 'veh_mobil', on ? (veh.mobil ?? 0) : '-');
     setText(p, 'veh_besar', on ? (veh.bus ?? 0) + (veh.truk ?? 0) : '-');
     setText(p, 'tables_waiting_food', on ? (l.tables_waiting_food ?? 0) : '-');
-    setText(p, 'slots_used', on ? `${veh.slot_used ?? 0}/${veh.slot_total ?? 0}` : '-');
     setText(p, 'kitchen_empty', on ? mins(veh.empty_seconds) : '-');
     setText(p, 'plates_waiting', on ? (veh.plates_waiting ?? 0) : '-');
     setText(p, 'plate_wait_max', on ? mins(veh.plate_wait_max) : '-');
@@ -472,7 +439,6 @@ async function loadLive() {
     part(p, 'plate_cell')?.classList.toggle('warn', on && mins(veh.plate_wait_max) >= PLATE_LATE);
     const banner = part(p, 'full_banner');
     if (banner) banner.hidden = !(on && veh.full);
-    renderSlots(p, veh.slots || [], on);
     setText(p, 'tables_free', on && total ? tables.filter(t => t.status === 'kosong').length : '-');
     renderTasks(p, tables, on);
     renderPlan(p, tables, on);

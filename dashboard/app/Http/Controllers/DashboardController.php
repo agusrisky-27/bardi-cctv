@@ -32,7 +32,7 @@ class DashboardController extends Controller
                 'name' => $row?->name,
                 'enabled' => $row ? (bool) $row->enabled : true,
                 'location' => $row?->location,
-                'features' => $row ? (json_decode($row->features, true) ?: []) : [],
+                'features' => $row ? self::ready(json_decode($row->features, true) ?: []) : [],
                 'cleaning' => $row ? (json_decode($row->cleaning ?? '[]', true) ?: []) : [],
                 'engine' => $this->engineUrl($n),
             ];
@@ -69,6 +69,13 @@ class DashboardController extends Controller
         return response()->file($path, ['Content-Type' => 'video/mp4', 'Cache-Control' => 'private, max-age=3600']);
     }
 
+    /** Ticked features minus the ones hidden until tested (config rcis.features ready=false). */
+    private static function ready(array $codes): array
+    {
+        $hidden = collect(config('rcis.features'))->flatMap(fn ($f) => $f)->filter(fn ($f) => ! ($f['ready'] ?? true))->keys()->all();
+        return array_values(array_diff($codes, $hidden));
+    }
+
     public function report(Request $request): View
     {
         // One tab per location that has a CCTV; no CCTV set yet = dining room only (the original single-camera setup)
@@ -76,7 +83,7 @@ class DashboardController extends Controller
         $tabs = array_intersect_key(config('rcis.locations'), $cams->pluck('location')->flip()->all()) ?: ['ruang_makan' => 'Ruang makan'];
         $active = is_string($l = $request->query('lokasi')) && isset($tabs[$l]) ? $l : array_key_first($tabs);
         // Sections of this tab only when one of its CCTVs has that feature ticked
-        $ticked = $cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all();
+        $ticked = self::ready($cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all());
 
         $range = is_string($r = $request->query('range')) && isset(StatsService::RANGES[$r]) ? $r : array_key_first(StatsService::RANGES);  // kept when switching tabs
 

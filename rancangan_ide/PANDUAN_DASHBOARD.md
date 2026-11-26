@@ -25,8 +25,8 @@ Di bagian atas ada **tab CCTV 1, 2, 3**. Tiap tab menampilkan hanya fitur yang d
 | Angka sekarang | Orang di dalam, **pelayan**, meja terisi, menunggu makanan, meja kosong (ruang makan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
 | Hari ini (ruang makan) | Pelanggan hari ini, pria vs wanita, anak vs dewasa dengan bar perbandingan dan kalimat "lebih banyak …". Usia dan jenis kelamin berlabel **perkiraan** | R1, R28 |
 | Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
-| Denah meja | Posisi meja seperti di kamera (dipotong pas ke area meja), warnanya = status: hijau kosong, kuning menunggu makanan, merah terlambat, biru sudah makan. Denah bisa **digeser ke segala arah** (geser dengan jari, atau tarik dengan mouse). Di bawahnya daftar meja: "makanan datang setelah N mnt" atau "sudah N mnt" | R4 |
-| Slot parkir | Slot terisi / kosong, banner merah saat penuh | P2, P3 |
+| Denah meja | Satu kartu per meja (2 kolom, urut nomor), warnanya = status: hijau kosong, kuning menunggu makanan, merah terlambat, biru sudah makan. Isi kartu: jumlah tamu dan lama duduk, atau "makanan datang setelah N mnt". Kalau meja banyak, geser ke atas/bawah | R4 |
+| Parkiran | Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan | P8, P1 |
 
 Angka di Beranda diperbarui otomatis tiap beberapa detik. Kalau mesin mati, ada banner "Kamera belum aktif" dan denah jadi abu-abu.
 
@@ -118,8 +118,9 @@ Pesan otomatis (sekali per kejadian): makanan > 20 mnt, tamu belum disapa ≥ 5 
 | U9 | Banding periode sebelumnya | Laporan (di bawah tiap angka) |
 | D1–D3 | Pegawai, dapur kosong, piring menunggu | Beranda tab dapur |
 | D4 | Piring keluar per jam | Laporan tab Dapur |
-| P2, P3, P8 | Slot, parkir penuh, kendaraan sekarang | Beranda tab parkiran |
-| P1 | Kendaraan masuk/keluar per jam | Laporan tab Parkiran |
+| P8 | Kendaraan sekarang | Beranda tab parkiran |
+| P2, P3 | Slot, parkir penuh | Disembunyikan (cukup hitung kendaraan) |
+| P1 | Kendaraan masuk/keluar per jam | Beranda (hari ini) + Laporan tab Parkiran |
 
 ## 7. Batasan yang perlu disampaikan
 

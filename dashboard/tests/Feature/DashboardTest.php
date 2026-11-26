@@ -298,7 +298,15 @@ class DashboardTest extends TestCase
             ->assertSee('data-today="female"', false)->assertSee('data-today="anak"', false)   // R28 split bars
             ->assertSee('perkiraan')
             ->assertDontSee('Fitur lain di CCTV ini')                 // the rest lives in Laporan
-            ->assertSee('class="planwrap"', false);                  // floor plan pans in every direction
+            ->assertSee('class="tgrid"', false);                    // table cards, 2 columns, scroll up/down
+    }
+
+    public function test_parking_shows_counts_only_even_if_slots_were_ticked_before(): void
+    {
+        $this->camera(1, 'parkiran', ['P8', 'P1', 'P2', 'P3']);  // P2/P3 saved before they were hidden
+        $this->actingAs(User::factory()->create())->get('/?cam=1')->assertOk()
+            ->assertSee('data-live="veh_mobil"', false)->assertSee('data-today="veh_in"', false)
+            ->assertDontSee('Slot parkir')->assertDontSee('data-live="full_banner"', false);
     }
 
     public function test_unready_feature_is_hidden_from_the_checklist(): void
@@ -461,7 +469,7 @@ class DashboardTest extends TestCase
         $this->camera(2, 'parkiran', ['P1', 'P2', 'P3', 'P8']);
         $this->actingAs($user)->get('/?cam=1')->assertOk()
             ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)
-            ->assertSee('data-live="slots"', false)->assertSee('data-live="full_banner"', false)
+            ->assertSee('data-today="veh_in"', false)  // parking (P2/P3 hidden): vehicles in/out today
             ->assertDontSee('Belum dihitung mesin');
         foreach (config('rcis.features') as $features) {
             foreach ($features as $code => $f) {

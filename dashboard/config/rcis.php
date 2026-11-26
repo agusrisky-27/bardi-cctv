@@ -48,8 +48,9 @@ return [
         ],
         'parkiran' => [
             'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],
-            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'beranda'],
-            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda'],
+            // P2/P3 hidden (user 2026-11-26): slot boxes confused people; parking = counting vehicles in/out (P1, P8)
+            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'beranda', 'ready' => false],
+            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda', 'ready' => false],
             'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'laporan'],
         ],
     ],

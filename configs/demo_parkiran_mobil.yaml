@@ -2,10 +2,6 @@
 # Japan, recorded 2026-11-26; CCTV 3 in `bash scripts/uji.sh demo`). Placed on a frame at 10 min (grid 0..1).
 # A real parking camera gets its own file: python scripts/draw_zones.py --source rtsp --camera 3
 coordinate_format: normalized
-zones:
-  - {name: "slot_kiri_depan", kind: "slot", polygon: [[0.04, 0.66], [0.21, 0.66], [0.21, 0.80], [0.04, 0.80]]}
-  - {name: "slot_kiri_tengah", kind: "slot", polygon: [[0.21, 0.54], [0.36, 0.54], [0.36, 0.66], [0.21, 0.66]]}
-  - {name: "slot_kanan_belakang", kind: "slot", polygon: [[0.46, 0.52], [0.60, 0.52], [0.60, 0.68], [0.46, 0.68]]}
-  - {name: "slot_kanan_depan", kind: "slot", polygon: [[0.47, 0.68], [0.66, 0.68], [0.66, 0.81], [0.47, 0.81]]}
+zones: []  # slot boxes removed 2026-11-26 (user): parking = counting vehicles in/out at the gate
 doors:
   - {name: "gerbang", start: [0.30, 0.58], end: [0.48, 0.58]}  # cars drive in from the road at the back, across the main aisle

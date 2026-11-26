@@ -392,10 +392,6 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
 }
 loadToday(); setInterval(loadToday, 60000);
 
-  addEventListener('pointermove', e => { if (start) { w.scrollLeft = start[2] - (e.clientX - start[0]); w.scrollTop = start[3] - (e.clientY - start[1]); } });
-  addEventListener('pointerup', () => { start = null; w.classList.remove('drag'); });
-});
-
 // uji.sh demo: only the CCTV on screen runs, the others are paused (fanless Mac). Real cameras: no-op.
 function demoWatch(n) {
   if (!@json((bool) config('rcis.demo'))) return;

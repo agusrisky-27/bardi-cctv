@@ -7,7 +7,7 @@ import json
 import numpy as np
 import supervision as sv
 
-from rcis.analytics import GUEST_COLOR, GUEST_SAT_SECONDS, STAFF_COLOR, RestaurantAnalytics, load_zones
+from rcis.analytics import GUEST_COLOR, GUEST_SAT_SECONDS, STAFF_COLOR, WAITER_LOCK_SECONDS, RestaurantAnalytics, load_zones
 from rcis.config.settings import AnalyticsConfig
 from rcis.gender import aggregate_votes
 from memdb import memory_storage
@@ -160,15 +160,15 @@ def test_guest_passing_in_front_of_waiters_is_not_staff(tmp_path):
 
 
 def test_guest_mistaken_for_waiter_while_walking_becomes_guest_again(tmp_path):
-    """Dark jacket: the model says 'waiter' for a few seconds, then never again while the guest sits. The share of
-    waiter rounds over the whole visit decides, so the visit ends as a customer."""
+    """Dark jacket: the model says 'waiter' for a few seconds (shorter than WAITER_LOCK_SECONDS), then never again
+    while the guest sits. The share of waiter rounds over the whole visit decides, so the visit ends as a customer."""
     a = _make(tmp_path)
     a.cfg.staff_waiter_hits = 10
     t = 1_700_000_000.0
     for i in range(80):
         det = _det(1, 700, 700)
         waiters = sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0])) \
-            if i < 20 else sv.Detections.empty()
+            if i < 14 else sv.Detections.empty()  # 3.5 s
         a.update(det, t + i * 0.25, waiters=waiters)
     assert not a.tracks[1].is_staff
     a.update(sv.Detections.empty(), t + 60)
@@ -403,3 +403,48 @@ def test_draw_colors_person_box_by_role(tmp_path):
     assert tuple(img[200, 700 - 40]) == GUEST_COLOR
     plain = a.draw(np.zeros((H, W, 3), np.uint8), _det(2, 700, 300), roles=False)  # kitchen / parking
     assert not plain[200, 700 - 40].any()
+
+
+def test_waiter_seen_for_5_seconds_stays_waiter(tmp_path):
+    """User 2026-11-26: once the model calls someone 'waiter' in >= 80% of rounds for WAITER_LOCK_SECONDS, the
+    label is locked for the rest of the visit, even when the waiter box is lost later (back turned, behind a guest)."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(80):  # 20 s, detector round every 0.25 s
+        det = _det(1, 500, 300)
+        waiters = sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0])) \
+            if i <= WAITER_LOCK_SECONDS * 4 else sv.Detections.empty()  # waiter box only for the first 5 s
+        a.update(det, t + i * 0.25, waiters=waiters)
+    assert a.tracks[1].is_staff
+
+
+def test_food_has_its_own_lower_confidence(monkeypatch):
+    """Plates already on the table scored 0.15-0.35 (A5 12 Jul: 220 of 898 plates were dropped at 0.35); waiters
+    and tables keep restaurant_conf."""
+    from rcis import restaurant
+    from rcis.config.settings import ModelsConfig
+    raw = sv.Detections(xyxy=np.array([[0, 0, 10, 10]] * 4, dtype=float),
+                        confidence=np.array([0.25, 0.15, 0.25, 0.5]), class_id=np.array([0, 0, 1, 1]))
+    monkeypatch.setattr(restaurant.sv.Detections, "from_ultralytics", staticmethod(lambda r: raw))
+    d = restaurant.RestaurantDetector.__new__(restaurant.RestaurantDetector)
+    d.cfg = ModelsConfig(restaurant_conf=0.35, food_conf=0.20)
+    d._model = lambda *a, **k: [None]
+    d.imgsz, d.device = 960, "cpu"
+    d._food_ids, d._waiter_ids, d._table_ids = [0], [1], [2]
+    food, waiters, _ = d.detect(np.zeros((10, 10, 3), np.uint8))
+    assert food.confidence.tolist() == [0.25]
+    assert waiters.confidence.tolist() == [0.5]
+
+
+def test_standing_at_a_table_for_a_few_seconds_is_not_seated(tmp_path):
+    """'Menunggu makanan' only once a guest really sits: touching a table < sitting_min_seconds (20) opens nothing."""
+    a = _make(tmp_path)
+    a.cfg.sitting_min_seconds = AnalyticsConfig().sitting_min_seconds
+    t = 1_700_000_000.0
+    for i in range(30):  # 15 s next to meja_1
+        a.update(_det(1, 700, 700), t + i * 0.5)
+    assert not a.tracks[1].sitting
+    assert a.storage.conn.execute("SELECT COUNT(*) FROM table_sessions").fetchone() == (0,)
+    for i in range(30, 50):  # 25 s in total
+        a.update(_det(1, 700, 700), t + i * 0.5)
+    assert a.tracks[1].sitting

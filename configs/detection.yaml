@@ -43,7 +43,7 @@ analytics:
   zones_path: "configs/zones.yaml"     # doors (and optional zones), create with: python scripts/draw_zones.py
   frame_stride: 2                      # process every 2nd frame (target 5-10 FPS on Mac)
   max_fps: 12                          # camera (RTSP): ~10 frames/s shown (20 FPS camera); the fanless MacBook Air got hot at ~24
-  sitting_min_seconds: 5               # person box touching a detected table this long = seated (feet jump around, uji 2026-11-19)
+  sitting_min_seconds: 20              # person box touching a detected table this long = seated (feet jump around, uji 2026-11-19); 5 -> 20 on 2026-11-26: standing at a table (waiter, chatting guest) made it 'menunggu makanan'
   visit_timeout_seconds: 20            # track unseen this long = person left (5 split seated guests into many visits, uji 2026-11-17)
   relink_max_distance: 0.3             # new tracker ID within 0.3 frame heights of a just-lost one = same person (0 = off)
   live_recent_seconds: 1               # dashboard "people now" counts only people seen in the last 1 s
@@ -70,6 +70,7 @@ analytics:
 models:
   restaurant_path: "models/restaurant_detector.mlpackage"  # CoreML (Neural Engine): GPU 82% -> ~30% with 3 CCTVs (2026-11-21); missing = .pt  # table / plate_food / waiter, trained in colab/train_restaurant_detector.ipynb
   restaurant_conf: 0.35
+  food_conf: 0.20                      # plates only (waiter/table keep restaurant_conf): A5 12 Jul, 220 of 898 on-table plates scored 0.15-0.35
   restaurant_every_n: 3                # run every 3rd processed frame
   food_classes: ["plate_food"]
   waiter_classes: ["waiter"]

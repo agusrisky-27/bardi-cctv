@@ -83,7 +83,7 @@ class AnalyticsConfig(BaseModel):
     frame_stride: int = Field(default=1, ge=1, le=30)  # process every Nth frame
     max_fps: float = Field(default=10.0, ge=0.0)  # live camera: process at most this many frames/s (0 = no cap)
     # Speed in "frame heights per second" so it is resolution independent
-    sitting_min_seconds: float = Field(default=5.0, ge=0.0)  # person box touching a table this long = seated
+    sitting_min_seconds: float = Field(default=20.0, ge=0.0)  # person box touching a table this long = seated
     visit_timeout_seconds: float = Field(default=5.0, gt=0.0)  # track unseen this long = left
     # A new tracker ID whose footpoint is this close (frame heights) to a just-lost one is the same person; 0 = off
     relink_max_distance: float = Field(default=0.2, ge=0.0)
@@ -120,6 +120,7 @@ class ModelsConfig(BaseModel):
 
     restaurant_path: str = "models/restaurant_detector.pt"
     restaurant_conf: float = Field(default=0.35, ge=0.0, le=1.0)
+    food_conf: float = Field(default=0.20, ge=0.0, le=1.0)  # plates only: on-table plates often score 0.15-0.35
     restaurant_every_n: int = Field(default=3, ge=1)  # run every Nth processed frame
     food_classes: List[str] = Field(default_factory=lambda: ["plate_food"])
     waiter_classes: List[str] = Field(default_factory=lambda: ["waiter"])

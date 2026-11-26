@@ -31,6 +31,7 @@ ZONE_GRACE_SECONDS = 2.0  # out of a zone this long before leaving it counts (bo
 TABLE_VISIT_SECONDS = 2.0  # at a table this long = visited it (walking past on the way in does not count)
 STAFF_COLOR, GUEST_COLOR = (200, 120, 255), (80, 200, 80)  # BGR: waiter purple, guest green (live video)
 GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
+WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
 # ...except a guest hidden at their seat (passer-by, waiter) for longer: a new box almost on top of the lost one
@@ -72,6 +73,7 @@ class TrackState:
     has_sat: bool = False  # sat at a table >= GUEST_SAT_SECONDS in this visit: a guest, its table stops are not a waiter's
     waiter_hits: int = 0
     waiter_checks: int = 0  # detector rounds this track was seen in
+    waiter_rounds: Deque[Tuple[float, bool]] = field(default_factory=deque)  # (t, waiter box) over the last WAITER_LOCK_SECONDS
     tables_visited: Set[str] = field(default_factory=set)
     is_staff: bool = False  # staff place (sticky) or waiter detector (share over the whole visit)
     staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
@@ -214,8 +216,15 @@ class RestaurantAnalytics:
                 self._update_zones(tid, st, {n: bool(m[i]) for n, m in inside.items()}, t)
                 st.waiter_hits += int(waiter_hit[i])
                 st.waiter_checks += waiters is not None
+                if waiters is not None:
+                    r = st.waiter_rounds
+                    r.append((t, bool(waiter_hit[i])))
+                    while len(r) > 1 and r[1][0] <= t - WAITER_LOCK_SECONDS:
+                        r.popleft()  # keep one round at or before the window start: covered = t - r[0][0]
                 st.staff_place = (
                     st.staff_place
+                    or (t - st.waiter_rounds[0][0] >= WAITER_LOCK_SECONDS if st.waiter_rounds else False)
+                    and sum(h for _, h in st.waiter_rounds) >= WAITER_LOCK_SHARE * len(st.waiter_rounds)
                     or 0 < self.cfg.staff_min_tables <= len(st.tables_visited)
                     or any(z.kind == "staff" and z.name in st.zones for z in self.zones)
                 )

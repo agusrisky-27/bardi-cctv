@@ -176,3 +176,12 @@ def test_paused_demo_video_resumes_instead_of_catching_up():
     from rcis.pipeline import pause_gap
     assert pause_gap(100.0, 100.1) == 0.0        # normal frame gap: nothing to shift
     assert pause_gap(100.0, 700.0) == 600.0      # paused 10 min: shift the clock by 10 min
+
+
+def test_dashboard_signal_is_taken_once(tmp_path):
+    from rcis.pipeline import take_signal
+    f = tmp_path / "kenali_meja_cctv1"
+    assert take_signal(f) is False      # nobody clicked
+    f.write_text("1")
+    assert take_signal(f) is True       # "Kenali ulang meja" clicked
+    assert take_signal(f) is False      # handled once, file gone

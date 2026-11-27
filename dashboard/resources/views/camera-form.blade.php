@@ -14,11 +14,13 @@
   @foreach ($catalog as $loc => $features)
     <fieldset data-loc="{{ $loc }}" @if ($c['location'] !== $loc) hidden disabled @endif>
       <legend>Fitur {{ $locations[$loc] }}</legend>
-      @foreach (array_filter($features, fn ($f) => $f['ready'] ?? true) as $code => $f)
-        <label class="check">
-          <input type="checkbox" name="features[]" value="{{ $code }}" @checked($c['location'] === $loc && in_array($code, $c['features'], true))>
+      {{-- ongoing (ready=false): listed so the owner knows it is coming, but not tickable; ticks saved before are kept --}}
+      @foreach ($features as $code => $f)
+        @php($ready = $f['ready'] ?? true)
+        <label class="check @unless ($ready) is-ongoing @endunless">
+          <input type="checkbox" name="features[]" value="{{ $code }}"@unless ($ready) disabled @endunless @checked($ready && $c['location'] === $loc && in_array($code, $c['features'], true))>
           <span>{{ $f['label'] }}</span>
-          @if ($f['show'] === 'laporan')<span class="tag">Di Laporan</span>@elseif ($f['show'] === 'segera')<span class="tag">Segera</span>@endif
+          @if (! $ready)<span class="tag">Sedang dikembangkan</span>@elseif ($f['show'] === 'laporan')<span class="tag">Di Laporan</span>@endif
         </label>
       @endforeach
     </fieldset>

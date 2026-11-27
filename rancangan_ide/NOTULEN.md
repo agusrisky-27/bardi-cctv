@@ -4,6 +4,56 @@ Catatan untuk rekan yang mencari video CCTV dan data. Diperbarui 20 November 202
 
 ---
 
+## Prioritas 27 November 2026: makanan dan pelayan di ruang makan
+
+Sejak 27 November, dashboard hanya menampilkan fitur yang diperkirakan 80–100% benar. Fitur lain tetap terlihat di daftar centang dengan tanda "Sedang dikembangkan". Dua fitur penting tertahan karena datanya kurang.
+
+### A. Makanan (R6 waktu tunggu makanan, R14 meja dibersihkan)
+
+Masalah sekarang, diukur di rekaman Baba Bistro 12 Juli:
+- Piring yang **sedang dibawa pelayan** hampir tidak pernah terdeteksi, karena data training hanya berisi piring yang sudah diam di meja.
+- Piring di meja sering terdeteksi dengan skor rendah: 220 dari 898 piring skornya 0,15–0,35.
+- Piring yang tertutup tangan atau badan tamu hilang-muncul.
+
+Yang dibutuhkan dari rekaman Baba Bistro (Drive `CCTV_BabaBistro`):
+
+| Isi frame | Jumlah | Label |
+|---|---|---|
+| Piring berisi makanan di meja, berbagai jenis (piring, mangkuk, nampan), ramai dan sepi | 200–300 frame | `plate_food` |
+| Pelayan **sedang membawa** piring ke meja | 100–150 frame | `plate_food` (piringnya) + `waiter` |
+| Piring tertutup sebagian oleh tangan atau gelas | 50–100 frame | `plate_food` (bagian yang terlihat saja) |
+| Piring sisa setelah tamu pergi, sebelum diangkat | 50 frame | `plate_food` |
+
+Syarat:
+- Ambil dari **hari selain 12 Juli**. Klip 12 Juli khusus untuk uji, tidak boleh ikut training.
+- Ambil dari kedua kamera (A5 dan A16), dari jam makan siang dan malam. Malam penting karena cahayanya berbeda.
+- Satu frame per 2–5 detik, supaya tidak banyak frame yang mirip. Skrip `scripts/sample_frames.py FOLDER --prelabel` membuat label awal dari model sekarang, lalu dikoreksi manual di Roboflow.
+- Gelas atau minuman saja tidak dilabeli `plate_food`.
+
+**Bisakah memakai dataset online?** Bisa, tapi hanya sebagai tambahan, tidak bisa menggantikan rekaman sendiri:
+- [Restaurant Tables](https://universe.roboflow.com/insper-erh3j/restaurant-tables-ymr9k) (CC BY 4.0) sudah dipakai, isinya ±2.049 piring berisi makanan.
+- [dishes-detection](https://universe.roboflow.com/bukovel/dishes-detection-cdk9n) (CC BY 4.0): piring kantin difoto dari atas. Bisa ditambahkan, tapi sudutnya jauh berbeda dari CCTV.
+- [restuarant_item_detection](https://universe.roboflow.com/dineflowmonitor/restuarant_item_detection-nzq7x): ada watermark foto stok, lisensinya diragukan. Jangan dipakai.
+- Kebanyakan foto makanan online diambil dari dekat atau tegak lurus dari atas. CCTV melihat dari jauh dan miring. Tanpa rekaman sendiri, model tetap lemah di kamera restoran.
+- Belum ditemukan dataset publik berisi **piring yang sedang dibawa pelayan** dari sudut CCTV. Bagian ini harus dari rekaman sendiri.
+
+### B. Pelayan (tamu dikira pelayan)
+
+Diuji di 8 klip pertama 12 Juli: tamu berbaju putih yang duduk, dan tamu bergaun panjang di dekat bar, sempat ditandai PELAYAN.
+
+Yang dibutuhkan:
+- 100–200 frame dari hari selain 12 Juli yang berisi **tamu berbaju mirip seragam**: kaos/kemeja putih, gaun panjang, baju biru.
+- Di frame itu, hanya pelayan asli yang dilabeli `waiter`. Tamunya **tidak** dilabeli. Ini disebut contoh negatif: model belajar bahwa baju putih saja belum tentu pelayan.
+- Tetap sertakan pelayan asli dari depan, samping, dan belakang, termasuk yang memakai polo biru.
+
+### C. Data uji (untuk angka 80% di laporan)
+
+- 20–30 kunjungan meja dari klip 12 Juli. Untuk tiap meja, catat manual jam duduk, jam makanan datang, dan jam pergi.
+- Daftar orang di klip uji beserta perannya: pelayan atau tamu.
+- Cara menghitung akurasinya ada di bagian metode uji laporan (presisi/recall, interval Wilson, Cohen's Kappa).
+
+---
+
 ## 0. Data untuk fitur versi 1 (untuk tim data)
 
 Daftar fitur dan statusnya ada di `FITUR.md`. Untuk tiap lokasi: benda yang harus dikenali model, dan apakah datanya sudah ada.

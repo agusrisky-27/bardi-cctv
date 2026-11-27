@@ -284,6 +284,14 @@ class DashboardTest extends TestCase
         $this->assertSame(hash_hmac('sha256', $q['exp'], 'rahasia'), $q['sig']); // checked by sign() in src/rcis/web
     }
 
+    /** Mark ongoing features ready: the test checks how they look once they reach 80-100%. */
+    private function ready(string ...$codes): void
+    {
+        foreach ($codes as $code) {
+            config(["rcis.features.ruang_makan.$code.ready" => true]);
+        }
+    }
+
     private function camera(int $id, string $location, array $features): void
     {
         DB::table('cameras')->insert(['id' => $id, 'location' => $location, 'features' => json_encode($features), 'updated_at' => now()]);
@@ -291,6 +299,7 @@ class DashboardTest extends TestCase
 
     public function test_dining_room_tab_shows_staff_now_and_todays_guest_mix_without_other_features(): void
     {
+        $this->ready('R1', 'R28', 'R19');
         $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R28', 'R7']);
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
             ->assertSee('data-live="staff_now"', false)              // pelayan in the top strip (R2)
@@ -309,11 +318,58 @@ class DashboardTest extends TestCase
             ->assertDontSee('Slot parkir')->assertDontSee('data-live="full_banner"', false);
     }
 
-    public function test_unready_feature_is_hidden_from_the_checklist(): void
+    public function test_ongoing_feature_is_listed_but_cannot_be_ticked(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/')->assertOk()
             ->assertSee('value="R4"', false)
-            ->assertDontSee('value="R15"', false)->assertDontSee('Jadwal bersih meja');
+            ->assertSee('value="R6" disabled', false)->assertSee('Sedang dikembangkan')
+            ->assertDontSee('Jadwal bersih meja');
+    }
+
+    public function test_saving_keeps_ongoing_features_and_cleaning_ticked_before(): void
+    {
+        DB::table('cameras')->insert(['id' => 1, 'location' => 'ruang_makan', 'features' => json_encode(['R4', 'R6', 'R28']),
+            'cleaning' => json_encode([['name' => 'Pagi', 'start' => '07:00', 'end' => '08:00', 'min_ratio' => 0.8]]), 'updated_at' => now()]);
+        $admin = User::factory()->create(['role' => 'admin']);
+        // the disabled checkboxes of ongoing features are not submitted: they must not be wiped
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R4', 'R7'], 'enabled' => '1'])
+            ->assertSessionHasNoErrors();
+        $row = DB::table('cameras')->where('id', 1)->first();
+        $this->assertSame(['R28', 'R4', 'R6', 'R7'], json_decode($row->features, true));
+        $this->assertSame('Pagi', json_decode($row->cleaning, true)[0]['name']);
+        // a new ongoing tick cannot be sent by hand either
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R4', 'R13'], 'enabled' => '1']);
+        $this->assertNotContains('R13', json_decode(DB::table('cameras')->where('id', 1)->value('features'), true));
+    }
+
+    public function test_dining_pages_show_only_proven_features(): void
+    {
+        $this->camera(1, 'ruang_makan', ['R1', 'R2', 'R4', 'R6', 'R7', 'R11', 'R13', 'R14', 'R28']);
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/')->assertOk()
+            ->assertSee('data-live="people_now"', false)->assertSee('class="planwrap"', false)
+            ->assertDontSee('Perlu ditangani sekarang')->assertDontSee('data-live="waiting"', false)
+            ->assertDontSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
+        $this->actingAs($user)->get('/laporan')->assertOk()
+            ->assertSee('Rata-rata lama duduk')->assertSee('Ukuran rombongan')->assertSee('Meja dan riwayatnya')
+            ->assertDontSee('Skor layanan')->assertDontSee('Rata-rata makanan datang')->assertDontSee('id="c_series"', false)
+            ->assertDontSee('Jenis kelamin pengunjung');
+    }
+
+    public function test_admin_asks_the_engine_to_find_the_tables_again(): void
+    {
+        $dir = sys_get_temp_dir().'/rcis_run_test';
+        @mkdir($dir);
+        @unlink("$dir/kenali_meja_cctv1");
+        config(['rcis.run_dir' => $dir]);
+        $this->camera(1, 'ruang_makan', ['R4']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/')->assertSee('Kenali ulang meja');
+        $this->actingAs(User::factory()->create(['role' => 'petugas']))->post('/cctv/1/kenali-meja')->assertForbidden();
+        $this->assertFileDoesNotExist("$dir/kenali_meja_cctv1");
+        $this->actingAs($admin)->post('/cctv/1/kenali-meja')->assertRedirect('/?cam=1');
+        $this->assertFileExists("$dir/kenali_meja_cctv1");  // the engine of CCTV 1 picks it up within a second
+        @unlink("$dir/kenali_meja_cctv1");
     }
 
     public function test_demo_switch_records_the_cctv_being_watched_only_in_demo_mode(): void
@@ -343,6 +399,7 @@ class DashboardTest extends TestCase
 
     public function test_admin_saves_camera_once_and_tab_shows_only_checked_features(): void
     {
+        $this->ready('R6', 'R1');
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R6', 'R1']])
             ->assertSessionHasNoErrors()->assertRedirect('/?cam=1');
@@ -379,6 +436,7 @@ class DashboardTest extends TestCase
 
     public function test_cleaning_schedule_is_saved_per_cctv(): void
     {
+        config(['rcis.features.ruang_makan.R15.ready' => true]);
         $admin = User::factory()->create(['role' => 'admin']);
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R15'], 'enabled' => '1', 'cleaning' => [
             ['name' => 'Bersih pagi', 'start' => '06:00', 'end' => '08:00', 'min_percent' => '80'],
@@ -386,7 +444,6 @@ class DashboardTest extends TestCase
         ]])->assertSessionHasNoErrors();
         $this->assertSame([['name' => 'Bersih pagi', 'start' => '06:00', 'end' => '08:00', 'min_ratio' => 0.8]],
             json_decode(DB::table('cameras')->where('id', 1)->value('cleaning'), true));
-        // the form fields stay hidden while R15 is not ready (config rcis.features ready=false); saving still works
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'enabled' => '1',
             'cleaning' => [['name' => 'Malam', 'start' => '22:00', 'end' => '25:00', 'min_percent' => '80']]])->assertSessionHasErrors();
     }
@@ -486,6 +543,7 @@ class DashboardTest extends TestCase
     public function test_report_has_one_tab_per_camera_location_and_shows_only_that_location(): void
     {
         $user = User::factory()->create();
+        $this->ready('R1', 'R28');
         $this->camera(1, 'ruang_makan', ['R1', 'R28']);
         $this->camera(2, 'dapur', ['D4']);
         $this->camera(3, 'parkiran', ['P1']);

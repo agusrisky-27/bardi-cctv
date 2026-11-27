@@ -16,6 +16,8 @@ return [
     'demo' => (bool) env('RCIS_DEMO', false),
     // uji.sh demo: the CCTV being watched; uji.sh runs that engine and pauses the others (less heat on the fanless Mac)
     'demo_switch_file' => base_path('../data/run/demo_active'),
+    // request files for the engines, e.g. kenali_meja_cctvN (button "Kenali ulang meja")
+    'run_dir' => base_path('../data/run'),
     // live_status older than this = engine is off
     'live_stale_seconds' => 30,
 
@@ -27,17 +29,19 @@ return [
     'features' => [
         'ruang_makan' => [
             'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
-            'R4' => ['label' => 'Status meja: kosong, terisi, menunggu makanan', 'show' => 'beranda'],
-            'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda'],
-            'R13' => ['label' => 'Tamu belum disapa pelayan (papan tugas + Telegram)', 'show' => 'beranda'],
-            'R18' => ['label' => 'Peringatan restoran penuh', 'show' => 'telegram'],
-            'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan', 'show' => 'telegram'],
-            'R1' => ['label' => 'Pengunjung per jam', 'show' => 'laporan'],
+            'R4' => ['label' => 'Status meja: kosong atau terisi', 'show' => 'beranda'],
+            'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda', 'ready' => false],
+            'R13' => ['label' => 'Tamu belum disapa pelayan (papan tugas + Telegram)', 'show' => 'beranda', 'ready' => false],
+            'R18' => ['label' => 'Peringatan restoran penuh', 'show' => 'telegram', 'ready' => false],
+            'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan', 'show' => 'telegram', 'ready' => false],
+            'R1' => ['label' => 'Pengunjung per jam', 'show' => 'laporan', 'ready' => false],
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
             'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
-            'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan'],
-            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung (total + per jam)', 'show' => 'laporan'],
-            // ready=false: hidden from the checklist and the dashboard until tested on a real cleaning video (user 2026-11-26)
+            'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan', 'ready' => false],
+            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung (total + per jam)', 'show' => 'laporan', 'ready' => false],
+            // ready=false = "Sedang dikembangkan": listed but cannot be ticked, hidden from Beranda/Laporan/Telegram.
+            // Only features judged 80-100% right stay ready (user 2026-11-27): people, tables free/taken, time seated,
+            // party size. Food (data), waiter (guests mistaken), visitors (no door line), age/gender (not measured) wait.
             'R15' => ['label' => 'Laporan bersih meja sesuai jadwal, dengan foto bukti', 'show' => 'telegram', 'ready' => false],
         ],
         'dapur' => [

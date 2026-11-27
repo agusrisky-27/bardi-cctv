@@ -121,6 +121,7 @@ class ModelsConfig(BaseModel):
     restaurant_path: str = "models/restaurant_detector.pt"
     restaurant_conf: float = Field(default=0.35, ge=0.0, le=1.0)
     food_conf: float = Field(default=0.20, ge=0.0, le=1.0)  # plates only: on-table plates often score 0.15-0.35
+    waiter_conf: float = Field(default=0.50, ge=0.0, le=1.0)  # waiters only: a dressed guest scored 0.38-0.46
     restaurant_every_n: int = Field(default=3, ge=1)  # run every Nth processed frame
     food_classes: List[str] = Field(default_factory=lambda: ["plate_food"])
     waiter_classes: List[str] = Field(default_factory=lambda: ["waiter"])

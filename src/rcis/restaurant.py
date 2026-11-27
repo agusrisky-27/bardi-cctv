@@ -60,11 +60,12 @@ class RestaurantDetector:
 
     def detect(self, frame: np.ndarray) -> Tuple[sv.Detections, sv.Detections, sv.Detections]:
         """Return (food, waiters, tables) detections for one frame."""
-        low = min(self.cfg.restaurant_conf, self.cfg.food_conf)
+        low = min(self.cfg.restaurant_conf, self.cfg.food_conf, self.cfg.waiter_conf)
         res = self._model(frame, conf=low, imgsz=self.imgsz, device=self.device, verbose=False)
         det = sv.Detections.from_ultralytics(res[0])
         if len(det) == 0 or det.class_id is None:
             return sv.Detections.empty(), sv.Detections.empty(), sv.Detections.empty()
-        food = np.isin(det.class_id, self._food_ids)
-        det = det[det.confidence >= np.where(food, self.cfg.food_conf, self.cfg.restaurant_conf)]
+        food, waiter = np.isin(det.class_id, self._food_ids), np.isin(det.class_id, self._waiter_ids)
+        limit = np.where(food, self.cfg.food_conf, np.where(waiter, self.cfg.waiter_conf, self.cfg.restaurant_conf))
+        det = det[det.confidence >= limit]
         return tuple(det[np.isin(det.class_id, ids)] for ids in (self._food_ids, self._waiter_ids, self._table_ids))

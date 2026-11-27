@@ -65,28 +65,35 @@
   @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .strip > div:nth-child(3) { border-left: 0; } .strip > div:nth-child(n+3) { border-top: 1px solid var(--line); } }
 
-  .floor { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+  .floor { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
   .floor > .panel { display: flex; flex-direction: column; min-height: 0; }
-  /* right panel = exactly as tall as the camera panel (no empty black area); its content scrolls up/down */
-  @media (min-width: 1081px) { .floor > .panel.side { contain: size; } }
-  .sidebody { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; gap: 10px; align-content: start; padding-right: 2px; }
-  .plan { position: relative; aspect-ratio: 16 / 9; background: var(--surface-2); border-radius: 8px; overflow: hidden;
+  .floor > .panel .panelhead { align-items: center; gap: 6px 10px; }
+  .floor > .panel.floor-side .legend { gap: 4px 10px; font-size: 12px; }
+  /* right panel = exactly as tall as the camera panel (no empty black area); its content scrolls up/down when many tables */
+  @media (min-width: 1081px) { .floor > .panel.floor-side { contain: size; } }
+  .sidebody { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+  .planwrap { flex: 1 0 115px; min-height: 115px; display: flex; overflow: hidden; border-radius: 8px; }
+  .plan { position: relative; width: 100%; height: 100%; min-height: 115px; background: var(--surface-2); border-radius: 8px; overflow: hidden;
           background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
           background-size: 20px 20px; }
-  .planwrap { overflow: auto; border-radius: 8px; }
-  .planwrap .plan { min-width: 420px; }
   .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--ink-3); }
-  .tbl { position: absolute; border: 1.5px solid var(--c); background: var(--cs); border-radius: 5px; display: grid; place-items: center;
+  .tbl { position: absolute; transform: translate(-50%, -50%); min-width: 24px; min-height: 22px; padding: 0 4px;
+         border: 1.5px solid var(--c); background: var(--cs); border-radius: 5px; display: grid; place-items: center;
          font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; transition: background-color .3s, border-color .3s; }
   .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
-  .tgrid { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
-  .tcard { border-left: 3px solid var(--c); background: var(--cs); border-radius: 6px; padding: 5px 8px; min-width: 0;
-           display: flex; align-items: baseline; gap: 6px; font-size: 13px; transition: background-color .3s; }
+  .tgrid { flex: none; display: grid; gap: 6px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
+  .tcard { border-left: 3px solid var(--c); background: var(--cs); border-radius: 6px; padding: 6px 9px; min-width: 0;
+           display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; transition: background-color .3s; }
   .tcard b { font-weight: 600; white-space: nowrap; }
   .tcard span { color: var(--ink-2); font-size: 12px; margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tgrid.stale .tcard { opacity: .45; filter: grayscale(.7); }
   .strip .hint, .daystrip .hint { color: var(--ink-3); font-size: 12px; margin-top: 4px; line-height: 1.35; }
-  @media (max-width: 1080px) { .floor { grid-template-columns: 1fr; } }
+  @media (max-width: 1080px) {
+    .floor { grid-template-columns: 1fr; }
+    .sidebody { overflow: visible; }
+    .planwrap { flex: none; min-height: 0; }
+    .plan { height: auto; aspect-ratio: 16 / 10; min-height: 190px; }
+  }
   .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; object-fit: contain; display: block; }
   .novideo { aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 20px;
              background: var(--surface-2); border-radius: 8px; color: var(--ink-3); }
@@ -124,6 +131,8 @@
   .camform legend { font-weight: 600; font-size: 13.5px; padding: 0 6px; color: var(--ink-2); }
   .check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 400; color: var(--ink); padding: 7px 0; cursor: pointer; }
   .check .tag { margin-left: auto; }
+  .check.is-ongoing { color: var(--ink-3); cursor: default; }
+  .recal { margin: -4px 0 10px; }
   .settings > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
   .settings > summary::-webkit-details-marker { display: none; }
   .settings > summary::after { content: "▾"; color: var(--ink-3); }
@@ -131,6 +140,11 @@
 </style>
 @endpush
 @section('content')
+@php
+  // ongoing (config rcis.features ready=false): food status and the waiter count wait until they are reliable
+  $food = config('rcis.features.ruang_makan.R6.ready', true);
+  $staff = config('rcis.features.ruang_makan.R19.ready', true);
+@endphp
 <main class="page">
   <div class="pagehead">
     <div>
@@ -159,7 +173,7 @@
     $f = $c['features'];
     $loc = $c['location'];
     // numbers in the "now" strip per ticked feature
-    $cols = array_sum(array_intersect_key(['R2' => 2, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3], array_flip($f)));
+    $cols = array_sum(array_intersect_key(['R2' => $staff ? 2 : 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3], array_flip($f)));
     $plan = in_array('R4', $f, true);
   @endphp
   <div class="campanel" data-campanel="{{ $c['id'] }}" data-engine="{{ $c['engine'] }}" @if ($c['id'] !== $active) hidden @endif>
@@ -197,7 +211,7 @@
     <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
       @if (in_array('R2', $f, true))
         <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div><div class="hint">Semua yang terlihat kamera sekarang, tamu + pelayan.</div></div>
-        <div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div><div class="hint">Staf yang terlihat sekarang.</div></div>
+        @if ($staff)<div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div><div class="hint">Staf yang terlihat sekarang.</div></div>@endif
       @endif
       @if (in_array('P8', $f, true))
         <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
@@ -260,16 +274,27 @@
       </div>
 
       @if (in_array('R4', $f, true))
-      <div class="panel side">
+      <div class="panel floor-side">
         <div class="panelhead">
           <h2>Denah meja</h2>
           <div class="legend">
             <span><i class="sw s-kosong"></i>Kosong</span>
+            @if ($food)
             <span><i class="sw s-menunggu_makanan"></i>Menunggu</span>
             <span><i class="sw s-terlambat"></i>Terlambat</span>
             <span><i class="sw s-terisi"></i>Makan</span>
+            @else
+            <span><i class="sw s-terisi"></i>Terisi</span>
+            @endif
           </div>
         </div>
+        @can('admin')
+        {{-- tables moved or pushed together: the engine finds them again within seconds instead of the 5-minute refresh --}}
+        <form method="post" action="{{ route('cameras.recalibrate', $c['id']) }}" class="recal">
+          @csrf
+          <button class="btn ghost small" title="Pakai setelah meja dipindah atau disatukan. Nomor meja yang hanya bergeser sedikit tetap sama.">Kenali ulang meja</button>
+        </form>
+        @endcan
         <div class="sidebody">
           <div class="planwrap"><div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div></div>
           <div class="tgrid" data-live="tlist"></div>
@@ -329,9 +354,13 @@ let LATE = 20;
 const GREET = @json((float) config('services.telegram.greet_minutes'));  // R13
 const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes')), PLATE_LATE = @json((float) config('rcis.plate_late_minutes'));
 
-// kosong / menunggu_makanan / terisi from the engine; "terlambat" = waiting longer than the Telegram limit
-const statusOf = t => t.status === 'menunggu_makanan' && mins(t.seated_seconds) >= LATE ? 'terlambat' : t.status;
-const LABEL = {kosong: 'Kosong', menunggu_makanan: 'Menunggu makanan', terlambat: 'Terlambat', terisi: 'Sedang makan'};
+// kosong / menunggu_makanan / terisi from the engine; "terlambat" = waiting longer than the Telegram limit.
+// R6 still ongoing (food not reliable yet): a table is only kosong or terisi.
+const FOOD = @json($food);
+const statusOf = t => !FOOD ? (t.status === 'kosong' ? 'kosong' : 'terisi')
+  : t.status === 'menunggu_makanan' && mins(t.seated_seconds) >= LATE ? 'terlambat' : t.status;
+const LABEL = {kosong: 'Kosong', menunggu_makanan: 'Menunggu makanan', terlambat: 'Terlambat', terisi: FOOD ? 'Sedang makan' : 'Terisi'};
+const SHORT = {kosong: 'Kosong', menunggu_makanan: 'Menunggu', terlambat: 'Terlambat', terisi: FOOD ? 'Makan' : 'Terisi'};
 
 function renderTasks(p, tables, on) {
   const box = part(p, 'tasks');
@@ -367,24 +396,25 @@ function renderPlan(p, tables, on) {  // floor plan (where the tables are) + sta
     list.innerHTML = '';
     return;
   }
-  // crop to the tables, then draw each table a bit smaller than its camera box so neighbours do not overlap
+  // crop to the tables with breathing room, then draw each table centered so small distant tables stay readable
   const bx = tables.map(t => t.box.map(v => Math.min(1, Math.max(0, v))));
-  const pad = 0.03, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
+  const pad = 0.05, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
   const X2 = Math.min(1, Math.max(...bx.map(b => b[2])) + pad), Y2 = Math.min(1, Math.max(...bx.map(b => b[3])) + pad);
-  plan.style.aspectRatio = `${(X2 - X1) * 16} / ${Math.max(0.25, Y2 - Y1) * 9}`;
   const SHRINK = 0.62;
   plan.innerHTML = tables.map((t, k) => {
     const [a, b, c, d] = bx[k], cx = (a + c) / 2, cy = (b + d) / 2, w = (c - a) * SHRINK, h = (d - b) * SHRINK;
-    const L = (cx - w / 2 - X1) / (X2 - X1) * 100, T = (cy - h / 2 - Y1) / (Y2 - Y1) * 100;
+    const CX = (cx - X1) / (X2 - X1) * 100, CY = (cy - Y1) / (Y2 - Y1) * 100;
     const W = w / (X2 - X1) * 100, H = h / (Y2 - Y1) * 100, st = statusOf(t);
-    return `<div class="tbl s-${st}" style="left:${L}%;top:${T}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}">${esc(String(t.name).replace(/^meja_/, ''))}</div>`;
+    return `<div class="tbl s-${st}" style="left:${CX}%;top:${CY}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}">${esc(String(t.name).replace(/^meja_/, ''))}</div>`;
   }).join('');
   list.style.gridTemplateRows = `repeat(${Math.ceil(tables.length / 2)}, auto)`;
   list.innerHTML = tables.map(t => {
     const st = statusOf(t);
-    const info = t.status === 'kosong' ? 'Kosong' : t.food_wait_seconds != null ? `${LABEL[st]} · makanan ${Math.max(1, mins(t.food_wait_seconds))} mnt`
+    const full = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${LABEL[st]} · makanan ${Math.max(1, mins(t.food_wait_seconds))} mnt`
       : `${LABEL[st]} · ${fmtSeat(t.seated_seconds)}`;
-    return `<div class="tcard s-${st}" title="${tableName(t.name)}: ${esc(info)}"><b>${tableName(t.name)}</b><span>${esc(info)}</span></div>`;
+    const brief = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${SHORT[st]} · ${Math.max(1, mins(t.food_wait_seconds))} mnt`
+      : `${SHORT[st]} · ${fmtSeat(t.seated_seconds)}`;
+    return `<div class="tcard s-${st}" title="${tableName(t.name)}: ${esc(full)}"><b>${tableName(t.name)}</b><span>${esc(brief)}</span></div>`;
   }).join('');
 }
 

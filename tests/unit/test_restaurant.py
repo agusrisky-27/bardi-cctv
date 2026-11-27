@@ -448,6 +448,40 @@ def test_food_has_its_own_lower_confidence(monkeypatch):
     assert waiters.confidence.tolist() == [0.5]
 
 
+def test_waiter_has_its_own_higher_confidence(monkeypatch):
+    """A5 12 Jul: a guest in a long dress got 'waiter' boxes of 0.38-0.46; real waiters scored < 0.5 in 7 of 889
+    rounds (0.8%). Waiters need waiter_conf (0.5), tables keep restaurant_conf, plates food_conf."""
+    from rcis import restaurant
+    from rcis.config.settings import ModelsConfig
+    raw = sv.Detections(xyxy=np.array([[0, 0, 10, 10]] * 3, dtype=float),
+                        confidence=np.array([0.45, 0.6, 0.4]), class_id=np.array([1, 1, 2]))
+    monkeypatch.setattr(restaurant.sv.Detections, "from_ultralytics", staticmethod(lambda r: raw))
+    d = restaurant.RestaurantDetector.__new__(restaurant.RestaurantDetector)
+    d.cfg = ModelsConfig(restaurant_conf=0.35, food_conf=0.20, waiter_conf=0.5)
+    d._model = lambda *a, **k: [None]
+    d.imgsz, d.device = 960, "cpu"
+    d._food_ids, d._waiter_ids, d._table_ids = [0], [1], [2]
+    _, waiters, tables = d.detect(np.zeros((10, 10, 3), np.uint8))
+    assert waiters.confidence.tolist() == [0.6]
+    assert tables.confidence.tolist() == [0.4]
+
+
+def test_guest_squeezed_against_a_waiter_does_not_become_staff(tmp_path):
+    """A5 12 Jul 12:00:45: a guest stood pressed to a waiter at the bar for ~15 s; the waiter box and even the
+    track IDs jumped between the two, and she was locked as PELAYAN. Rounds where a person's box heavily overlaps
+    someone else's never lock anyone as staff; once she stands alone without the box she is a guest again."""
+    a = _make(tmp_path)
+    t = 1_700_000_000.0
+    for i in range(40):  # 10 s squeezed, detector round every 0.25 s
+        guest, waiter = _det(1, 300, 300), _det(2, 330, 300)  # IoU 0.45
+        w = sv.Detections(xyxy=guest.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0]))
+        a.update(sv.Detections.merge([guest, waiter]), t + i * 0.25, waiters=w)
+    assert not a.tracks[1].staff_place  # not locked
+    for i in range(40, 100):  # 15 s alone at the bar, no waiter box
+        a.update(_det(1, 300, 300), t + i * 0.25, waiters=sv.Detections.empty())
+    assert not a.tracks[1].is_staff
+
+
 def test_standing_at_a_table_for_a_few_seconds_is_not_seated(tmp_path):
     """'Menunggu makanan' only once a guest really sits: touching a table < sitting_min_seconds (20) opens nothing."""
     a = _make(tmp_path)

@@ -43,6 +43,12 @@ class TelegramBot
         return config("services.telegram.$key");
     }
 
+    /** Ongoing features (config rcis.features ready=false) send nothing and are left out of the replies. */
+    private function on(string $code): bool
+    {
+        return config("rcis.features.ruang_makan.$code.ready", true);
+    }
+
     public function reply(string $text, CarbonImmutable $now): string
     {
         $parts = preg_split('/\s+/', trim($text));
@@ -111,7 +117,7 @@ class TelegramBot
         $tables = $this->tables($live, $now);
         $waiting = [];
         foreach ($tables as $t) {
-            if ($t['status'] === 'menunggu_makanan' && $t['minutes'] >= $this->cfg('food_late_minutes')) {
+            if ($this->on('R6') && $t['status'] === 'menunggu_makanan' && $t['minutes'] >= $this->cfg('food_late_minutes')) {
                 $waiting[$t['name']] = true;
                 if (! isset($this->lateFood[$t['name']]) && ! $muted) {
                     $out[] = "⚠️ {$t['name']}: menunggu makanan {$t['minutes']} menit.";
@@ -121,7 +127,7 @@ class TelegramBot
         $this->lateFood = $muted ? $this->lateFood : $waiting; // muted: alert after the mute if still late
 
         $ungreeted = [];
-        foreach (array_filter($tables, fn ($t) => $this->ungreeted($t)) as $t) {
+        foreach (array_filter($tables, fn ($t) => $this->on('R13') && $this->ungreeted($t)) as $t) {
             $ungreeted[$t['name']] = true;
             if (! isset($this->notGreeted[$t['name']]) && ! $muted) {
                 $out[] = "👋 {$t['name']}: tamu belum disapa {$t['minutes']} menit.";
@@ -129,14 +135,14 @@ class TelegramBot
         }
         $this->notGreeted = $muted ? $this->notGreeted : $ungreeted;
 
-        $full = $tables && ! array_filter($tables, fn ($t) => $t['status'] === 'kosong');
+        $full = $this->on('R18') && $tables && ! array_filter($tables, fn ($t) => $t['status'] === 'kosong');
         if ($full && ! $this->full && ! $muted) {
             $out[] = '🈵 Restoran penuh: semua '.count($tables).' meja terisi.';
         }
         $this->full = $muted ? $this->full : $full;
 
         $absent = (int) ((json_decode($live->counts_json ?? 'null', true) ?: [])['staff_absent_seconds'] ?? 0);
-        $noStaff = $absent >= 60 * $this->cfg('no_staff_minutes');
+        $noStaff = $this->on('R19') && $absent >= 60 * $this->cfg('no_staff_minutes');
         if ($noStaff && ! $this->noStaff && ! $muted) {
             $out[] = '🧑‍🍳 Ruang makan tanpa pelayan '.intdiv($absent, 60).' menit, padahal ada tamu duduk.';
         }
@@ -183,7 +189,7 @@ class TelegramBot
         return "📍 Sekarang ({$now->format('H:i')})\n"
             ."Orang di dalam: {$live->people_now}\n"
             ."Meja terisi: $busy dari ".count($tables)."\n"
-            ."Menunggu makanan: {$live->tables_waiting_food}\n"
+            .($this->on('R6') ? "Menunggu makanan: {$live->tables_waiting_food}\n" : '')
             ."Mesin: $engine";
     }
 
@@ -191,8 +197,8 @@ class TelegramBot
     {
         $live = DB::table('live_status')->where('id', 1)->first();
         $tables = $this->tables($live, $now);
-        $rows = array_filter($tables, fn ($t) => $t['status'] === 'menunggu_makanan');
-        $greet = array_filter($tables, fn ($t) => $this->ungreeted($t));
+        $rows = array_filter($tables, fn ($t) => $this->on('R6') && $t['status'] === 'menunggu_makanan');
+        $greet = array_filter($tables, fn ($t) => $this->on('R13') && $this->ungreeted($t));
         usort($rows, fn ($a, $b) => $b['minutes'] <=> $a['minutes']);
         if (! $rows && ! $greet) {
             return '✅ Tidak ada meja yang menunggu makanan.';
@@ -216,11 +222,9 @@ class TelegramBot
         $day = $now->locale('id');
 
         return "📊 Rekap {$day->translatedFormat('l, j M Y')} (s.d. {$now->format('H:i')})\n"
-            ."Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\n"
-            ."Jam tersibuk: $busiest\n"
+            .($this->on('R1') ? "Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\nJam tersibuk: $busiest\n" : '')
             .'Meja dipakai: '.collect($s['tables'])->sum('sessions')." kali\n"
-            ."Rata-rata tunggu makanan: $wait\n"
-            .$this->score($s['service'], $last['service']['score'], $day->translatedFormat('l'))
+            .($this->on('R6') ? "Rata-rata tunggu makanan: $wait\n".$this->score($s['service'], $last['service']['score'], $day->translatedFormat('l')) : '')
             .'Meja paling sering: '.($top ? "{$top['table']} ({$top['sessions']} kali)" : '-');
     }
 

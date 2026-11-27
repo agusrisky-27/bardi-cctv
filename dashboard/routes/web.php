@@ -25,6 +25,7 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('can:admin')->group(function () {
         Route::put('/cctv/{cam}', [CameraController::class, 'update'])->whereNumber('cam')->name('cameras.update');
+        Route::post('/cctv/{cam}/kenali-meja', [CameraController::class, 'recalibrate'])->whereNumber('cam')->name('cameras.recalibrate');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');

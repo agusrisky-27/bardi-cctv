@@ -1,6 +1,6 @@
 # Fitur RCIS
 
-Satu-satunya daftar fitur RCIS: cara restoran memilih fitur per CCTV, lalu semua fitur per lokasi dengan statusnya. Diperbarui 25 November 2026 (U9, R24, R29 selesai). Menggantikan `PILIH_FITUR_CCTV.md` (digabung ke sini).
+Satu-satunya daftar fitur RCIS: cara restoran memilih fitur per CCTV, lalu semua fitur per lokasi dengan statusnya. Diperbarui 27 November 2026 (fitur di bawah 80% jadi "Dikembangkan"). Menggantikan `PILIH_FITUR_CCTV.md` (digabung ke sini).
 
 Kode fitur (R6, D3, P2, ...) dipakai di dashboard (`dashboard/config/rcis.php`), di `PEMBAGIAN_TUGAS.md`, dan di `NOTULEN.md`.
 
@@ -8,6 +8,7 @@ Status:
 
 - **Jalan**: sudah dibuat dan lulus test. Catatan menyebut kalau belum diuji di kamera asli.
 - **Sebagian**: sebagian sudah jalan, sisanya disebut di catatan.
+- **Dikembangkan** (sejak 27 Nov): kodenya ada, tapi belum diperkirakan 80–100% benar di rekaman asli. Di form CCTV tampil dengan tanda "Sedang dikembangkan" dan tidak bisa dicentang. Tidak tampil di Beranda/Laporan dan tidak mengirim Telegram. Centang lama tetap tersimpan. Diatur dengan `'ready' => false` di `dashboard/config/rcis.php`. Kembali tampil setelah lolos uji ground truth (lihat `NOTULEN.md` bagian Prioritas 27 November).
 
 Bagian 2 = fitur yang sudah ada. Bagian 3 = rekomendasi fitur berikutnya (belum dibuat), urut dari yang paling layak dikerjakan dulu.
 
@@ -61,25 +62,25 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 
 | Kode | Fitur | Status | Tampil di | Catatan |
 |---|---|---|---|---|
-| R1 | Jumlah pengunjung dan grafik per jam | Jalan | Laporan | Tanpa garis pintu = perkiraan dari jejak orang |
+| R1 | Jumlah pengunjung dan grafik per jam | Dikembangkan | Laporan | 27 Nov: Garis pintu belum digambar: tanpa pintu hanya perkiraan dari jejak orang. Tanpa garis pintu = perkiraan dari jejak orang |
 | R2 | Orang di dalam sekarang | Jalan | Beranda | |
 | R3 | Masuk dan keluar per pintu | Sebagian | Laporan | Garis pintu belum digambar (`scripts/draw_zones.py`) |
-| R4 | Denah meja: kosong, menunggu makanan, sedang makan | Jalan | Beranda | Meja dikenali model, tidak digambar. Meja yang sudah dapat makanan menampilkan "makanan datang setelah N mnt" (26 Nov) |
-| R5 | Papan tugas: meja menunggu makanan, merah setelah 20 menit | Jalan | Beranda | Ikut R6 |
-| R6 | Waktu tunggu makanan | Jalan | Beranda, Laporan | Laporan: panel Makanan (meja dapat makanan, belum terlihat, rata-rata, tercepat, terlama; 26 Nov) |
+| R4 | Denah meja: kosong atau terisi | Jalan | Beranda | Meja dikenali model, tidak digambar. Tombol admin "Kenali ulang meja" (27 Nov) setelah meja dipindah/disatukan. Status menunggu makanan dan sedang makan kembali setelah R6 siap. Meja yang sudah dapat makanan menampilkan "makanan datang setelah N mnt" (26 Nov) |
+| R5 | Papan tugas: meja menunggu makanan, merah setelah 20 menit | Dikembangkan | Beranda | 27 Nov: Ikut R6. |
+| R6 | Waktu tunggu makanan | Dikembangkan | Beranda, Laporan | 27 Nov: Piring yang dibawa pelayan hampir tidak terdeteksi; butuh data (`NOTULEN.md`). Laporan: panel Makanan (meja dapat makanan, belum terlihat, rata-rata, tercepat, terlama; 26 Nov) |
 | R7 | Lama duduk dan perputaran meja | Jalan | Laporan | |
 | R8 | Meja paling sering dipakai | Jalan | Laporan | |
 | R9 | Riwayat per meja, untuk komplain | Jalan | Laporan | |
-| R10 | Pisahkan pelayan dan tamu | Jalan | - | Dipakai fitur lain. Tamu berbaju hitam masih bisa dikira pelayan |
+| R10 | Pisahkan pelayan dan tamu | Sebagian | - | Dipakai fitur lain. Label PELAYAN/tamu di video tetap tampil; angka pelayan di Beranda disembunyikan (ikut R19). Tamu bergaun atau berbaju putih di dekat bar masih dikira pelayan (A5 12 Jul); perlu contoh negatif di training berikutnya |
 | R11 | Ukuran rombongan: sendiri, berdua, 3–4, 5+ | Jalan | Laporan | Tercatat setelah meja ditinggal |
-| R13 | Tamu belum disapa pelayan | Jalan | Beranda, Telegram | 25 Nov. Batas `RCIS_GREET_MINUTES` (5). Belum diuji di klip Baba Bistro |
-| R14 | Lama meja dibersihkan setelah tamu pergi | Jalan | Laporan | Dilihat dari piring sisa, gelas belum. Belum diuji di kamera |
-| R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Jalan | Telegram | `/bersih`, pose bawaan tanpa training |
-| R18 | Peringatan restoran penuh | Jalan | Telegram | 25 Nov. Sekali per masa penuh |
-| R19 | Ruang makan tanpa pelayan ≥ 5 menit | Jalan | Telegram | 25 Nov. Batas `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk |
-| R24 | Skor layanan harian 0–100 | Jalan | Laporan, Telegram | 25 Nov. Tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0), disapa ≤ 5 mnt 30%, meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0) |
-| R28 | Jenis kelamin dan kelompok usia pengunjung | Jalan | Laporan | Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa) |
-| R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Jalan | Laporan | 25 Nov. Ikut centangan R28 |
+| R13 | Tamu belum disapa pelayan | Dikembangkan | Beranda, Telegram | 27 Nov: Bergantung pada pengenalan pelayan. 25 Nov. Batas `RCIS_GREET_MINUTES` (5). Belum diuji di klip Baba Bistro |
+| R14 | Lama meja dibersihkan setelah tamu pergi | Dikembangkan | Laporan | 27 Nov: Bergantung pada piring sisa; belum diuji di kamera. Dilihat dari piring sisa, gelas belum. Belum diuji di kamera |
+| R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Dikembangkan | Telegram | 27 Nov: Belum ada video bersih meja sungguhan. `/bersih`, pose bawaan tanpa training |
+| R18 | Peringatan restoran penuh | Dikembangkan | Telegram | 27 Nov: Belum semua meja terbaca (8 dari ±10 di A5 12 Jul). 25 Nov. Sekali per masa penuh |
+| R19 | Ruang makan tanpa pelayan ≥ 5 menit | Dikembangkan | Telegram | 27 Nov: Tamu berbaju mirip seragam masih dikira pelayan. 25 Nov. Batas `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk |
+| R24 | Skor layanan harian 0–100 | Dikembangkan | Laporan, Telegram | 27 Nov: Ikut R6, R13, R14. 25 Nov. Tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0), disapa ≤ 5 mnt 30%, meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0) |
+| R28 | Jenis kelamin dan kelompok usia pengunjung | Dikembangkan | Laporan | 27 Nov: Akurasi di kamera belum diukur (validasi 75–81%). Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa) |
+| R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Dikembangkan | Laporan | 27 Nov: Ikut R28. 25 Nov. Ikut centangan R28 |
 
 R12 (heatmap area ramai) dihapus 23 Nov karena tidak dipakai dashboard.
 

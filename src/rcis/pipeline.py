@@ -47,6 +47,15 @@ def pause_gap(last: float, now: float) -> float:
     return now - last if now - last > PAUSE_SECONDS else 0.0
 
 
+def take_signal(path: Path) -> bool:
+    """A request file written by the dashboard (e.g. "Kenali ulang meja"): True once, then the file is gone."""
+    try:
+        path.unlink()
+        return True
+    except FileNotFoundError:
+        return False
+
+
 class VideoAnalyticsPipeline:
     """
     Coordinates ingestion, detection, tracking, visualization, and profiling.
@@ -98,6 +107,9 @@ class VideoAnalyticsPipeline:
         self.backup_dir = os.environ.get("RCIS_BACKUP_DIR") or "data/backups"
         self.live = live  # web dashboard state (latest JPEG + counters), None = no web
         self._t0 = time.time()  # wall clock at start; frame timestamps are offsets from it
+        # written by the dashboard button "Kenali ulang meja" (DashboardController::recalibrate)
+        self._recal_file = Path(os.environ.get("RCIS_RUN_DIR") or "data/run") / f"kenali_meja_cctv{camera}"
+        self._last_signal = 0.0
 
     def _clock(self, frame_data: FrameData) -> float:
         """Wall time of a frame: from the DVR clip name (ClipFolderSource), else engine start + video time."""
@@ -305,6 +317,11 @@ class VideoAnalyticsPipeline:
                     continue  # max_fps: less heat on the fanless Mac, analytics need only ~10 FPS
                 last_proc = now
                 last_t = self._clock(frame_data)
+                if now - self._last_signal >= 1.0:  # a stat once a second, not per frame
+                    self._last_signal = now
+                    if take_signal(self._recal_file) and self.analytics is not None:
+                        self.analytics.recalibrate()
+                        logger.info("Kenali ulang meja: meja dibangun ulang dari beberapa detik berikutnya.")
 
                 t_decode_start = time.perf_counter()
                 annotated_frame, tracked_detections = self.process_frame(frame_data)

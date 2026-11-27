@@ -27,8 +27,13 @@ class TelegramBotTest extends TestCase
         return ['name' => $name, 'area' => 'ruangan', 'status' => $status, 'box' => [0, 0, 1, 1], 'guests' => 2, 'seated_seconds' => $seated];
     }
 
-    private function bot(): TelegramBot
+    private function bot(bool $allReady = true): TelegramBot
     {
+        if ($allReady) {  // these tests check the alert logic itself, not which features are still ongoing
+            foreach (['R1', 'R6', 'R13', 'R18', 'R19'] as $code) {
+                config(["rcis.features.ruang_makan.$code.ready" => true]);
+            }
+        }
         config(['services.telegram' => ['food_late_minutes' => 20, 'offline_minutes' => 5, 'open_hour' => 8, 'close_hour' => 17, 'report_at' => '17:30', 'greet_minutes' => 5, 'no_staff_minutes' => 5]]);
 
         return app(TelegramBot::class);
@@ -42,6 +47,17 @@ class TelegramBotTest extends TestCase
         $this->assertStringContainsString('Orang di dalam: 5', $text);
         $this->assertStringContainsString('Meja terisi: 1 dari 2', $text);
         $this->assertStringContainsString('Mesin: online', $text);
+    }
+
+    public function test_ongoing_features_send_no_alerts(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot(false);
+        $late = ['greeted' => false] + $this->table('meja_1', 'menunggu_makanan', 30 * 60);
+        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // late, ungreeted, full, no staff
+        $this->assertSame([], $bot->due($now));
+        $this->assertStringNotContainsString('Menunggu makanan', $bot->reply('/status', $now));
+        $this->assertStringNotContainsString('tunggu makanan', $bot->report($now));
     }
 
     public function test_unknown_command_gets_help(): void

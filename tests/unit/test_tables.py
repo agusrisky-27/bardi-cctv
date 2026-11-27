@@ -282,3 +282,22 @@ def test_seated_guest_hidden_for_ten_seconds_stays_one_visit(tmp_path):
     t = _stay(a, t + 10, 30, (2, 505, 502))  # same box, back after 10 s (old rule: only 3 s)
     a.finalize(t)
     assert a.storage.conn.execute("SELECT COUNT(*), MAX(total_seconds) FROM visits").fetchone() == (1, 70.0)
+
+
+def test_recalibrate_finds_moved_tables_within_seconds(tmp_path):
+    a = _make(tmp_path)  # default refresh: every 300 s
+    t = _feed_tables(a, T0)
+    _feed_tables(a, t, tables=_table(200, 300))  # table moved: without recalibration the old one stays 5 min
+    assert list(a.tables) == ["meja_1"]
+    a.recalibrate()  # "Kenali ulang meja" in the dashboard
+    _feed_tables(a, t + 5, tables=_table(200, 300))
+    assert list(a.tables) == ["meja_2"]
+    assert a.tables["meja_2"]["box"][0] == 100
+
+
+def test_recalibrate_keeps_the_name_of_a_table_moved_a_little(tmp_path):
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    a.recalibrate()
+    _feed_tables(a, t, tables=_table(720, 660))  # nudged 20 px: same table, same number
+    assert list(a.tables) == ["meja_1"]

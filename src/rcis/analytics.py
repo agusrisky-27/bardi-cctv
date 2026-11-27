@@ -33,6 +33,7 @@ STAFF_COLOR, GUEST_COLOR = (200, 120, 255), (80, 200, 80)  # BGR: waiter purple,
 GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
 STAFF_HIDDEN_SECONDS = 10.0  # a waiter box on someone standing where staff vanished this recently = that staff's
 FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still there: the 3 s check goes on
+CROWD_IOU = 0.3  # person box this much on top of another one: whose uniform the waiter box shows is unclear
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
@@ -171,6 +172,7 @@ class RestaurantAnalytics:
         self._table_rounds: List[np.ndarray] = []  # table boxes of each detector round since the last refresh
         self._table_window_t0: Optional[float] = None
         self._next_table = 1
+        self._recalibrate = False  # "Kenali ulang meja": rebuild the tables from the next few rounds
         self.doors = list(doors or [])
         self.storage = storage
         self.tracks: Dict[int, TrackState] = {}
@@ -216,6 +218,11 @@ class RestaurantAnalytics:
             covers_staff = _covers(detections.xyxy, np.array(
                 [st.box for tid, st in self.tracks.items() if st.is_staff and tid not in seen and st.box is not None]
                 + [b for _, b in self._staff_gone]).reshape(-1, 4))
+            # squeezed together (guest pressed to a waiter at the bar, A5 12 Jul): the waiter box and even the
+            # track IDs jump between the two, so these rounds never lock anyone as staff (the share rule still sees them)
+            overlap = sv.box_iou_batch(detections.xyxy, detections.xyxy)
+            np.fill_diagonal(overlap, 0.0)
+            crowded = overlap.max(axis=1) >= CROWD_IOU
             feet = detections.get_anchors_coordinates(ANCHOR)
             inside = {z.name: z.detector.trigger(detections) for z in self.zones if z.kind != "table"}
             inside.update(self._at_table(detections.xyxy))
@@ -236,7 +243,7 @@ class RestaurantAnalytics:
                 counted = waiters is not None and not covers_staff[i]  # a hidden waiter's box is not this person's
                 st.waiter_hits += int(waiter_hit[i] and counted)
                 st.waiter_checks += counted
-                if counted:
+                if counted and not crowded[i]:
                     r = st.waiter_rounds
                     r.append((t, bool(waiter_hit[i])))
                     while len(r) > 1 and r[1][0] <= t - WAITER_LOCK_SECONDS:
@@ -419,8 +426,14 @@ class RestaurantAnalytics:
         if self._table_window_t0 is None:
             self._table_window_t0 = t
         self._table_rounds.append(np.asarray(boxes, dtype=float).reshape(-1, 4))
-        if t - self._table_window_t0 >= self.cfg.table_refresh_seconds or (not self.tables and len(self._table_rounds) >= 5):
+        quick = not self.tables or self._recalibrate  # no tables yet / owner asked: decide after 5 rounds
+        if t - self._table_window_t0 >= self.cfg.table_refresh_seconds or (quick and len(self._table_rounds) >= 5):
+            self._recalibrate = False
             self._refresh_tables(t)
+
+    def recalibrate(self) -> None:
+        """Tables were moved or pushed together: forget the rounds collected so far and rebuild from the next 5."""
+        self._table_rounds, self._table_window_t0, self._recalibrate = [], None, True
 
     def _refresh_tables(self, t: float) -> None:
         """Tables = boxes seen in most detector rounds of the window. Matching old tables keep their name, so

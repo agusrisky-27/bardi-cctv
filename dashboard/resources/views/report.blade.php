@@ -4,14 +4,14 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
+  .stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line);
            border-radius: 10px; }
   .stats > div { padding: 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
   .stats > div:first-child { border-left: 0; }
   .stats .v { font-size: 28px; line-height: 1.05; }
   .stats .v small { font-size: 14px; color: var(--ink-3); font-weight: 500; margin-left: 3px; letter-spacing: 0; }
   .stats .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  @media (max-width: 1000px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 1000px) { .stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .stats > div { border-left: 0; border-top: 1px solid var(--line); } .stats > div:nth-child(-n+2) { border-top: 0; }
     .stats > div:nth-child(even) { border-left: 1px solid var(--line); } }
 
@@ -86,20 +86,35 @@
   <p class="alert err" id="error" hidden></p>
 
   @if ($active === 'ruang_makan')
+  @php($on = fn ($code) => in_array($code, $ticked, true))
+  {{-- Only features judged 80-100% right are shown (ready in config rcis.features); the rest returns once ready --}}
   <section class="stats" aria-label="Ringkasan">
-    <div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pelanggan datang</div><div class="delta" id="d_visitors"></div></div>
-    <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label" title="Jam dengan pelanggan masuk paling banyak.">Jam paling ramai</div></div>
-    <div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
-    <div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>
-    <div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>
-    <div><div class="v num" id="score">-</div><div class="l" id="score_label" title="Tunggu makanan 40%, tamu disapa dalam 5 menit 30%, meja dibersihkan 30%">Skor layanan</div><div class="delta" id="d_score"></div></div>
+    <div><div class="v num" id="sessions">-</div><div class="l" title="Berapa kali meja diduduki tamu.">Meja terpakai</div></div>
+    @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>@endif
+    @if ($on('R11'))<div><div class="v num" id="party">-</div><div class="l" title="Jumlah orang terbanyak yang duduk bersamaan di satu meja.">Rata-rata orang per meja</div></div>@endif
+    @if ($on('R2'))<div><div class="v num" id="peak">-</div><div class="l" title="Orang terbanyak yang terlihat kamera pada saat yang sama.">Paling ramai sekaligus</div></div>@endif
+    @if ($on('R1'))<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pelanggan datang</div><div class="delta" id="d_visitors"></div></div>
+    <div><div class="v num" id="busiest">-</div><div class="l" id="busiest_label" title="Jam dengan pelanggan masuk paling banyak.">Jam paling ramai</div></div>@endif
+    @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
+    <div><div class="v num" id="score">-</div><div class="l" id="score_label">Skor layanan</div><div class="delta" id="d_score"></div></div>@endif
+    @if ($on('R14'))<div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>@endif
   </section>
 
+  @if ($on('R11'))
+  <section class="panel">
+    <div class="panelhead"><div><h2>Ukuran rombongan</h2><p>Berapa orang duduk bersama di satu meja.</p></div></div>
+    <div class="bars" id="group_bars"></div>
+  </section>
+  @endif
+
+  @if ($on('R1'))
   <section class="panel">
     <div class="panelhead"><div><h2 id="series_title">Pelanggan per jam</h2></div></div>
     <div class="chart"><canvas id="c_series" aria-label="Grafik pelanggan masuk dan keluar"></canvas></div>
   </section>
+  @endif
 
+  @if ($on('R6'))
   <section class="panel">
     <div class="panelhead"><div><h2>Makanan</h2></div></div>
     <div class="foodbox">
@@ -110,11 +125,12 @@
       <div><b id="food_slow">-</b><span>Terlama</span></div>
     </div>
   </section>
+  @endif
 
   <section class="panel">
     <div class="panelhead"><div><h2>Meja dan riwayatnya</h2><p>Klik meja untuk melihat riwayatnya.</p></div></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th><th>Rata-rata makanan datang</th></tr></thead>
+      <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th>@if ($on('R6'))<th>Rata-rata makanan datang</th>@endif</tr></thead>
       <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
     </table></div>
   </section>
@@ -172,6 +188,8 @@ const dur = s => s == null ? '-' : s < 60 ? `${Math.round(s)}<small>dtk</small>`
 const durText = s => s == null ? '-' : s < 60 ? `${Math.round(s)} dtk` : s < 3600 ? `${Math.round(s / 60)} mnt` : `${(s / 3600).toFixed(1)} jam`;
 const hm = t => String(t ?? '').slice(11, 16);
 const DINING = @json($active === 'ruang_makan');  // other tabs have no dining elements
+const FOOD = @json(in_array('R6', $ticked, true));  // R6 ongoing: no food column / step
+const GROUPS = @json(\App\Services\StatsService::GROUPS);
 let range = @json($range), picked = null;
 const charts = {};
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -256,25 +274,32 @@ async function loadStats() {
     const label = l => hourly ? `${l}:00` : l.slice(5).split('-').reverse().join('/');
     document.getElementById('range_note').textContent = `Rekap ${@json(strtolower($tabs[$active]))}, ${TITLES[range].toLowerCase()}.`;
     const labels = s.series.labels.map(label), per = hourly ? 'per jam' : 'per hari';
+    const $ = id => document.getElementById(id);
+    const put = (id, html) => { const el = $(id); if (el) countUp(el, html); };  // missing = feature not shown
     if (DINING) {
-      countUp(document.getElementById('visitors'), esc(s.visitors));
-      document.getElementById('visitors_label').title = s.visitors_source === 'pintu'  // door line = exact; else estimate
+      put('sessions', esc(s.tables.reduce((n, t) => n + t.sessions, 0)));
+      put('seated', dur(s.avg_seated_seconds));
+      put('party', s.avg_party == null ? '-' : `${s.avg_party}<small>orang</small>`);
+      put('peak', `${esc(s.peak_people)}<small>orang</small>`);
+      put('visitors', esc(s.visitors));
+      if ($('visitors_label')) $('visitors_label').title = s.visitors_source === 'pintu'  // door line = exact; else estimate
         ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.' : 'Perkiraan dari jejak orang (belum ada garis pintu). Staf tidak dihitung.';
-      countUp(document.getElementById('food_wait'), dur(s.avg_food_wait_seconds));
-      countUp(document.getElementById('seated'), dur(s.avg_seated_seconds));
-      countUp(document.getElementById('cleaned'), dur(s.avg_clean_seconds));
-      countUp(document.getElementById('food_served'), esc(s.food.served));
-      countUp(document.getElementById('food_not_seen'), esc(s.food.not_seen));
-      countUp(document.getElementById('food_avg'), dur(s.avg_food_wait_seconds));
-      countUp(document.getElementById('food_fast'), dur(s.food.fastest_seconds));
-      countUp(document.getElementById('food_slow'), dur(s.food.slowest_seconds));
+      put('food_wait', dur(s.avg_food_wait_seconds));
+      put('cleaned', dur(s.avg_clean_seconds));
+      put('food_served', esc(s.food.served));
+      put('food_not_seen', esc(s.food.not_seen));
+      put('food_avg', dur(s.avg_food_wait_seconds));
+      put('food_fast', dur(s.food.fastest_seconds));
+      put('food_slow', dur(s.food.slowest_seconds));
       const sv = s.service, part = v => v == null ? '-' : v;  // R24
-      countUp(document.getElementById('score'), sv.score == null ? '-' : `${sv.score}<small>/100</small>`);
-      document.getElementById('score_label').title = `Tunggu makanan ${part(sv.food)} (40%), tamu disapa ${part(sv.greet)} (30%), meja dibersihkan ${part(sv.clean)} (30%)`;
-      const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
-      document.getElementById('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
-      document.getElementById('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
-      document.getElementById('series_title').textContent = hourly ? 'Pelanggan per jam' : 'Pelanggan per hari';
+      put('score', sv.score == null ? '-' : `${sv.score}<small>/100</small>`);
+      if ($('score_label')) $('score_label').title = `Tunggu makanan ${part(sv.food)} (40%), tamu disapa ${part(sv.greet)} (30%), meja dibersihkan ${part(sv.clean)} (30%)`;
+      if ($('busiest')) {
+        const peak = s.series.in.reduce((best, v, i, a) => v > a[best] ? i : best, 0);
+        $('busiest_label').textContent = hourly ? 'Jam paling ramai' : 'Hari paling ramai';
+        $('busiest').textContent = s.series.in[peak] ? label(s.series.labels[peak]) : '-';
+        $('series_title').textContent = hourly ? 'Pelanggan per jam' : 'Pelanggan per hari';
+      }
       drawChart('c_series', labels, [['Masuk', s.series.in, '--basil'], ['Keluar', s.series.out, '--line-strong']],
         'Belum ada pelanggan pada rentang ini.');
     }
@@ -308,13 +333,16 @@ async function loadStats() {
     setHTML('gender_bars', bars([['Laki-laki', g.male, '--blue'], ['Perempuan', g.female, '--chili'], ['Tidak diketahui', g.unknown, '--line-strong']], gt));
     setHTML('age_bars', bars([['Anak', a.anak, '--saffron'], ['Dewasa', a.dewasa, '--basil'], ['Tidak diketahui', a.unknown, '--line-strong']], at));
     grow(document.getElementById('gender_bars')); grow(document.getElementById('age_bars'));
+    const gr = s.groups, groupRows = Object.entries(GROUPS).map(([k, name]) => [name, gr[k] ?? 0, '--blue']);
+    setHTML('group_bars', gr.total ? bars(groupRows, gr.total) : '<div class="empty">Belum ada meja yang selesai dipakai pada rentang ini.</div>');
+    grow(document.getElementById('group_bars'));
 
     if (DINING) {
       const max = Math.max(1, ...s.tables.map(t => t.sessions));
       document.getElementById('table_rows').innerHTML = s.tables.map(t =>
         `<tr data-table="${esc(t.table)}" tabindex="0" aria-expanded="false"><td><span class="chev">▸</span>${tableName(t.table)}<span class="more">riwayat</span></td>
          <td><div class="usebar"><span style="${w(`${Math.round(70 * t.sessions / max)}px`)}"></span>${esc(t.sessions)}×</div></td>
-         <td>${durText(t.avg_seated_seconds)}</td><td>${durText(t.avg_wait_seconds)}</td></tr>`).join('')
+         <td>${durText(t.avg_seated_seconds)}</td>${FOOD ? `<td>${durText(t.avg_wait_seconds)}</td>` : ''}</tr>`).join('')
         || '<tr><td colspan="4" class="muted">Belum ada meja yang dipakai pada rentang ini.</td></tr>';
       grow(document.getElementById('table_rows'));
       if (picked) loadHistory(picked, true);
@@ -344,8 +372,8 @@ async function loadHistory(table, quiet = false) {
       const seated = v.left_at ? (new Date(v.left_at.replace(' ', 'T')) - new Date(v.seated_at.replace(' ', 'T'))) / 1000 : null;
       return `<div class="visit">
         <div class="step" style="--c: var(--blue); --k: ${quiet ? -99 : 0}"><time>${hm(v.seated_at)}</time><span>Duduk${v.party_size ? ` <em>${esc(v.party_size)} orang</em>` : ''}</span></div>
-        <div class="step" style="--c: var(--saffron); --k: ${quiet ? -99 : 1}"><time>${v.food_arrived_at ? hm(v.food_arrived_at) : '–'}</time><span>${v.food_arrived_at
-          ? `Makanan datang <em>setelah ${durText(v.wait_seconds)}</em>` : '<em>Makanan belum terlihat</em>'}</span></div>
+        ${FOOD ? `<div class="step" style="--c: var(--saffron); --k: ${quiet ? -99 : 1}"><time>${v.food_arrived_at ? hm(v.food_arrived_at) : '–'}</time><span>${v.food_arrived_at
+          ? `Makanan datang <em>setelah ${durText(v.wait_seconds)}</em>` : '<em>Makanan belum terlihat</em>'}</span></div>` : ''}
         <div class="step" style="--c: var(--basil); --k: ${quiet ? -99 : 2}"><time>${v.left_at ? hm(v.left_at) : '–'}</time><span>${v.left_at
           ? `Pergi <em>lama duduk ${durText(seated)}</em>` : '<em>Masih duduk</em>'}</span></div>
       </div>`;

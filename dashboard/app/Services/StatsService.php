@@ -160,6 +160,7 @@ class StatsService
                     'type' => $a->type, 'zone' => $a->zone_name, 'at' => $a->created_at,
                     'snapshot' => $a->snapshot_path_blurred ? basename($a->snapshot_path_blurred) : null,
                 ]),
+            'avg_party' => $avgOrNull($sessions, 'party_size'), // R11: closed sessions only
             'avg_food_wait_seconds' => $avgOrNull($allSessions, 'wait_seconds'), // includes tables still eating
             'avg_clean_seconds' => $avgOrNull($allSessions, 'clean_seconds'), // R14: only tables left with plates
             'avg_seated_seconds' => ($v = $allSessions->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),

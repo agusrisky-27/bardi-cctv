@@ -28,6 +28,20 @@ class CameraController extends Controller
     }
 
     /** Admin sets where CCTV {cam} hangs, its name, on/off, features and cleaning windows. Changeable any time. */
+    /** "Kenali ulang meja": tables moved or pushed together; the engine of this CCTV rebuilds them (rcis.pipeline.take_signal). */
+    public function recalibrate(int $cam): RedirectResponse
+    {
+        abort_unless($cam >= 1 && $cam <= self::MAX, 404);
+        $dir = config('rcis.run_dir');
+        if (! is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        file_put_contents("$dir/kenali_meja_cctv{$cam}", (string) time());
+
+        return redirect()->route('dashboard', ['cam' => $cam])
+            ->with('status', "CCTV {$cam}: meja dikenali ulang dalam beberapa detik (mesin CCTV harus menyala).");
+    }
+
     public function update(Request $request, int $cam): RedirectResponse
     {
         abort_unless($cam >= 1 && $cam <= min(self::nextId(), self::MAX), 404);
@@ -36,7 +50,8 @@ class CameraController extends Controller
             'location' => ['required', Rule::in(array_keys(config('rcis.locations')))],
             'features' => ['array'],
             // only features of the chosen location: a parking feature on a kitchen camera makes no sense
-            'features.*' => ['string', Rule::in(array_keys($catalog[$request->input('location')] ?? []))],
+            // only ready features of the chosen location (an ongoing one cannot be ticked, not even by hand)
+            'features.*' => ['string', Rule::in(array_keys(array_filter($catalog[$request->input('location')] ?? [], fn ($f) => $f['ready'] ?? true)))],
             'name' => ['nullable', 'string', 'max:60'],
             'enabled' => ['nullable', 'boolean'],
             'cleaning' => ['array', 'max:6'],
@@ -49,8 +64,15 @@ class CameraController extends Controller
         $cleaning = collect($data['cleaning'] ?? [])->filter(fn ($w) => ! empty($w['start']) && ! empty($w['end']))
             ->map(fn ($w) => ['name' => trim($w['name'] ?? '') ?: 'Bersih meja', 'start' => $w['start'], 'end' => $w['end'],
                 'min_ratio' => ((int) ($w['min_percent'] ?? 80)) / 100])->values()->all();
-        $features = array_values(array_unique($data['features'] ?? []));
+        // ongoing features ticked before stay saved: their checkboxes are disabled, so the browser does not send them
+        $old = DB::table('cameras')->where('id', $cam)->first();
+        $ongoing = array_keys(array_filter($catalog[$data['location']], fn ($f) => ! ($f['ready'] ?? true)));
+        $kept = $old && $old->location === $data['location'] ? array_intersect(json_decode($old->features, true) ?: [], $ongoing) : [];
+        $features = array_values(array_unique([...($data['features'] ?? []), ...$kept]));
         sort($features);
+        if (! ($catalog['ruang_makan']['R15']['ready'] ?? true) && $old && $old->location === 'ruang_makan') {
+            $cleaning = json_decode($old->cleaning ?? 'null', true) ?: [];  // R15 form hidden: keep the saved schedule
+        }
 
         DB::table('cameras')->updateOrInsert(['id' => $cam], [
             'location' => $data['location'], 'features' => json_encode($features), 'updated_at' => now(),

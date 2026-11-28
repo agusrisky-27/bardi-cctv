@@ -1,6 +1,60 @@
 # Notulen: video dan data yang perlu dicari
 
-Catatan untuk rekan yang mencari video CCTV dan data. Diperbarui 20 November 2026. Kode fitur (R1, D3, P2, ...) ada di `FITUR.md`.
+Catatan untuk rekan yang mencari video CCTV dan data. Diperbarui 29 November 2026. Kode fitur (R1, D3, P2, ...) ada di `FITUR.md`.
+
+---
+
+## Prioritas 29 November 2026: data untuk fitur ruang makan yang masih terkunci
+
+Ringkasan: semua fitur di bawah sudah ada kodenya, tapi belum ditampilkan di dashboard karena belum terbukti 80% benar. Yang kurang adalah data, bukan kode.
+
+| Fitur | Kenapa terkunci | Yang dibutuhkan (detail di bawah) |
+|---|---|---|
+| R1 tamu lewat pintu, kolom Masuk/Keluar di log per jam | Kamera A5 tidak memperlihatkan satu pintu yang jelas | D1 letak tangga + D2 hitungan manual |
+| R28 jenis kelamin dan usia | Diuji 150 orang: hanya 36% ditebak, pria sering dikira wanita, anak 0 dari 7 dikenali | D3 foto orang dari sudut CCTV |
+| R6 waktu tunggu makanan | Piring yang dibawa pelayan tidak terdeteksi | Bagian A (27 Nov) + D4 catatan pesanan |
+| R14 meja dibersihkan | Piring sisa jarang terdeteksi | Bagian A (27 Nov, piring sisa) + D4 |
+| R19 tanpa pelayan (5 menit), R13 tamu belum disapa | Tamu masih bisa dikira pelayan | Bagian B (27 Nov) + D2 daftar peran |
+| R15 bukti bersih-bersih per jadwal | Belum ada rekaman saat jam bersih-bersih | D5 rekaman pagi |
+
+### D1. Letak tangga / pintu kamera A5 (dari Fajar)
+
+Jejak 1.025 orang di klip 12 Juli muncul dan hilang di 4 tempat: belakang bar, lengkung kanan atas, bukaan teras kanan, dan tepi bawah gambar.
+- Tanya: tangga naik ke lantai 2 ada di sisi mana di gambar kamera A5 (kiri bawah, kanan bawah, atau di luar gambar)?
+- Tanya: lengkung kanan atas menuju ke mana (dapur, ruang lain, atau pintu)? Teras kanan bisa dimasuki dari luar atau tidak?
+- Setelah dijawab, garis pintu digambar sekali dan R1 diuji.
+
+### D2. Hitungan manual untuk uji (dari klip 12 Juli, boleh dikerjakan siapa saja)
+
+- 30 menit rekaman: catat setiap orang yang naik/turun tangga (jam, arah, tamu atau pelayan). Dipakai untuk menguji R1.
+- Di 30 menit yang sama: catat jam-jam saat tidak ada pelayan sama sekali di area meja (barista di belakang bar tidak dihitung). Dipakai untuk menguji R19.
+
+### D3. Foto orang untuk jenis kelamin dan usia (R28)
+
+Hasil uji 28 November (150 orang, klip 12 Juli 12:00–13:17, dilabeli manual tanpa melihat tebakan mesin):
+- Jenis kelamin: ditebak 43 dari 118 (36%); benar 36 dari 43 (84%, rentang 70–92%). Dari 13 pria yang ditebak, 6 dikira wanita.
+- Usia: ditebak 67 dari 128 (52%); benar 59 dari 67 (88%), tapi anak 0 dari 7 dikenali.
+- Data publik yang punya kelas anak (PA-100K) sudah dipakai. Masalahnya sudut kamera: CCTV melihat dari atas dan jauh.
+
+Yang dibutuhkan:
+- ±600 potongan foto orang dari kamera A5 dan A16, **hari selain 12 Juli** (12 Juli khusus uji), siang dan malam.
+- Minimal 60 anak dan jumlah pria kira-kira sama dengan wanita.
+- Label tiap foto: pria / wanita / tidak jelas, dan anak / dewasa. Claude bisa membuat halaman label yang sama seperti uji 28 November.
+- **Izin:** foto disimpan sampai training selesai, wajah terlihat, jadi hanya di Mac tim dan Roboflow private. Perlu persetujuan user sebelum dibuat.
+- Training sekali di Colab (PA-100K + foto sendiri), lalu diuji ulang dengan 150 orang yang sama dari 12 Juli.
+
+### D4. Catatan pesanan restoran (untuk R6 dan R14)
+
+Untuk 20–30 pesanan di hari yang rekamannya ada, catat:
+- Nomor meja, jumlah orang, jam pesan, jam makanan pertama sampai di meja.
+- Jam tamu pergi dan jam meja selesai dibersihkan (piring diangkat).
+- Kalau kasir/POS sudah mencatat jam pesan, cukup ekspor datanya.
+
+### D5. Rekaman jam bersih-bersih (R15)
+
+- Rekaman kamera A5 atau A16 di jam bersih-bersih pagi (misalnya 07:30–08:30), saat meja dilap. Minimal 2 hari.
+- Kalau belum ada: video simulasi di kantor (meja dilap 1–2 menit dari sudut kamera yang mirip), cukup untuk menguji aturannya dulu.
+- Pesan Telegram yang akan dikirim: "selesai" sekali saat cukup meja terdeteksi dibersihkan, atau "belum terdeteksi" di jam batas (+ catatan bila kamera mati sebagian waktu).
 
 ---
 

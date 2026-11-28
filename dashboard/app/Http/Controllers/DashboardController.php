@@ -70,7 +70,7 @@ class DashboardController extends Controller
     }
 
     /** Ticked features minus the ones hidden until tested (config rcis.features ready=false). */
-    private static function ready(array $codes): array
+    public static function ready(array $codes): array
     {
         $hidden = collect(config('rcis.features'))->flatMap(fn ($f) => $f)->filter(fn ($f) => ! ($f['ready'] ?? true))->keys()->all();
         return array_values(array_diff($codes, $hidden));
@@ -89,6 +89,16 @@ class DashboardController extends Controller
 
         $camOf = $cams->groupBy('location')->map(fn ($c) => $c->first()->id)->all();  // uji.sh demo: which engine to run
         return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'tabs' => $tabs, 'active' => $active, 'camOf' => $camOf]);
+    }
+
+    /** "Simpan PDF": the dining report as a tidy document (tables like a spreadsheet), printed by the browser. */
+    public function reportPdf(Request $request, StatsService $service): View
+    {
+        $range = $this->range($request);
+        $ticked = self::ready(DB::table('cameras')->where('location', 'ruang_makan')->pluck('features')
+            ->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
+
+        return view('report-pdf', ['s' => $service->stats($range), 'rangeLabel' => StatsService::RANGES[$range], 'ticked' => $ticked]);
     }
 
     public function stats(Request $request, StatsService $service): JsonResponse

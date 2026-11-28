@@ -16,6 +16,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/laporan', [DashboardController::class, 'report'])->name('report');
+    Route::get('/laporan/pdf', [DashboardController::class, 'reportPdf'])->name('report.pdf');
     Route::get('/stats', [DashboardController::class, 'stats'])->name('stats');
     Route::get('/meja/{table}', [DashboardController::class, 'history'])->name('history');
     Route::get('/media/dapur', [DashboardController::class, 'kitchenVideo'])->name('kitchen-video');

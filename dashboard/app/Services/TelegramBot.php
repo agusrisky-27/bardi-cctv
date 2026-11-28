@@ -223,7 +223,7 @@ class TelegramBot
 
         return "📊 Rekap {$day->translatedFormat('l, j M Y')} (s.d. {$now->format('H:i')})\n"
             .($this->on('R1') ? "Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\nJam tersibuk: $busiest\n" : '')
-            ."Pelanggan duduk: {$s['customers']} orang ({$s['parties']} rombongan)\n"
+            ."Pelanggan duduk: {$s['customers']} orang ({$s['parties']} kunjungan meja)\n"
             .'Meja dipakai: '.collect($s['tables'])->sum('sessions')." kali\n"
             .($this->on('R6') ? "Rata-rata tunggu makanan: $wait\n".$this->score($s['service'], $last['service']['score'], $day->translatedFormat('l')) : '')
             .'Meja paling sering: '.($top ? "{$top['table']} ({$top['sessions']} kali)" : '-');

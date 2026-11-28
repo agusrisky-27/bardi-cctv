@@ -88,7 +88,10 @@
           <button data-range="{{ $key }}" aria-pressed="{{ $key === $range ? 'true' : 'false' }}">{{ $label }}</button>
         @endforeach
       </div>
-      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range]) }}">@include('icon', ['n' => 'download']) Unduh rekap</a>
+      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range]) }}" title="File CSV, terbuka di Excel">@include('icon', ['n' => 'download']) Unduh Excel</a>
+      @if ($active === 'ruang_makan')
+      <a class="btn" id="pdf_link" href="{{ route('report.pdf', ['range' => $range]) }}" target="_blank" rel="noopener" title="Laporan rapi berbentuk tabel; dialog cetak terbuka, pilih Simpan sebagai PDF">Simpan PDF</a>
+      @endif
     </div>
   </div>
 
@@ -101,11 +104,11 @@
   <section class="stats" aria-label="Ringkasan">
     @if ($on('R11'))
     <div><div class="v num" id="customers">-</div><div class="l" title="Orang yang duduk di meja (paling banyak orang duduk bersamaan per rombongan). Orang yang bolak-balik tanpa duduk lagi tidak dihitung dua kali.">Pelanggan duduk</div><div class="delta" id="d_customers"></div></div>
-    <div><div class="v num" id="parties">-</div><div class="l" title="Satu rombongan = satu kali meja diduduki.">Rombongan</div><div class="delta" id="d_parties"></div></div>
-    <div><div class="v num" id="party">-</div><div class="l" title="Pelanggan duduk dibagi rombongan.">Orang per rombongan</div><div class="delta" id="d_party"></div></div>
+    <div><div class="v num" id="parties">-</div><div class="l" title="Satu kunjungan = satu kali meja diduduki, sendiri, berdua, atau rombongan (3 orang atau lebih).">Kunjungan meja</div><div class="delta" id="d_parties"></div></div>
+    <div><div class="v num" id="party">-</div><div class="l" title="Pelanggan duduk dibagi kunjungan meja.">Orang per meja</div><div class="delta" id="d_party"></div></div>
     @endif
     @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>@endif
-    <div><div class="v num" id="table_use">-</div><div class="l" title="Rombongan dibagi jumlah meja yang terpakai pada rentang ini.">Tiap meja dipakai</div></div>
+    <div><div class="v num" id="table_use">-</div><div class="l" title="Kunjungan meja dibagi jumlah meja yang terpakai pada rentang ini.">Tiap meja dipakai</div></div>
     @if ($on('R1'))<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Tamu lewat pintu</div><div class="delta" id="d_visitors"></div></div>@endif
     @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
     <div><div class="v num" id="score">-</div><div class="l" id="score_label">Skor layanan</div><div class="delta" id="d_score"></div></div>@endif
@@ -120,12 +123,12 @@
   @if ($on('R11'))
   <section class="panel">
     <div class="panelhead"><div><h2 id="seated_title">Pelanggan duduk per jam</h2><p>Klik batang untuk melihat meja dan jamnya.</p></div></div>
-    <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan rombongan"></canvas></div>
+    <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan kunjungan meja"></canvas></div>
     <div id="hour_sessions"></div>
   </section>
 
   <section class="panel">
-    <div class="panelhead"><div><h2>Ukuran rombongan</h2><p>Berapa orang duduk bersama di satu meja.</p></div></div>
+    <div class="panelhead"><div><h2>Datang berapa orang</h2><p>Berapa orang duduk bersama di satu meja. Rombongan = 3 orang atau lebih.</p></div></div>
     <div class="foodbox" id="group_nums"></div>
   </section>
   @endif
@@ -288,26 +291,10 @@ function delta(id, now, prev, label, {dur: isDur = false, pts = false, abs = fal
   if (better) el.classList.add((diff > 0) === (better === 'up') ? 'good' : 'bad');
 }
 
-// "Yang perlu diketahui": plain sentences from the numbers on this page, each one checkable below it
+// "Yang perlu diketahui": sentences built by the server (StatsService::insights, same as the PDF)
 let lastStats = null, shownBucket = null;
-function insights(s, labels, hourly) {
-  const out = [], p = s.previous, people = s.seated_series.people, parties = s.seated_series.parties;
-  if (!s.parties) return '<li class="muted">Belum ada pelanggan duduk pada rentang ini.</li>';
-  const top = people.reduce((best, v, i) => v > people[best] ? i : best, 0);
-  const when = hourly ? `jam ${labels[top]}–${String(+labels[top].slice(0, 2) + 1).padStart(2, '0')}:00` : `tanggal ${labels[top]}`;
-  out.push(`Paling ramai ${when}: <b>${parties[top]} rombongan, ${people[top]} orang</b>. Atur jumlah pelayan di jam ini.`
-    + `<button type="button" data-bucket="${top}">Lihat mejanya</button>`);
-  if (p.customers != null) {
-    const d = s.customers - p.customers;
-    out.push(`Pelanggan duduk <b>${s.customers}</b>, ${d === 0 ? 'sama dengan' : d > 0 ? `naik <b>${d}</b> dari` : `turun <b>${-d}</b> dari`} ${p.label.replace(/^dari /, '')} (${p.customers}).`);
-  }
-  const gr = s.groups, best = Object.keys(GROUPS).reduce((b, k) => (gr[k] ?? 0) > (gr[b] ?? 0) ? k : b, 'sendiri');
-  out.push(`Paling banyak datang <b>${GROUPS[best].toLowerCase()}</b>: ${gr[best]} dari ${gr.total} rombongan (${Math.round(100 * gr[best] / gr.total)}%).`);
-  const t = s.tables[0];
-  if (t) out.push(`${tableName(t.table)} paling sering dipakai: <b>${t.sessions} kali</b>${t.avg_seated_seconds ? `, rata-rata ${durText(t.avg_seated_seconds)}` : ''}.`);
-  if (s.parties < 5) out.push(`<span class="note">Data masih sedikit (${s.parties} rombongan): anggap sebagai gambaran awal.</span>`);
-  return out.map(x => `<li>${x}</li>`).join('');
-}
+const insights = s => (s.insights || []).map(i => `<li${i.note ? ' class="note"' : ''}>${i.html}`
+  + (i.bucket != null ? `<button type="button" data-bucket="${i.bucket}">Lihat mejanya</button>` : '') + '</li>').join('');
 // the parties behind one bar of the chart: the proof under every number
 function showBucket(i) {
   const box = document.getElementById('hour_sessions');
@@ -318,7 +305,7 @@ function showBucket(i) {
   const len = r => r.left_at ? durText((new Date(r.left_at.replace(' ', 'T')) - new Date(r.seated_at.replace(' ', 'T'))) / 1000) : 'masih duduk';
   box.innerHTML = `<div class="table-wrap"><table><thead><tr><th>${hourly ? 'Jam ' : 'Tanggal '}${esc(labels[i])}: meja</th><th>Duduk</th><th>Pergi</th><th>Orang</th><th>Lama</th></tr></thead><tbody>`
     + (rows.map(r => `<tr><td>${tableName(r.table)}</td><td>${hm(r.seated_at)}</td><td>${r.left_at ? hm(r.left_at) : '–'}</td><td>${esc(r.party)}</td><td>${len(r)}</td></tr>`).join('')
-      || '<tr><td colspan="5" class="muted">Tidak ada rombongan duduk di sini.</td></tr>') + '</tbody></table></div>';
+      || '<tr><td colspan="5" class="muted">Tidak ada tamu duduk di sini.</td></tr>') + '</tbody></table></div>';
 }
 
 async function loadStats() {
@@ -356,7 +343,7 @@ async function loadStats() {
         'Belum ada tamu lewat pintu pada rentang ini.');
       if ($('seated_title')) $('seated_title').textContent = `Pelanggan duduk ${per}`;
       lastStats = {s, labels, hourly};
-      drawChart('c_seated', labels, [['Pelanggan duduk', s.seated_series.people, '--blue'], ['Rombongan', s.seated_series.parties, '--line-strong']],
+      drawChart('c_seated', labels, [['Pelanggan duduk', s.seated_series.people, '--blue'], ['Kunjungan meja', s.seated_series.parties, '--line-strong']],
         'Belum ada pelanggan duduk pada rentang ini.', false, showBucket);
       if (shownBucket != null) showBucket(shownBucket);
       const g = s.gender, a = s.age;
@@ -365,7 +352,7 @@ async function loadStats() {
       const gr = s.groups;
       if ($('group_nums')) $('group_nums').innerHTML = Object.entries(GROUPS).map(([k, name]) =>
         `<div><b>${esc(gr[k] ?? 0)}<small>${gr.total ? Math.round(100 * (gr[k] ?? 0) / gr.total) : 0}%</small></b><span>${esc(name)}</span></div>`).join('');
-      if ($('insights')) $('insights').innerHTML = insights(s, labels, hourly);
+      if ($('insights')) $('insights').innerHTML = insights(s);
     }
     drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],
@@ -448,6 +435,7 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   shownBucket = null;  // other range = other hours/days
   const hs = document.getElementById('hour_sessions'); if (hs) hs.innerHTML = '';
   document.getElementById('export_link').href = `{{ route('export') }}?range=${range}`;
+  const pdf = document.getElementById('pdf_link'); if (pdf) pdf.href = `{{ route('report.pdf') }}?range=${range}`;
   document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', x === b));
   entrance = !calm;
   loadStats();

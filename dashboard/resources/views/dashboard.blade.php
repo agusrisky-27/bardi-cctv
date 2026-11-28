@@ -65,16 +65,29 @@
   /* right panel = exactly as tall as the camera panel (no empty black area); its content scrolls up/down when many tables */
   @media (min-width: 1081px) { .floor > .panel.floor-side { contain: size; } }
   .sidebody { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
-  .planwrap { flex: 1 0 115px; min-height: 115px; display: flex; overflow: hidden; border-radius: 8px; }
-  .plan { position: relative; width: 100%; height: 100%; min-height: 115px; background: var(--surface-2); border-radius: 8px; overflow: hidden;
+  .planwrap { flex: none; border-radius: 8px; }
+  /* real floor plan: every table exactly where and as big as its box in the camera picture; aspect = the cropped picture */
+  .plan { position: relative; width: 100%; aspect-ratio: var(--ar, 16 / 9); min-height: 115px; background: var(--surface-2); border-radius: 8px; overflow: hidden;
           background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
           background-size: 20px 20px; }
   .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--ink-3); }
-  .tbl { position: absolute; transform: translate(-50%, -50%); min-width: 24px; min-height: 22px; padding: 0 4px;
-         border: 1.5px solid var(--c); background: var(--cs); border-radius: 5px; display: grid; place-items: center;
-         font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; transition: background-color .3s, border-color .3s; }
-  .tbl small { display: block; font-size: 10.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
-  .tbl.has-guests { min-height: 30px; min-width: 38px; }
+  .tbl { position: absolute; container-type: size; overflow: visible; border-radius: 7px; border: 1.5px solid var(--c);
+         background: color-mix(in srgb, var(--cs) 85%, transparent); display: grid; place-items: center; align-content: center; gap: 3px;
+         transition: background-color .3s, border-color .3s, box-shadow .2s; }
+  .tbl.s-kosong { border-style: dashed; background: color-mix(in srgb, var(--cs) 35%, transparent); }
+  .tbl:hover { z-index: 5; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
+  .tbl .no { position: absolute; top: 3px; left: 3px; padding: 0 5px; border-radius: 4px; background: var(--surface); border: 1px solid var(--c);
+             font-size: 11px; font-weight: 700; line-height: 16px; color: var(--ink); }
+  .tbl .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 90%; }
+  .tbl .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--surface); }
+  .tbl .cnt { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+  /* small (far) table: the count moves to a bubble on its corner, so "2" is still readable */
+  .tbl .badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+                background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+                box-shadow: 0 0 0 2px var(--surface-2); }
+  @container (min-width: 71px) and (min-height: 47px) { .tbl .badge { display: none; } }
+  @container (max-width: 70px) or (max-height: 46px) { .tbl .cnt { display: none; } }
+  @container (max-width: 34px) or (max-height: 28px) { .tbl .dots { display: none; } .tbl .no { top: 50%; left: 50%; transform: translate(-50%, -50%); } }
   .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
   .tgrid { flex: none; display: grid; gap: 6px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
   .tcard { border-left: 3px solid var(--c); background: var(--cs); border-radius: 6px; padding: 6px 9px; min-width: 0;
@@ -100,6 +113,7 @@
 
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
   .sw { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--c); background: var(--cs); flex: none; }
   .s-kosong { --c: var(--basil); --cs: var(--basil-soft); }
   .s-menunggu_makanan { --c: var(--saffron); --cs: var(--saffron-soft); }
@@ -238,7 +252,7 @@
     <section class="daystrip" aria-label="Pelanggan hari ini" style="--cols: {{ (in_array('R11', $today, true) ? 2 : 0) + (in_array('R1', $today, true) ? 1 : 0) }}">
       @if (in_array('R11', $today, true))
         <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Orang yang duduk di meja sejak pagi. Bolak-balik tanpa duduk lagi tidak dihitung dua kali.</div></div>
-        <div><div class="v num" data-today="parties">-</div><div class="l">Rombongan hari ini</div><div class="hint">Satu rombongan = satu kali meja diduduki.</div></div>
+        <div><div class="v num" data-today="parties">-</div><div class="l">Kunjungan meja hari ini</div><div class="hint">Satu kunjungan = satu kali meja diduduki (sendiri, berdua, atau rombongan 3+).</div></div>
       @endif
       @if (in_array('R1', $today, true))
         <div><div class="v num" data-today="visitors">-</div><div class="l">Tamu lewat pintu hari ini</div><div class="hint">Termasuk yang tidak duduk. Pelayan tidak dihitung.</div></div>
@@ -272,6 +286,7 @@
             @else
             <span><i class="sw s-terisi"></i>Terisi</span>
             @endif
+            <span><i class="dot"></i>1 orang duduk</span>
           </div>
         </div>
         @can('admin')
@@ -382,18 +397,22 @@ function renderPlan(p, tables, on) {  // floor plan (where the tables are) + sta
     list.innerHTML = '';
     return;
   }
-  // crop to the tables with breathing room, then draw each table centered so small distant tables stay readable
+  // crop to the tables with a little room; tables keep their real place and size from the camera picture (user 2026-11-28)
   const bx = tables.map(t => t.box.map(v => Math.min(1, Math.max(0, v))));
-  const pad = 0.05, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
+  const pad = 0.03, X1 = Math.max(0, Math.min(...bx.map(b => b[0])) - pad), Y1 = Math.max(0, Math.min(...bx.map(b => b[1])) - pad);
   const X2 = Math.min(1, Math.max(...bx.map(b => b[2])) + pad), Y2 = Math.min(1, Math.max(...bx.map(b => b[3])) + pad);
-  const SHRINK = 0.62;
-  plan.innerHTML = tables.map((t, k) => {
-    const [a, b, c, d] = bx[k], cx = (a + c) / 2, cy = (b + d) / 2, w = (c - a) * SHRINK, h = (d - b) * SHRINK;
-    const CX = (cx - X1) / (X2 - X1) * 100, CY = (cy - Y1) / (Y2 - Y1) * 100;
-    const W = w / (X2 - X1) * 100, H = h / (Y2 - Y1) * 100, st = statusOf(t);
+  plan.style.setProperty('--ar', `${((X2 - X1) * 16).toFixed(3)} / ${((Y2 - Y1) * 9).toFixed(3)}`);  // 16:9 camera
+  const order = tables.map((t, k) => k).sort((i, j) => {  // big (near) tables first, small far ones on top of them
+    const area = k => (bx[k][2] - bx[k][0]) * (bx[k][3] - bx[k][1]);
+    return area(j) - area(i);
+  });
+  plan.innerHTML = order.map(k => {
+    const t = tables[k], [a, b, c, d] = bx[k], st = statusOf(t);
     const n = t.status === 'kosong' ? 0 : +t.guests || 0;  // people seated at this table right now
-    return `<div class="tbl s-${st}${n ? ' has-guests' : ''}" style="left:${CX}%;top:${CY}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}${n ? `, ${n} orang` : ''}">`
-      + `<span>${esc(String(t.name).replace(/^meja_/, ''))}${n ? `<small>${n} org</small>` : ''}</span></div>`;
+    const L = (a - X1) / (X2 - X1) * 100, T = (b - Y1) / (Y2 - Y1) * 100, W = (c - a) / (X2 - X1) * 100, H = (d - b) / (Y2 - Y1) * 100;
+    const dots = n ? `<span class="dots">${'<i></i>'.repeat(Math.min(n, 8))}</span><span class="cnt">${n} org</span><span class="badge">${n}</span>` : '';
+    return `<div class="tbl s-${st}" style="left:${L}%;top:${T}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}${n ? `, ${n} orang duduk` : ''}">`
+      + `<span class="no">${esc(String(t.name).replace(/^meja_/, ''))}</span>${dots}</div>`;
   }).join('');
   list.style.gridTemplateRows = `repeat(${Math.ceil(tables.length / 2)}, auto)`;
   list.innerHTML = tables.map(t => {

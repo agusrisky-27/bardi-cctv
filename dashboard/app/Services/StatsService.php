@@ -21,14 +21,14 @@ class StatsService
     private const AGE_STORED = ['anak' => ['anak'], 'dewasa' => ['dewasa', 'lansia']];
 
     /** party_size -> group kind */
-    public const GROUPS = ['sendiri' => 'Sendiri (1)', 'berdua' => 'Berdua (2)', 'kelompok' => 'Kelompok (3-4)', 'rombongan' => 'Rombongan (5+)'];
+    // user 2026-11-28: 3 or more people at one table = rombongan (the 3-4 / 5+ split was confusing; 5+ almost never seen)
+    public const GROUPS = ['sendiri' => 'Sendiri (1)', 'berdua' => 'Berdua (2)', 'rombongan' => 'Rombongan (3+)'];
 
     public static function group(int $party): string
     {
         return match (true) {
             $party <= 1 => 'sendiri',
             $party === 2 => 'berdua',
-            $party <= 4 => 'kelompok',
             default => 'rombongan',
         };
     }
@@ -88,7 +88,7 @@ class StatsService
             ? CarbonImmutable::parse($s->left_at)->diffInSeconds(CarbonImmutable::parse($s->seated_at), true) : null;
         $byGroup = $sessions->groupBy(fn ($s) => self::group((int) $s->party_size));
 
-        return [
+        $s = [
             'range' => $range, 'start' => $start, 'end' => $end, 'bucket' => $bucket, 'previous' => $previous,
             'service' => $this->service($allSessions, min(CarbonImmutable::parse($end), $now ?? CarbonImmutable::now())),
             // R6: tables that got food vs not seen yet (still waiting, or plate not recognised), fastest / slowest wait
@@ -176,6 +176,62 @@ class StatsService
             'avg_clean_seconds' => $avgOrNull($allSessions, 'clean_seconds'), // R14: only tables left with plates
             'avg_seated_seconds' => ($v = $allSessions->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),
         ];
+        if ($previous) {  // not for the previous period itself
+            $s['insights'] = $this->insights($s);
+        }
+
+        return $s;
+    }
+
+    /** "12 mnt" / "1.5 jam": same as durText in the pages */
+    public static function duration(?float $sec): string
+    {
+        return $sec === null ? '-' : ($sec < 60 ? round($sec).' dtk' : ($sec < 3600 ? round($sec / 60).' mnt' : number_format($sec / 3600, 1).' jam'));
+    }
+
+    /**
+     * "Yang perlu diketahui" (Laporan + PDF): plain sentences from the dining numbers, each one checkable below it.
+     * bucket = index of the busiest hour/day, so the page can open the tables behind it. Only seated-customer
+     * features (R11/R7/R4), which are ready; html is built from numbers and escaped table names only.
+     *
+     * @return list<array{html: string, bucket: ?int, note?: bool}>
+     */
+    public function insights(array $s): array
+    {
+        if (! $s['parties']) {
+            return [['html' => 'Belum ada pelanggan duduk pada rentang ini.', 'bucket' => null, 'note' => true]];
+        }
+        $people = $s['seated_series']['people'];
+        $parties = $s['seated_series']['parties'];
+        $top = array_keys($people, max($people))[0];
+        $label = $s['series']['labels'][$top];
+        $when = $s['bucket'] === 'hour' ? sprintf('jam %s:00–%02d:00', $label, (int) $label + 1)
+            : 'tanggal '.implode('/', array_reverse(explode('-', substr($label, 5))));
+        $out = [['html' => "Paling ramai {$when}: <b>{$parties[$top]} kunjungan meja, {$people[$top]} orang</b>. Atur jumlah pelayan di jam ini.",
+            'bucket' => $top]];
+        $p = $s['previous'];
+        if ($p['customers'] !== null) {
+            $d = $s['customers'] - $p['customers'];
+            $change = $d === 0 ? 'sama dengan' : ($d > 0 ? "naik <b>{$d}</b> dari" : 'turun <b>'.(-$d).'</b> dari');
+            $out[] = ['html' => "Pelanggan duduk <b>{$s['customers']}</b>, {$change} ".preg_replace('/^dari /', '', $p['label'])." ({$p['customers']}).",
+                'bucket' => null];
+        }
+        $g = $s['groups'];
+        $best = 'sendiri';
+        foreach (array_keys(self::GROUPS) as $k) {
+            $best = $g[$k] > $g[$best] ? $k : $best;  // tie: the smaller size, as listed
+        }
+        $out[] = ['html' => 'Paling banyak datang <b>'.e(mb_strtolower(self::GROUPS[$best]))."</b>: {$g[$best]} dari {$g['total']} kunjungan meja ("
+            .round(100 * $g[$best] / $g['total']).'%).', 'bucket' => null];
+        if ($t = $s['tables'][0] ?? null) {
+            $out[] = ['html' => e(preg_replace('/^meja_/', 'Meja ', $t['table'])).' paling sering dipakai: <b>'.$t['sessions'].' kali</b>'
+                .($t['avg_seated_seconds'] ? ', rata-rata '.self::duration($t['avg_seated_seconds']) : '').'.', 'bucket' => null];
+        }
+        if ($s['parties'] < 5) {
+            $out[] = ['html' => "Data masih sedikit ({$s['parties']} kunjungan meja): anggap sebagai gambaran awal.", 'bucket' => null, 'note' => true];
+        }
+
+        return $out;
     }
 
     /**

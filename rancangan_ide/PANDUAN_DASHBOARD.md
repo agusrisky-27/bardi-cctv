@@ -23,7 +23,7 @@ Di bagian atas ada **tab CCTV 1, 2, 3**. Tiap tab menampilkan hanya fitur yang d
 - R2 orang di dalam,
 - R4 meja kosong/terisi,
 - R7 lama duduk,
-- R11 ukuran rombongan.
+- R11 ukuran kunjungan meja (sendiri / berdua / rombongan 3+).
 
 Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di tabel bawah tetap dicatat, dan muncul lagi setelah fiturnya lolos uji.
 
@@ -31,7 +31,7 @@ Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di ta
 |---|---|---|
 | Perlu ditangani sekarang (sedang dikembangkan) | Kartu meja yang menunggu makanan. Merah = lewat 20 menit, atau tamu belum disapa pelayan ≥ 5 menit | R6, R13 |
 | Angka sekarang | Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
-| Hari ini (ruang makan) | **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **rombongan hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan | R11 (R1) |
+| Hari ini (ruang makan) | **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **kunjungan meja hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan | R11 (R1) |
 | Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
 | Denah meja | Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi. Kotak meja yang terisi menulis jumlah orang yang sedang duduk (misalnya "8 / 2 org"), kartu status menulis "Terisi · 2 org · 5 mnt". Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja** | R4 |
 | Parkiran | Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan | P8, P1 |
@@ -53,7 +53,8 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 1. Klik **Laporan** di menu kiri.
 2. Pilih **tab lokasi** di atas: Ruang makan / Dapur / Parkiran (hanya lokasi yang punya CCTV).
 3. Pilih **rentang waktu**: Hari ini, Kemarin, 7 hari terakhir, 30 hari terakhir. Semua angka dan grafik ikut berganti.
-4. Klik **Unduh rekap** untuk file CSV (bisa dibuka di Excel).
+4. **Unduh Excel**: file CSV (langsung terbuka di Excel), isinya sama dengan yang tampil di Laporan: ringkasan, per jam/hari, ukuran kunjungan meja, per area, dan **daftar setiap kunjungan meja** (meja, jam duduk, jam pergi, jumlah orang, lama) untuk dicocokkan dengan catatan pesanan restoran. Fitur yang sedang dikembangkan tidak ikut.
+   **Simpan PDF** (tab Ruang makan): membuka tab baru berisi **laporan berbentuk dokumen** (seperti Excel yang tertata): 1. Ringkasan (nilai, periode sebelumnya, selisih), 2. Yang perlu diketahui, 3. Pelanggan duduk per jam, 4. Datang berapa orang, 5. Per meja, 6. Daftar kunjungan meja, dan cara menghitung. Warnanya mengikuti tema layar. Dialog cetak terbuka otomatis: pilih "Simpan sebagai PDF" (centang "Background graphics" kalau warnanya hilang).
 5. Halaman menyegarkan diri tiap 30 detik.
 
 ### Isi tab Ruang makan (sejak 28 November)
@@ -62,10 +63,10 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 
 | Bagian | Artinya |
 |---|---|
-| Ringkasan | **Pelanggan duduk**, **rombongan**, **orang per rombongan**: masing-masing dengan perbandingan angka asli, misalnya "▲ 6 dari minggu lalu (31)". Lalu **rata-rata lama duduk** dan **tiap meja dipakai** (rombongan dibagi meja yang terpakai). Arahkan kursor ke judul angka untuk cara hitungnya |
+| Ringkasan | **Pelanggan duduk**, **kunjungan meja**, **orang per meja**: masing-masing dengan perbandingan angka asli, misalnya "▲ 6 dari minggu lalu (31)". Lalu **rata-rata lama duduk** dan **tiap meja dipakai** (rombongan dibagi meja yang terpakai). Arahkan kursor ke judul angka untuk cara hitungnya |
 | Yang perlu diketahui | Kalimat otomatis dari angka di halaman: jam paling ramai (+ tombol "Lihat mejanya"), naik/turun pelanggan dibanding minggu lalu, ukuran rombongan terbanyak, meja paling sering dipakai. Kalau rombongan < 5, ada peringatan "data masih sedikit" |
-| Pelanggan duduk per jam | Batang biru = orang, abu-abu = rombongan. **Klik batang** → daftar meja di jam itu (meja, jam duduk, jam pergi, jumlah orang, lama). Ini bukti di balik setiap angka |
-| Ukuran rombongan | Angka biasa: sendiri / berdua / 3–4 / 5+ orang, dengan persennya |
+| Pelanggan duduk per jam | Batang biru = orang, abu-abu = kunjungan meja. **Klik batang** → daftar meja di jam itu (meja, jam duduk, jam pergi, jumlah orang, lama). Ini bukti di balik setiap angka |
+| Datang berapa orang | Angka biasa: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja), dengan persennya. "Kunjungan meja" = setiap kali meja diduduki, apa pun ukurannya |
 | Pelanggan (sedang dikembangkan) | Angka biasa: pria, wanita, anak, dewasa, tidak terbaca. Muncul setelah lolos cek akurasi |
 | Meja dan riwayatnya | Daftar meja (berapa kali dipakai, rata-rata lama duduk). Klik meja → jam duduk dan jam pergi |
 
@@ -133,7 +134,7 @@ Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan reka
 | R13 | Tamu belum disapa | Beranda (papan tugas) + Telegram |
 | R1 | Pengunjung per jam | Beranda (pelanggan hari ini) + Laporan (grafik) |
 | R7 | Lama duduk | Laporan (angka) |
-| R11 | Ukuran rombongan | Laporan |
+| R11 | Ukuran kunjungan meja + pelanggan duduk | Beranda (hari ini) + Laporan |
 | R14 | Meja dibersihkan setelah tamu pergi | Laporan (angka, data masih lemah) |
 | R28 | Jenis kelamin + usia (perkiraan) | Beranda (hari ini) + Laporan (total + per jam) |
 | R15 | Bersih meja sesuai jadwal | Disembunyikan sampai diuji dengan video |

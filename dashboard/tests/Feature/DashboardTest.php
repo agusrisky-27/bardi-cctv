@@ -264,12 +264,15 @@ class DashboardTest extends TestCase
     {
         $file = tempnam(sys_get_temp_dir(), 'dapur').'.mp4';
         file_put_contents($file, 'fake-mp4');
-        config(['rcis.kitchen_video' => $file]);
+        config(['rcis.kitchen_video' => $file, 'rcis.engine_url' => '']);  // no engine yet: the sample clip stands in
         $this->get('/media/dapur')->assertRedirect('/login');
         $user = User::factory()->create();
         $this->actingAs($user)->get('/media/dapur')->assertOk()->assertHeader('content-type', 'video/mp4');
         $this->camera(2, 'dapur', ['D1']);
         $this->actingAs($user)->get('/')->assertSee('CCTV 2')->assertDontSee('CCTV 3')->assertSee(route('kitchen-video'));
+        // demo / real kitchen engine set: no cafe sample first (user 29 Nov: "2 videos", one then another)
+        config(['rcis.engine_url' => 'http://127.0.0.1:8000']);
+        $this->actingAs($user)->get('/?cam=2')->assertDontSee(route('kitchen-video'))->assertSee('Menunggu mesin analitik');
         unlink($file);
         $this->actingAs($user)->get('/media/dapur')->assertNotFound();
     }

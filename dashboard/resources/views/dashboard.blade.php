@@ -263,7 +263,7 @@
     <section class="floor{{ $plan ? '' : ' solo' }}">
       <div class="panel">
         <div class="panelhead"><h2>Kamera</h2><p>CCTV {{ $c['id'] }}{{ $loc ? ' · '.$locations[$loc] : '' }}</p></div>
-        @if ($loc === 'dapur' && $kitchenVideo)
+        @if ($loc === 'dapur' && $kitchenVideo && ! $c['engine'])  {{-- sample only without any engine: never one clip then another --}}
           <video class="video" data-kitchen src="{{ route('kitchen-video') }}" muted loop playsinline preload="none" aria-label="Contoh rekaman dapur"></video>
           <div class="kitchen-note">
             <p><span class="tag">Contoh</span> Rekaman CCTV counter dan dapur sebuah kafe, belum dianalisis. Kamera dapur restoran ini belum dipasang.</p>

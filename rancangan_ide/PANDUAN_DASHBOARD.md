@@ -33,7 +33,7 @@ Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di ta
 | Angka sekarang | Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
 | Hari ini (ruang makan) | **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **rombongan hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan | R11 (R1) |
 | Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
-| Denah meja | Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi, plus lama duduk. Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja** | R4 |
+| Denah meja | Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi. Kotak meja yang terisi menulis jumlah orang yang sedang duduk (misalnya "8 / 2 org"), kartu status menulis "Terisi · 2 org · 5 mnt". Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja** | R4 |
 | Parkiran | Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan | P8, P1 |
 
 Angka di Beranda diperbarui otomatis tiap beberapa detik. Kalau mesin mati, ada banner "Kamera belum aktif" dan denah jadi abu-abu.

@@ -73,6 +73,8 @@
   .tbl { position: absolute; transform: translate(-50%, -50%); min-width: 24px; min-height: 22px; padding: 0 4px;
          border: 1.5px solid var(--c); background: var(--cs); border-radius: 5px; display: grid; place-items: center;
          font-size: 11.5px; font-weight: 600; line-height: 1.1; text-align: center; transition: background-color .3s, border-color .3s; }
+  .tbl small { display: block; font-size: 10.5px; font-weight: 500; color: var(--ink-2); white-space: nowrap; }
+  .tbl.has-guests { min-height: 30px; min-width: 38px; }
   .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
   .tgrid { flex: none; display: grid; gap: 6px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
   .tcard { border-left: 3px solid var(--c); background: var(--cs); border-radius: 6px; padding: 6px 9px; min-width: 0;
@@ -389,15 +391,18 @@ function renderPlan(p, tables, on) {  // floor plan (where the tables are) + sta
     const [a, b, c, d] = bx[k], cx = (a + c) / 2, cy = (b + d) / 2, w = (c - a) * SHRINK, h = (d - b) * SHRINK;
     const CX = (cx - X1) / (X2 - X1) * 100, CY = (cy - Y1) / (Y2 - Y1) * 100;
     const W = w / (X2 - X1) * 100, H = h / (Y2 - Y1) * 100, st = statusOf(t);
-    return `<div class="tbl s-${st}" style="left:${CX}%;top:${CY}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}">${esc(String(t.name).replace(/^meja_/, ''))}</div>`;
+    const n = t.status === 'kosong' ? 0 : +t.guests || 0;  // people seated at this table right now
+    return `<div class="tbl s-${st}${n ? ' has-guests' : ''}" style="left:${CX}%;top:${CY}%;width:${W}%;height:${H}%" title="${tableName(t.name)}: ${LABEL[st]}${n ? `, ${n} orang` : ''}">`
+      + `<span>${esc(String(t.name).replace(/^meja_/, ''))}${n ? `<small>${n} org</small>` : ''}</span></div>`;
   }).join('');
   list.style.gridTemplateRows = `repeat(${Math.ceil(tables.length / 2)}, auto)`;
   list.innerHTML = tables.map(t => {
     const st = statusOf(t);
     const full = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${LABEL[st]} · makanan ${Math.max(1, mins(t.food_wait_seconds))} mnt`
       : `${LABEL[st]} · ${fmtSeat(t.seated_seconds)}`;
+    const who = t.status !== 'kosong' && +t.guests ? `${+t.guests} org · ` : '';
     const brief = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${SHORT[st]} · ${Math.max(1, mins(t.food_wait_seconds))} mnt`
-      : `${SHORT[st]} · ${fmtSeat(t.seated_seconds)}`;
+      : `${SHORT[st]} · ${who}${fmtSeat(t.seated_seconds)}`;
     return `<div class="tcard s-${st}" title="${tableName(t.name)}: ${esc(full)}"><b>${tableName(t.name)}</b><span>${esc(brief)}</span></div>`;
   }).join('');
 }

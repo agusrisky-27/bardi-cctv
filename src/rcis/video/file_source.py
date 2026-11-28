@@ -36,6 +36,8 @@ class FileVideoSource(BaseVideoSource):
         self._cap: Optional[cv2.VideoCapture] = None
         self._current_frame_index = 0
         self._cached_metadata: Optional[VideoMetadata] = None
+        self._last_t: Optional[float] = None  # file time of the last frame read in this pass
+        self._reads = 0  # frames read in this pass
 
     def open(self) -> bool:
         if not self.file_path.exists():
@@ -86,9 +88,9 @@ class FileVideoSource(BaseVideoSource):
         if not success or frame is None:
             if self.loop:
                 logger.info("Looping video source: %s", self.file_path.name)
-                self._loop_offset_sec += self._current_frame_index / (self.metadata.fps or 25.0)
+                self._loop_offset_sec += self.played_seconds
                 self._cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-                self._current_frame_index = 0
+                self._current_frame_index, self._last_t, self._reads = 0, None, 0
                 success, frame = self._cap.read()
                 if not success or frame is None:
                     return None
@@ -97,7 +99,12 @@ class FileVideoSource(BaseVideoSource):
                 return None
 
         fps = self.metadata.fps if self._cached_metadata else 25.0
-        timestamp_sec = self._loop_offset_sec + self._current_frame_index / fps
+        # The file's own frame time: Baba Bistro DVR HEVC says 30 FPS but holds 15 frames per second, so
+        # index / fps played the demo twice too fast (user 2026-11-28). No timestamp in the file = index / fps.
+        msec = self._cap.get(cv2.CAP_PROP_POS_MSEC)
+        t = msec / 1000 if msec > 0 or self._reads == 0 else self._reads / fps
+        self._last_t, self._reads = t, self._reads + 1
+        timestamp_sec = self._loop_offset_sec + t
 
         frame_data = FrameData(
             frame_index=self._current_frame_index,
@@ -107,6 +114,15 @@ class FileVideoSource(BaseVideoSource):
         )
         self._current_frame_index += 1
         return frame_data
+
+    @property
+    def played_seconds(self) -> float:
+        """Length of what was read in this pass: last frame time + one average frame gap."""
+        if not self._reads:
+            return 0.0
+        if self._reads == 1:
+            return 1 / (self.metadata.fps or 25.0)
+        return self._last_t * self._reads / (self._reads - 1)
 
     def release(self) -> None:
         if self._cap is not None:
@@ -161,7 +177,7 @@ class ClipFolderSource(BaseVideoSource):
     def _next_clip(self) -> bool:
         prev_end = None
         if self._file is not None:
-            length = self._file._current_frame_index / (self._file.metadata.fps or 25.0)
+            length = self._file.played_seconds
             self._played += length
             prev_end = self._start + length
             self._file.release()

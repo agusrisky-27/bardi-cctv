@@ -52,6 +52,35 @@ def test_file_video_source_with_dummy_video(tmp_path: Path):
     assert not src.is_opened()
 
 
+class _HalfRateCap:
+    """Baba Bistro DVR HEVC (A5 12 Jul): the file says 30 FPS but only every 2nd frame exists, 15 per second.
+    OpenCV reads 226 of 451 'frames' of a 15 s clip; the real time of each frame is in CAP_PROP_POS_MSEC."""
+    def __init__(self, n=10):
+        self.n, self.i = n, 0
+    def isOpened(self):
+        return True
+    def read(self):
+        if self.i >= self.n:
+            return False, None
+        self.i += 1
+        return True, np.zeros((4, 4, 3), np.uint8)
+    def get(self, prop):
+        return (self.i - 1) * 1000 / 15 if prop == cv2.CAP_PROP_POS_MSEC else 0
+    def release(self):
+        pass
+
+
+def test_video_time_comes_from_the_file_not_from_a_wrong_fps(tmp_path):
+    """User 2026-11-28: the demo played twice too fast. Frame time = the file's own timestamp."""
+    src = FileVideoSource(tmp_path / "x.mp4")
+    src._cap, src._cached_metadata = _HalfRateCap(), None
+    from rcis.video.base import VideoMetadata
+    src._cached_metadata = VideoMetadata(width=4, height=4, fps=30.0, total_frames=20, source_uri="x")
+    frames = [src.read() for _ in range(10)]
+    assert abs(frames[9].timestamp_sec - 9 / 15) < 1e-6   # 0.6 s, not 9 / 30 = 0.3 s
+    assert abs(src.played_seconds - 10 / 15) < 1e-6       # clip length for the next clip of a DVR folder
+
+
 def test_video_source_factory(tmp_path: Path):
     cfg = CameraConfig(source_type="file")
     cfg.file.path = str(tmp_path / "test.mp4")

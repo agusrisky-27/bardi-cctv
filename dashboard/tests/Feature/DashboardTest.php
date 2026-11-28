@@ -353,7 +353,9 @@ class DashboardTest extends TestCase
     private function ready(string ...$codes): void
     {
         foreach ($codes as $code) {
-            config(["rcis.features.ruang_makan.$code.ready" => true]);
+            foreach (config('rcis.features') as $loc => $features) {
+                if (isset($features[$code])) config(["rcis.features.$loc.$code.ready" => true]);
+            }
         }
     }
 
@@ -602,6 +604,9 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $this->camera(1, 'dapur', ['D1', 'D2', 'D3', 'D4']);
         $this->camera(2, 'parkiran', ['P1', 'P2', 'P3', 'P8']);
+        // 29 Nov: no pass counter in the demo kitchen video, plates untested = locked; staff count + empty kitchen stay
+        $this->actingAs($user)->get('/?cam=1')->assertSee('data-live="kitchen_empty"', false)->assertDontSee('data-live="plates_waiting"', false);
+        $this->ready('D3', 'D4');
         $this->actingAs($user)->get('/?cam=1')->assertOk()
             ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)
             ->assertSee('data-today="veh_in"', false)  // parking (P2/P3 hidden): vehicles in/out today
@@ -621,7 +626,7 @@ class DashboardTest extends TestCase
     public function test_report_has_one_tab_per_camera_location_and_shows_only_that_location(): void
     {
         $user = User::factory()->create();
-        $this->ready('R1', 'R28');
+        $this->ready('R1', 'R28', 'D4');
         $this->camera(1, 'ruang_makan', ['R1', 'R28']);
         $this->camera(2, 'dapur', ['D4']);
         $this->camera(3, 'parkiran', ['P1']);
@@ -637,6 +642,7 @@ class DashboardTest extends TestCase
     public function test_report_without_dining_camera_opens_on_kitchen_and_hides_dining_sections(): void
     {
         $user = User::factory()->create();
+        $this->ready('D4');
         $this->camera(1, 'dapur', ['D4']);
         $this->actingAs($user)->get('/laporan')->assertOk()
             ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('data-lokasi="ruang_makan"', false);

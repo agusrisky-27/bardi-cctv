@@ -113,7 +113,8 @@ Ini video yang dipakai `bash scripts/uji.sh demo` dan uji tim sekarang. Test oto
 | Path | Dipakai untuk | Ukuran | Sumber |
 |---|---|---|---|
 | `data/videos/bababistro/Floor_utama_A5_12/` | CCTV 1 ruang makan di `uji.sh demo` (**wajib ada**): kamera A5 ruang bar, klip DVR 12 Juli = hari UJI | ±9 MB per klip | Drive tim `CCTV_BabaBistro` (dari Fajar). Cukup ±10 klip pertama (±90 MB). Nama file `ch05_YYYYMMDDhhmmss.mp4` jangan diubah: jam diambil dari nama file |
-| `data/videos/uji_17_dapur_bento_tokyo.mp4` | CCTV 2 dapur di `uji.sh demo`: CCTV asli dapur toko bento (20 menit) | 33 MB | Rekaman siaran live YouTube `KeXIblvDyd4` (26 Nov), dari Drive tim |
+| `data/videos/uji_18_dapur_guangzhou.mp4` | CCTV 2 dapur di `uji.sh demo` (sejak 29 Nov): CCTV asli di atas stasiun wajan dapur restoran besar (16,7 menit, kamera sama, ada lompatan waktu) | 237 MB | YouTube `2rCNT-8i0S0`, 720p tanpa suara |
+| `data/videos/uji_17_dapur_bento_tokyo.mp4` | Dulu CCTV 2 dapur (sampai 28 Nov): setengah gambar tertutup spanduk siaran, tidak ada kerja dapur | 33 MB | Rekaman siaran live YouTube `KeXIblvDyd4` (26 Nov), dari Drive tim |
 | `data/videos/uji_16_parkir_mobil_jepang.mp4` | CCTV 3 parkiran di `uji.sh demo`: CCTV asli parkiran mobil (20 menit, zona di `configs/demo_parkiran_mobil.yaml`) | 33 MB | Rekaman siaran live YouTube `YodyWQUs24I` (26 Nov), dari Drive tim |
 | `data/videos/uji_13_dapur_restoran.mp4`, `uji_15_parkir_motor.mp4` | Cadangan: dapur (demo produk CCTV) dan parkiran motor (zona `configs/demo_parkiran.yaml`) | 10 / 51 MB | YouTube `nQht56i2Xkg`, `QLbkyDCyPEE` |
 | `data/videos/dapur_contoh.mp4` | Video contoh di tab CCTV dapur (`RCIS_KITCHEN_VIDEO`) | 9 MB | Drive tim |

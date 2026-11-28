@@ -92,8 +92,8 @@ Kamera di atas meja saji. Area masak tidak dianalisis karena tertutup badan pega
 |---|---|---|---|---|
 | D1 | Jumlah pegawai di dapur sekarang | Jalan | Beranda | |
 | D2 | Dapur kosong di jam buka | Jalan | Beranda, Telegram | `kitchen_empty_minutes` 5 |
-| D3 | Piring menunggu di meja saji terlalu lama | Jalan | Beranda, Telegram | `plate_late_minutes` 5. Meja saji = zona `pass`; tanpa zona = seluruh gambar |
-| D4 | Piring keluar per jam dan per hari | Jalan | Laporan | |
+| D3 | Piring menunggu di meja saji terlalu lama | Dikembangkan (29 Nov: belum ada video meja saji untuk uji) | Beranda, Telegram | `plate_late_minutes` 5. Meja saji = zona `pass`; tanpa zona = seluruh gambar |
+| D4 | Piring keluar per jam dan per hari | Dikembangkan (sama dengan D3) | Laporan | |
 
 Piring dapur sementara dikenali detektor restoran (`plate_food`). Model khusus dapur (`MODEL = "dapur"`) dipakai otomatis begitu `models/kitchen_detector.pt` ada.
 
@@ -141,6 +141,7 @@ Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna 
 | D7 | Lama masak per menu | Rendah | Menu yang lama dimasak terlihat | Tablet dapur atau POS: kamera tidak tahu kapan pesanan mulai dimasak |
 | D8 | Status pesanan untuk pembeli di restoran karcis | Rendah | Pembeli tidak bolak-balik bertanya | D7 + layar |
 | D9 | Asap atau api | Rendah | Peringatan dini kebakaran | Training |
+| D10 | Kepatuhan seragam dapur: topi koki dan masker | Sedang | SOP kebersihan (standar sistem AI dapur 明厨亮灶 di China) | Training dataset publik topi koki/masker; video demo `uji_18` sudah memperlihatkannya |
 
 ### 3.3 Parkiran
 

@@ -47,8 +47,8 @@ return [
         'dapur' => [
             'D1' => ['label' => 'Pegawai di dapur sekarang', 'show' => 'beranda'],
             'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'beranda'],
-            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda'],
-            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan'],
+            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda', 'ready' => false],
+            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan', 'ready' => false],
         ],
         'parkiran' => [
             'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],

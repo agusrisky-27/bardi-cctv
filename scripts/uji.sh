@@ -86,8 +86,10 @@ PY
 # Dining room = only the real Baba Bistro DVR clips (user, 2026-11-24: no internet dining videos), TEST day 12 Jul
 # (no 12 Jul frame is in the training set). Camera A5 "Floor2-Stair" = the big room with the bar and tables around it
 # (user, 2026-11-26). Kitchen/parking: no Baba Bistro footage yet; real live CCTV recorded from YouTube 2026-11-26
-# (bento shop kitchen Tokyo, roadside-station car park Japan), see rancangan_ide/MULAI_DI_LAPTOP_BARU.md 7.2.
-DEMO=(data/videos/bababistro/Floor_utama_A5_12 data/videos/uji_17_dapur_bento_tokyo.mp4 data/videos/uji_16_parkir_mobil_jepang.mp4)
+# (roadside-station car park Japan), see rancangan_ide/MULAI_DI_LAPTOP_BARU.md 7.2. Kitchen (29 Nov): real CCTV above the
+# wok line of a big Guangzhou kitchen (YouTube 2rCNT-8i0S0, 16.7 min, same camera, some time jumps); the bento shop
+# broadcast was dropped (half the picture is broadcast banners, no kitchen work). No pass counter in view: D1 + D2 only.
+DEMO=(data/videos/bababistro/Floor_utama_A5_12 data/videos/uji_18_dapur_guangzhou.mp4 data/videos/uji_16_parkir_mobil_jepang.mp4)
 if [ "${1:-}" = "demo" ]; then
   for v in "${DEMO[@]}"; do [ -e "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/MULAI_DI_LAPTOP_BARU.md langkah 7.2)"; exit 1; }; done
   export RCIS_CAMERAS=3  # dashboard shows 3 tabs
@@ -97,7 +99,7 @@ import json, sys; sys.path.insert(0, "src")
 from rcis.config.settings import load_dotenv; load_dotenv()
 from rcis.storage import Storage
 s = Storage.from_env(); cur = s.conn.cursor()
-for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R13", "R14", "R18", "R19", "R28"]), (2, "dapur", ["D1", "D2", "D3", "D4"]), (3, "parkiran", ["P1", "P2", "P3", "P8"])):
+for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R13", "R14", "R18", "R19", "R28"]), (2, "dapur", ["D1", "D2"]), (3, "parkiran", ["P1", "P2", "P3", "P8"])):
     cur.execute("INSERT IGNORE INTO cameras (id, location, features, updated_at) VALUES (%s, %s, %s, NOW())", (cam, loc, json.dumps(feats)))
 s.conn.commit(); s.close()
 print("Demo: CCTV 1 ruang makan, 2 dapur, 3 parkiran (pengaturan yang sudah ada di web tidak diubah)")

@@ -62,7 +62,7 @@ def test_video_source_factory(tmp_path: Path):
 def _clip(path, frames=5, fps=5.0):
     w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (64, 48))
     for i in range(frames):
-        w.write(np.full((48, 64, 3), i * 20, dtype=np.uint8))
+        w.write(np.full((48, 64, 3), (i * 20) % 250, dtype=np.uint8))
     w.release()
 
 
@@ -85,6 +85,27 @@ def test_dvr_clip_folder_plays_in_order_with_the_clock_from_the_file_names(tmp_p
     assert abs(frames[0].wall_time - noon) < 1e-6           # today's date, the clip's time of day
     assert abs(frames[5].wall_time - (noon + 300)) < 1e-6   # second clip 5 minutes later: the gap is kept
     assert frames[5].timestamp_sec - frames[4].timestamp_sec < 1  # but playback does not wait 5 minutes
+    assert frames[5].notice == "Lompat ke 12:05 (tidak ada rekaman)"
+
+
+def test_short_gaps_between_dvr_clips_play_in_real_time_long_ones_are_skipped_with_a_notice(tmp_path):
+    """Demo like a real camera (user 2026-11-28): a gap <= 1 min between clips is waited through (the playback
+    clock keeps running), a longer one is cut and the first seconds of the next clip say where it jumped to."""
+    from rcis.video.file_source import ClipFolderSource
+
+    _clip(tmp_path / "ch05_20260712120000.mp4", frames=5, fps=5.0)   # 12:00:00, 1 s long
+    _clip(tmp_path / "ch05_20260712120031.mp4", frames=5, fps=5.0)   # 30 s after the first one ended
+    _clip(tmp_path / "ch05_20260712121500.mp4", frames=20, fps=5.0)  # 12:15:00, 14 min later
+    src = ClipFolderSource(tmp_path)
+    assert src.open()
+    frames = list(src.frames())
+    src.release()
+    assert abs(frames[5].timestamp_sec - frames[4].timestamp_sec - 30.2) < 1e-6  # waited the real 30 s
+    assert frames[10].timestamp_sec - frames[9].timestamp_sec < 1                # 14 min skipped
+    assert frames[4].notice is None and frames[5].notice is None
+    assert frames[10].notice == "Lompat ke 12:15 (tidak ada rekaman)"
+    assert frames[24].notice == "Lompat ke 12:15 (tidak ada rekaman)"            # shown ~3 s
+    assert frames[29].notice is None
 
 
 def test_label_frames_are_spread_over_clips_and_skip_the_same_empty_room(tmp_path):

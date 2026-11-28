@@ -207,6 +207,11 @@ class Storage:
         self._write("UPDATE table_sessions SET left_at = %s, party_size = %s WHERE camera_id = %s AND table_zone = %s"
                     " AND seated_at = %s", (_dt(left_at), party_size, self.camera_id, table_zone, _dt(seated_at)))
 
+    def set_party_size(self, table_zone: str, seated_at: float, party_size: int) -> None:
+        """Party size while the table is still taken: 'pelanggan hari ini' counts seated people right away."""
+        self._write("UPDATE table_sessions SET party_size = %s WHERE camera_id = %s AND table_zone = %s AND seated_at = %s",
+                    (party_size, self.camera_id, table_zone, _dt(seated_at)))
+
     def set_food_arrived(self, table_zone: str, seated_at: float, arrived_at: float, wait_seconds: float) -> None:
         """Used by the food detector (restaurant stage). Only the first arrival counts."""
         self._write(

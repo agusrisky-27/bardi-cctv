@@ -53,13 +53,6 @@
   .daystrip > div:first-child { border-left: 0; }
   .daystrip .v { font-size: 26px; line-height: 1; }
   .daystrip .l { color: var(--ink-2); font-size: 13.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .split { display: grid; gap: 6px; }
-  .split .nums { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink-2); }
-  .split .nums b { font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 4px; }
-  .split .bar { display: flex; height: 8px; border-radius: 99px; overflow: hidden; background: var(--line); }
-  .split .bar i { display: block; height: 100%; transition: width .5s var(--ease); }
-  .split .bar i:first-child { background: var(--blue); } .split .bar i:last-child { background: var(--saffron); }
-  .split .lead { font-size: 12.5px; color: var(--ink-3); }
   @media (max-width: 760px) { .daystrip { grid-template-columns: 1fr; } .daystrip > div { border-left: 0; border-top: 1px solid var(--line); }
     .daystrip > div:first-child { border-top: 0; } }
   @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -237,25 +230,16 @@
     </section>
     @endif
 
-    @php $today = array_values(array_intersect(['R1', 'R28'], $f)); @endphp
+    {{-- today: seated customers (R11) and, once ready, guests at the door (R1). Gender/age only on Laporan (user 2026-11-28) --}}
+    @php $today = array_values(array_intersect(['R11', 'R1'], $f)); @endphp
     @if ($loc === 'ruang_makan' && $today)
-    <section class="daystrip" aria-label="Tamu hari ini" style="--cols: {{ in_array('R28', $today, true) ? count($today) + 1 : 1 }}">
-      @if (in_array('R1', $today, true))
-        <div><div class="v num" data-today="visitors">-</div><div class="l">Pelanggan hari ini</div><div class="hint">Tamu yang datang sejak pagi. Pelayan tidak dihitung.</div></div>
+    <section class="daystrip" aria-label="Pelanggan hari ini" style="--cols: {{ (in_array('R11', $today, true) ? 2 : 0) + (in_array('R1', $today, true) ? 1 : 0) }}">
+      @if (in_array('R11', $today, true))
+        <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Orang yang duduk di meja sejak pagi. Bolak-balik tanpa duduk lagi tidak dihitung dua kali.</div></div>
+        <div><div class="v num" data-today="parties">-</div><div class="l">Rombongan hari ini</div><div class="hint">Satu rombongan = satu kali meja diduduki.</div></div>
       @endif
-      @if (in_array('R28', $today, true))
-        <div class="split" data-split="gender">
-          <div class="l">Pria dan wanita hari ini <span class="tag">perkiraan</span></div>
-          <div class="nums"><span><b data-today="male">-</b>pria</span><span><b data-today="female">-</b>wanita</span></div>
-          <div class="bar"><i data-bar="male" style="width:50%"></i><i data-bar="female" style="width:50%"></i></div>
-          <div class="lead" data-lead="gender"></div>
-        </div>
-        <div class="split" data-split="age">
-          <div class="l">Anak dan dewasa hari ini <span class="tag">perkiraan</span></div>
-          <div class="nums"><span><b data-today="anak">-</b>anak</span><span><b data-today="dewasa">-</b>dewasa</span></div>
-          <div class="bar"><i data-bar="anak" style="width:50%"></i><i data-bar="dewasa" style="width:50%"></i></div>
-          <div class="lead" data-lead="age"></div>
-        </div>
+      @if (in_array('R1', $today, true))
+        <div><div class="v num" data-today="visitors">-</div><div class="l">Tamu lewat pintu hari ini</div><div class="hint">Termasuk yang tidak duduk. Pelayan tidak dihitung.</div></div>
       @endif
     </section>
     @endif
@@ -423,7 +407,7 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
   try {
     const r = await fetch(`${@json(route('stats'))}?range=today`, {cache: 'no-store', headers: {Accept: 'application/json'}});
     if (!r.ok) return;
-    const s = await r.json(), g = s.gender || {}, a = s.age || {}, pk = s.parking || {};
+    const s = await r.json(), pk = s.parking || {};
     const sum = o => Object.values(o || {}).reduce((x, y) => x + y, 0);
     const mix = o => Object.entries(o || {}).map(([k, v]) => `${v} ${k}`).join(' · ') || 'belum ada';
     document.querySelectorAll('[data-today="veh_in"]').forEach(el => tween(el, sum(pk.in)));
@@ -431,17 +415,7 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
     document.querySelectorAll('[data-today-mix="in"]').forEach(el => el.textContent = mix(pk.in));
     document.querySelectorAll('[data-today-mix="out"]').forEach(el => el.textContent = mix(pk.out));
     const put = (k, v) => document.querySelectorAll(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
-    put('visitors', s.visitors); put('male', g.male); put('female', g.female); put('anak', a.anak); put('dewasa', a.dewasa);
-    const split = (k1, k2, n1, n2, kind, w1, w2, unknown) => {
-      const tot = (n1 || 0) + (n2 || 0), pct = tot ? Math.round((n1 || 0) * 100 / tot) : 50;
-      const seen = `${tot} dari ${tot + (unknown || 0)} tamu bisa ditebak`;
-      document.querySelectorAll(`[data-bar="${k1}"]`).forEach(el => el.style.width = pct + '%');
-      document.querySelectorAll(`[data-bar="${k2}"]`).forEach(el => el.style.width = (100 - pct) + '%');
-      document.querySelectorAll(`[data-lead="${kind}"]`).forEach(el => el.textContent = !tot ? 'Belum ada tamu yang bisa ditebak.'
-        : `${seen}. ` + (pct === 50 ? 'Seimbang.' : `Lebih banyak ${pct > 50 ? w1 : w2} (${Math.max(pct, 100 - pct)}%).`));
-    };
-    split('male', 'female', g.male, g.female, 'gender', 'pria', 'wanita', g.unknown);
-    split('anak', 'dewasa', a.anak, a.dewasa, 'age', 'anak', 'dewasa', a.unknown);
+    put('visitors', s.visitors); put('customers', s.customers); put('parties', s.parties);
   } catch (e) { /* keep the last numbers */ }
 }
 loadToday(); setInterval(loadToday, 60000);

@@ -247,6 +247,11 @@ class VideoAnalyticsPipeline:
                     self.security.alert(kind, None, t_now, frame, tracked_detections.xyxy, text, 0,
                                         blur_all=self.parking is not None)
             self.analytics.draw(annotated_frame, tracked_detections, roles=self.kitchen is None and self.parking is None)
+        if frame_data.notice:  # demo: a DVR gap was cut, say so instead of silently jumping in time
+            (tw, th), _ = cv2.getTextSize(frame_data.notice, cv2.FONT_HERSHEY_SIMPLEX, 1.1, 2)
+            x = max(0, (annotated_frame.shape[1] - tw) // 2)
+            cv2.rectangle(annotated_frame, (x - 14, 20), (x + tw + 14, 40 + th), (30, 30, 30), -1)
+            cv2.putText(annotated_frame, frame_data.notice, (x, 30 + th), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 2)
         vis_ms = (time.perf_counter() - t_vis_start) * 1000.0
 
         # Record latencies into profiler (decode_ms is passed as 0 or measured in loop)
@@ -308,10 +313,10 @@ class VideoAnalyticsPipeline:
                     continue  # --stride: skip frames to keep 5-10 FPS on the Mac
                 if realtime:  # video file shown like a live camera: never run ahead of the clip's own clock
                     play_start += pause_gap(last_seen, time.monotonic())  # demo: paused (SIGSTOP) = resume, no catch-up
-                    last_seen = time.monotonic()
                     ahead = frame_data.timestamp_sec - (time.monotonic() - play_start)
                     if ahead > 0:
-                        time.sleep(ahead)
+                        time.sleep(ahead)  # incl. a real DVR gap up to 1 min (ClipFolderSource)
+                    last_seen = time.monotonic()  # after the sleep: our own wait is not a pause to undo
                 now = time.monotonic()
                 if live_cap and now - last_proc < live_cap:
                     continue  # max_fps: less heat on the fanless Mac, analytics need only ~10 FPS

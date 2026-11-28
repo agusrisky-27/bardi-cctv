@@ -31,7 +31,7 @@ Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di ta
 |---|---|---|
 | Perlu ditangani sekarang (sedang dikembangkan) | Kartu meja yang menunggu makanan. Merah = lewat 20 menit, atau tamu belum disapa pelayan ≥ 5 menit | R6, R13 |
 | Angka sekarang | Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
-| Hari ini (ruang makan, sedang dikembangkan) | Pelanggan hari ini, pria vs wanita, anak vs dewasa dengan bar perbandingan dan kalimat "lebih banyak …". Usia dan jenis kelamin berlabel **perkiraan** | R1, R28 |
+| Hari ini (ruang makan) | **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **rombongan hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan | R11 (R1) |
 | Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
 | Denah meja | Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi, plus lama duduk. Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja** | R4 |
 | Parkiran | Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan | P8, P1 |
@@ -56,15 +56,22 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 4. Klik **Unduh rekap** untuk file CSV (bisa dibuka di Excel).
 5. Halaman menyegarkan diri tiap 30 detik.
 
-### Isi tab Ruang makan (sekarang)
+### Isi tab Ruang makan (sejak 28 November)
+
+**Pelanggan = orang yang duduk di meja** (duduk ≥ 20 detik, bukan pelayan). Ini sama dengan cara restoran mencatat (jumlah orang per pesanan), jadi bisa dibandingkan. Orang yang keluar lalu kembali tanpa duduk lagi tidak dihitung lagi. Yang tidak terhitung: pesan bawa pulang dan yang hanya berdiri di bar.
 
 | Bagian | Artinya |
 |---|---|
-| Ringkasan | **Meja terpakai** (berapa kali meja diduduki), **rata-rata lama duduk** (dengan naik/turun dibanding periode sebelumnya), **rata-rata orang per meja**, **paling ramai sekaligus** (orang terbanyak yang terlihat bersamaan) |
-| Ukuran rombongan | Bar sendiri / berdua / kelompok 3–4 / rombongan 5+, dari meja yang sudah ditinggal |
-| Meja dan riwayatnya | Daftar meja (berapa kali dipakai, rata-rata lama duduk). Klik satu meja → riwayatnya (jam duduk, jam pergi) terbuka di bawah baris itu. Berguna saat ada komplain |
+| Ringkasan | **Pelanggan duduk**, **rombongan**, **orang per rombongan**: masing-masing dengan perbandingan angka asli, misalnya "▲ 6 dari minggu lalu (31)". Lalu **rata-rata lama duduk** dan **tiap meja dipakai** (rombongan dibagi meja yang terpakai). Arahkan kursor ke judul angka untuk cara hitungnya |
+| Yang perlu diketahui | Kalimat otomatis dari angka di halaman: jam paling ramai (+ tombol "Lihat mejanya"), naik/turun pelanggan dibanding minggu lalu, ukuran rombongan terbanyak, meja paling sering dipakai. Kalau rombongan < 5, ada peringatan "data masih sedikit" |
+| Pelanggan duduk per jam | Batang biru = orang, abu-abu = rombongan. **Klik batang** → daftar meja di jam itu (meja, jam duduk, jam pergi, jumlah orang, lama). Ini bukti di balik setiap angka |
+| Ukuran rombongan | Angka biasa: sendiri / berdua / 3–4 / 5+ orang, dengan persennya |
+| Pelanggan (sedang dikembangkan) | Angka biasa: pria, wanita, anak, dewasa, tidak terbaca. Muncul setelah lolos cek akurasi |
+| Meja dan riwayatnya | Daftar meja (berapa kali dipakai, rata-rata lama duduk). Klik meja → jam duduk dan jam pergi |
 
-Bagian yang muncul lagi setelah fiturnya siap: pelanggan datang dan jam paling ramai + grafik per jam (R1), makanan dan rata-rata makanan datang (R6), skor layanan (R24), meja dibersihkan (R14), jenis kelamin, usia, dan komposisi per jam (R28/R29).
+Jam di Laporan dan denah: di kamera sungguhan = jam Mac saat gambar diterima. Di demo = jam rekaman DVR (dari nama klip, sama dengan jam di pojok video).
+
+Bagian yang muncul lagi setelah fiturnya siap: tamu lewat pintu (R1), makanan (R6), skor layanan (R24), meja dibersihkan (R14), pelanggan pria/wanita/anak/dewasa (R28).
 
 **Skor layanan** = tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0) + tamu disapa ≤ 5 mnt 30% + meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0). Bagian tanpa data dilewati.
 
@@ -149,4 +156,4 @@ Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan reka
 
 ## 8. Demo hemat panas
 
-`bash scripts/uji.sh demo` menyalakan 3 CCTV, tapi **hanya CCTV yang sedang dilihat yang jalan**; yang lain dibekukan (0% CPU) dan lanjut dari posisi terakhir saat dilihat lagi. Pindah CCTV = klik tab CCTV di Beranda, atau tab Dapur/Parkiran di Laporan. Kamera sungguhan (tanpa `demo`) tidak pernah dibekukan.
+Video demo ruang makan diputar seperti waktu nyata: jeda antar klip DVR ≤ 1 menit ditunggu sungguhan (gambar diam), jeda lebih lama dipotong dengan tulisan "Lompat ke HH:MM (tidak ada rekaman)" di video. `bash scripts/uji.sh demo` menyalakan 3 CCTV, tapi **hanya CCTV yang sedang dilihat yang jalan**; yang lain dibekukan (0% CPU) dan lanjut dari posisi terakhir saat dilihat lagi. Pindah CCTV = klik tab CCTV di Beranda, atau tab Dapur/Parkiran di Laporan. Kamera sungguhan (tanpa `demo`) tidak pernah dibekukan.

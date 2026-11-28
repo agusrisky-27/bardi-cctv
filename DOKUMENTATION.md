@@ -434,3 +434,13 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
     4. Tamu duduk berbaju putih di detik awal ternyata berkaos putih kerah biru (mirip seragam); mungkin staf, perlu dipastikan user.
 - **Notulen data:** `NOTULEN.md` bagian "Prioritas 27 November": jumlah frame makanan (di meja, dibawa pelayan, tertutup tangan, sisa), contoh negatif pelayan, data uji ground truth, dan jawaban soal dataset online (bisa sebagai tambahan, tidak menggantikan rekaman sendiri).
 - Test: 144 Python + 58 Laravel lulus. Tampilan web belum dicek dengan mata (hanya test + cek sintaks JS hasil render).
+
+### Sabtu, 28 November 2026: pelanggan = yang duduk, demo waktu nyata, Laporan yang bisa dicek
+
+- **Definisi pelanggan (keputusan user setelah brainstorming):** restoran akan mencatat jumlah orang per pesanan untuk uji, jadi "pelanggan" = orang yang duduk di meja (≥ 20 dtk, bukan pelayan). Orang yang keluar-masuk tanpa duduk lagi (misalnya ponsel ketinggalan) tidak dihitung dua kali. Mesin sekarang menyimpan jumlah orang per rombongan sejak duduk dan setiap kali bertambah, jadi meja yang masih terisi ikut terhitung "hari ini".
+- **Demo waktu nyata:** jeda antar klip DVR ≤ 1 menit ditunggu sungguhan, lebih lama dipotong dengan tulisan "Lompat ke HH:MM (tidak ada rekaman)" di video. Ikut diperbaiki: kompensasi jeda demo (SIGSTOP) dulu bisa menganggap tunggu kita sendiri sebagai jeda dan menunggu dua kali.
+- **Jam di dashboard:** demo = jam rekaman dari nama klip DVR (sama dengan jam di pojok video); kamera sungguhan = jam Mac.
+- **Beranda ruang makan:** baris "Pelanggan duduk hari ini" + "Rombongan hari ini"; pria/wanita dan anak/dewasa dihapus dari Beranda (hanya di Laporan, sebagai angka biasa).
+- **Laporan ruang makan:** ringkasan pelanggan duduk / rombongan / orang per rombongan dengan perbandingan angka asli ("▲ 6 dari minggu lalu (31)"), lama duduk, tiap meja dipakai; "Yang perlu diketahui" (kalimat otomatis, tombol lihat meja, peringatan data sedikit); grafik pelanggan duduk per jam yang bisa diklik → daftar meja jam itu; ukuran rombongan dan gender/usia sebagai angka (gender/usia tetap terkunci).
+- **Rekap Telegram:** + "Pelanggan duduk: N orang (M rombongan)".
+- **Belum (fase berikutnya):** pengenalan pelayan berbasis beberapa bukti + ingatan warna baju per hari (tertukar saat bersentuhan, pelayan jauh dari bar jadi tamu); daftar final data training setelah analisis pelayan; uji ground truth dengan catatan pesanan restoran.

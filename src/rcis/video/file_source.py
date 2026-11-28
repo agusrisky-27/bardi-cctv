@@ -133,13 +133,18 @@ class FileVideoSource(BaseVideoSource):
 DVR_NAME = re.compile(r"ch\d+_(\d{14})")  # Hikvision export: ch16_20260711165154.mp4 = 11-07-2026 16:51:54
 
 
+GAP_WAIT_SECONDS = 60.0  # demo: a gap between clips up to this long is waited through like a real camera
+NOTICE_SECONDS = 3.0  # how long "Lompat ke HH:MM" stays on the video after a longer gap was cut
+
+
 class ClipFolderSource(BaseVideoSource):
     """A folder of event-mode DVR clips (recorded only while something moves), played in name order.
 
     wall_time = today's date + the clip's time of day from its name + frame / fps, so the gaps between clips stay
     real for the analytics (a guest sitting still for 4 unrecorded minutes is still the same table session) and
-    the dashboard's "Hari ini" shows the day. timestamp_sec runs on without the gaps, so --realtime never waits
-    through minutes of nothing. The metadata date of these files is wrong (DVR clock reset): only the name counts.
+    the dashboard's "Hari ini" shows the day. timestamp_sec (the --realtime playback clock) waits through gaps up to
+    GAP_WAIT_SECONDS like a real camera; longer gaps are cut and FrameData.notice says where it jumped to (user
+    2026-11-28: the demo felt sped up). The metadata date of these files is wrong (DVR clock reset): only the name counts.
     """
 
     def __init__(self, folder: str | Path) -> None:
@@ -151,10 +156,14 @@ class ClipFolderSource(BaseVideoSource):
         self._played = 0.0  # seconds of video before the current clip
         self._index = 0
         self._meta: Optional[VideoMetadata] = None
+        self._notice: Optional[str] = None  # shown at the start of a clip that follows a cut gap
 
     def _next_clip(self) -> bool:
+        prev_end = None
         if self._file is not None:
-            self._played += self._file._current_frame_index / (self._file.metadata.fps or 25.0)
+            length = self._file._current_frame_index / (self._file.metadata.fps or 25.0)
+            self._played += length
+            prev_end = self._start + length
             self._file.release()
         while self._i + 1 < len(self.clips):
             self._i += 1
@@ -163,6 +172,10 @@ class ClipFolderSource(BaseVideoSource):
             if self._file.open():
                 t = datetime.strptime(DVR_NAME.search(clip.name).group(1), "%Y%m%d%H%M%S").time()
                 self._start = datetime.combine(date.today(), t).timestamp()
+                gap = self._start - prev_end if prev_end is not None else 0.0
+                self._notice = f"Lompat ke {t:%H:%M} (tidak ada rekaman)" if gap > GAP_WAIT_SECONDS else None
+                if 0 < gap <= GAP_WAIT_SECONDS:
+                    self._played += gap  # --realtime waits as long as nothing was recorded
                 return True
         self._file = None
         return False
@@ -182,7 +195,8 @@ class ClipFolderSource(BaseVideoSource):
             fd = self._file.read()
             if fd is not None:
                 out = FrameData(frame_index=self._index, timestamp_sec=self._played + fd.timestamp_sec, frame=fd.frame,
-                                wall_time=self._start + fd.timestamp_sec)
+                                wall_time=self._start + fd.timestamp_sec,
+                                notice=self._notice if fd.timestamp_sec < NOTICE_SECONDS else None)
                 self._index += 1
                 return out
             self._next_clip()

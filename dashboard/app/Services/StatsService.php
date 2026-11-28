@@ -82,7 +82,7 @@ class StatsService
 
         $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds',
             'clean_seconds', 'greeted_at', 'food_arrived_at']);
-        $sessions = $allSessions->whereNotNull('party_size'); // party size is known once the table is left
+        $sessions = $allSessions->whereNotNull('party_size'); // the engine saves the party size as people sit down
         $avgOrNull = fn (Collection $rows, string $col) => ($v = $rows->whereNotNull($col)->avg($col)) === null ? null : round((float) $v, 1);
         $seated = fn ($s) => $s->left_at
             ? CarbonImmutable::parse($s->left_at)->diffInSeconds(CarbonImmutable::parse($s->seated_at), true) : null;
@@ -160,7 +160,18 @@ class StatsService
                     'type' => $a->type, 'zone' => $a->zone_name, 'at' => $a->created_at,
                     'snapshot' => $a->snapshot_path_blurred ? basename($a->snapshot_path_blurred) : null,
                 ]),
-            'avg_party' => $avgOrNull($sessions, 'party_size'), // R11: closed sessions only
+            'avg_party' => $avgOrNull($sessions, 'party_size'), // R11
+            // 'Pelanggan' = people who sat at a table (user 2026-11-28: the restaurant notes people per order;
+            // someone walking in and out is not a new customer). Tables still taken count already.
+            'customers' => (int) $sessions->sum('party_size'),
+            'parties' => $sessions->count(),
+            'table_use' => ($n = $sessions->pluck('table_zone')->unique()->count()) ? round($sessions->count() / $n, 1) : null,
+            'seated_series' => ['parties' => $perBucket($sessions, 'seated_at'),
+                'people' => array_map(fn ($l) => (int) $sessions->filter(fn ($r) => $key($r->seated_at) === $l)->sum('party_size'), $labels)],
+            // evidence behind every number: the parties of the range (Laporan: click an hour)
+            'session_list' => $sessions->sortBy('seated_at')->take(500)->map(fn ($r) => ['table' => $r->table_zone,
+                'seated_at' => (string) $r->seated_at, 'left_at' => $r->left_at === null ? null : (string) $r->left_at,
+                'party' => (int) $r->party_size])->values()->all(),
             'avg_food_wait_seconds' => $avgOrNull($allSessions, 'wait_seconds'), // includes tables still eating
             'avg_clean_seconds' => $avgOrNull($allSessions, 'clean_seconds'), // R14: only tables left with plates
             'avg_seated_seconds' => ($v = $allSessions->map($seated)->filter(fn ($x) => $x !== null)->avg()) === null ? null : round((float) $v, 1),
@@ -180,6 +191,7 @@ class StatsService
         return [
             'label' => match ($range) { '7d' => 'dari 7 hari sebelumnya', '30d' => 'dari 30 hari sebelumnya', default => 'dari minggu lalu' },
             'visitors' => $p['visitors'], 'avg_food_wait_seconds' => $p['avg_food_wait_seconds'],
+            'customers' => $p['customers'], 'parties' => $p['parties'], 'avg_party' => $p['avg_party'],
             'avg_seated_seconds' => $p['avg_seated_seconds'], 'avg_clean_seconds' => $p['avg_clean_seconds'],
             'plates' => $p['kitchen']['plates'], 'vehicles_in' => array_sum($p['parking']['in']), 'score' => $p['service']['score'],
         ];

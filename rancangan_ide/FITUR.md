@@ -72,7 +72,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | R8 | Meja paling sering dipakai | Jalan | Laporan | |
 | R9 | Riwayat per meja, untuk komplain | Jalan | Laporan | |
 | R10 | Pisahkan pelayan dan tamu | Sebagian | - | Dipakai fitur lain. Label PELAYAN/tamu di video tetap tampil; angka pelayan di Beranda disembunyikan (ikut R19). Tamu bergaun atau berbaju putih di dekat bar masih dikira pelayan (A5 12 Jul); perlu contoh negatif di training berikutnya |
-| R11 | Ukuran rombongan: sendiri, berdua, 3–4, 5+ | Jalan | Laporan | Tercatat setelah meja ditinggal |
+| R11 | Ukuran rombongan: sendiri, berdua, 3–4, 5+ | Jalan | Beranda, Laporan | 28 Nov: juga **pelanggan duduk** (= orang yang duduk di meja, dasar perbandingan dengan catatan pesanan restoran) dan rombongan per jam; jumlah orang disimpan sejak duduk |
 | R13 | Tamu belum disapa pelayan | Dikembangkan | Beranda, Telegram | 27 Nov: Bergantung pada pengenalan pelayan. 25 Nov. Batas `RCIS_GREET_MINUTES` (5). Belum diuji di klip Baba Bistro |
 | R14 | Lama meja dibersihkan setelah tamu pergi | Dikembangkan | Laporan | 27 Nov: Bergantung pada piring sisa; belum diuji di kamera. Dilihat dari piring sisa, gelas belum. Belum diuji di kamera |
 | R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Dikembangkan | Telegram | 27 Nov: Belum ada video bersih meja sungguhan. `/bersih`, pose bawaan tanpa training |

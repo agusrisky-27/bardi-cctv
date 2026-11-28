@@ -513,9 +513,12 @@ class RestaurantAnalytics:
                         "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
                         "party": len(sitters),
                     }
+                    self._store("set_party_size", z.name, seated_at, len(sitters))
                 else:
                     sess["last_occupied"] = t
-                    sess["party"] = max(sess["party"], len(sitters))  # party size = most people seated at once
+                    if len(sitters) > sess["party"]:  # party size = most people seated at once; saved as it grows
+                        sess["party"] = len(sitters)
+                        self._store("set_party_size", z.name, sess["seated_at"], sess["party"])
                 sess = self.table_sessions[z.name]
                 # R13: staff standing at the table >= TABLE_VISIT_SECONDS (not walking past) = greeted
                 if not sess.get("greeted") and any(

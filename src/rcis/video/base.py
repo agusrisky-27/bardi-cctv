@@ -30,6 +30,7 @@ class FrameData:
     frame: np.ndarray
     is_valid: bool = True
     wall_time: Optional[float] = None  # real clock of this frame (DVR clip folder); None = start time + timestamp_sec
+    notice: Optional[str] = None  # text drawn on the video, e.g. a DVR gap that was skipped
 
 
 class BaseVideoSource(ABC):

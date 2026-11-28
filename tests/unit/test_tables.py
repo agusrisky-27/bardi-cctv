@@ -301,3 +301,14 @@ def test_recalibrate_keeps_the_name_of_a_table_moved_a_little(tmp_path):
     a.recalibrate()
     _feed_tables(a, t, tables=_table(720, 660))  # nudged 20 px: same table, same number
     assert list(a.tables) == ["meja_1"]
+
+
+def test_party_size_is_saved_while_the_table_is_still_taken(tmp_path):
+    """'Pelanggan hari ini' counts seated people (user 2026-11-28): a table still eating must count already,
+    and a third guest joining later raises it."""
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 680, 700), (2, 720, 700))
+    assert _session(a)[1] == 2 and _session(a)[3] is None  # 2 seated, table not left yet
+    _stay(a, t, 31, (1, 680, 700), (2, 720, 700), (3, 700, 690))
+    assert _session(a)[1] == 3

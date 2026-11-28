@@ -136,6 +136,28 @@ class DashboardTest extends TestCase
         $this->assertEqualsWithDelta(750.0, $s['avg_food_wait_seconds'], 0.01);
     }
 
+    public function test_stats_count_seated_customers_parties_per_hour_and_last_week(): void
+    {
+        // 'Pelanggan' = people who sat at a table (user 2026-11-28): the restaurant notes people per order, and a
+        // guest walking in and out (phone forgotten) is not a new customer
+        $now = CarbonImmutable::parse('2026-11-09 15:00:00');
+        $this->tableSession('2026-11-09 12:00:00', '2026-11-09 12:30:00', 4, 'ruangan', null, 'meja_1');
+        $this->tableSession('2026-11-09 12:40:00', '2026-11-09 13:30:00', 3, 'ruangan', null, 'meja_2');
+        $this->tableSession('2026-11-09 13:05:00', null, 2, 'ruangan', null, 'meja_1');  // still eating: counts already
+        $this->tableSession('2026-11-02 12:00:00', '2026-11-02 12:50:00', 5, 'ruangan', null, 'meja_1');  // a week ago
+        $s = app(StatsService::class)->stats('today', $now);
+        $this->assertSame(9, $s['customers']);
+        $this->assertSame(3, $s['parties']);
+        $this->assertSame(1.5, $s['table_use']);  // 3 parties on 2 tables
+        $this->assertSame(7, $s['seated_series']['people'][12]);
+        $this->assertSame(2, $s['seated_series']['parties'][12]);
+        $this->assertSame(1, $s['seated_series']['parties'][13]);
+        $this->assertSame(['table' => 'meja_2', 'seated_at' => '2026-11-09 12:40:00', 'left_at' => '2026-11-09 13:30:00', 'party' => 3],
+            $s['session_list'][1]);
+        $this->assertSame(5, $s['previous']['customers']);
+        $this->assertSame(1, $s['previous']['parties']);
+    }
+
     public function test_stats_per_table_busiest_first(): void
     {
         $now = CarbonImmutable::parse('2026-11-09 15:00:00');
@@ -191,7 +213,7 @@ class DashboardTest extends TestCase
     {
         $this->get('/laporan')->assertRedirect('/login');
         $this->actingAs(User::factory()->create(['role' => 'petugas']))->get('/laporan')
-            ->assertOk()->assertSee('Pelanggan per jam')->assertSee('Meja dan riwayatnya');
+            ->assertOk()->assertSee('Yang perlu diketahui')->assertSee('Meja dan riwayatnya');
     }
 
     public function test_table_history_lists_sessions_of_the_range(): void
@@ -297,15 +319,15 @@ class DashboardTest extends TestCase
         DB::table('cameras')->insert(['id' => $id, 'location' => $location, 'features' => json_encode($features), 'updated_at' => now()]);
     }
 
-    public function test_dining_room_tab_shows_staff_now_and_todays_guest_mix_without_other_features(): void
+    public function test_dining_room_tab_shows_staff_now_and_seated_customers_today_but_no_guest_mix(): void
     {
         $this->ready('R1', 'R28', 'R19');
-        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R28', 'R7']);
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R11', 'R28', 'R7']);
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
             ->assertSee('data-live="staff_now"', false)              // pelayan in the top strip (R2)
-            ->assertSee('data-today="visitors"', false)              // R1 today, filled from /stats?range=today
-            ->assertSee('data-today="female"', false)->assertSee('data-today="anak"', false)   // R28 split bars
-            ->assertSee('perkiraan')
+            ->assertSee('data-today="customers"', false)->assertSee('data-today="parties"', false)  // R11, from /stats?range=today
+            ->assertSee('data-today="visitors"', false)              // R1 once ready
+            ->assertDontSee('data-today="female"', false)            // gender/age only on Laporan (user 2026-11-28)
             ->assertDontSee('Fitur lain di CCTV ini')                 // the rest lives in Laporan
             ->assertSee('class="planwrap"', false)->assertSee('data-live="tlist"', false);  // floor plan + status list below
     }
@@ -354,6 +376,17 @@ class DashboardTest extends TestCase
             ->assertSee('Rata-rata lama duduk')->assertSee('Ukuran rombongan')->assertSee('Meja dan riwayatnya')
             ->assertDontSee('Skor layanan')->assertDontSee('Rata-rata makanan datang')->assertDontSee('id="c_series"', false)
             ->assertDontSee('Jenis kelamin pengunjung');
+    }
+
+    public function test_dining_report_shows_customers_with_evidence_and_plain_gender_numbers(): void
+    {
+        $this->ready('R28');
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R7', 'R11', 'R28']);
+        $this->actingAs(User::factory()->create())->get('/laporan')->assertOk()
+            ->assertSee('Pelanggan duduk')->assertSee('Rombongan')->assertSee('id="insights"', false)
+            ->assertSee('id="c_seated"', false)->assertSee('id="hour_sessions"', false)    // click a bar = that hour's tables
+            ->assertSee('id="n_male"', false)->assertSee('id="n_anak"', false)           // plain numbers, no split bars
+            ->assertDontSee('id="gender_bars"', false);
     }
 
     public function test_admin_asks_the_engine_to_find_the_tables_again(): void
@@ -533,7 +566,7 @@ class DashboardTest extends TestCase
                 $this->assertNotSame('segera', $f['show'], $code);
             }
         }
-        $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()->assertSee('id="c_kitchen"', false)->assertDontSee('id="age_bars"', false);
+        $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()->assertSee('id="c_kitchen"', false)->assertDontSee('id="n_male"', false);
         $this->actingAs($user)->get('/laporan?lokasi=parkiran')->assertOk()->assertSee('id="c_parking"', false);
         DB::table('live_status')->insert(['id' => 1, 'updated_at' => now(),
             'counts_json' => json_encode(['plates_waiting' => 2, 'plate_wait_max' => 400, 'empty_seconds' => null])]);
@@ -549,7 +582,7 @@ class DashboardTest extends TestCase
         $this->camera(3, 'parkiran', ['P1']);
         $this->actingAs($user)->get('/laporan')->assertOk()  // first location by default
             ->assertSee('data-lokasi="ruang_makan"', false)->assertSee('data-lokasi="dapur"', false)->assertSee('data-lokasi="parkiran"', false)
-            ->assertSee('Meja dan riwayatnya')->assertSee('id="age_bars"', false)
+            ->assertSee('Meja dan riwayatnya')->assertSee('id="n_male"', false)
             ->assertDontSee('id="c_kitchen"', false)->assertDontSee('id="c_parking"', false);
         $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()
             ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_parking"', false);
@@ -569,6 +602,6 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $this->camera(1, 'ruang_makan', ['R1']);
         $this->camera(2, 'dapur', ['D4', 'R28']);  // stale code from an older location: only dining cameras count for the dining tab
-        $this->actingAs($user)->get('/laporan')->assertOk()->assertDontSee('id="age_bars"', false);
+        $this->actingAs($user)->get('/laporan')->assertOk()->assertDontSee('id="n_male"', false);
     }
 }

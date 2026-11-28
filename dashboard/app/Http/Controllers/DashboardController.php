@@ -73,7 +73,7 @@ class DashboardController extends Controller
     public static function ready(array $codes): array
     {
         $hidden = collect(config('rcis.features'))->flatMap(fn ($f) => $f)->filter(fn ($f) => ! ($f['ready'] ?? true))->keys()->all();
-        return array_values(array_diff($codes, $hidden));
+        return array_values(array_diff($codes, array_diff($hidden, config('rcis.preview', []))));
     }
 
     public function report(Request $request): View

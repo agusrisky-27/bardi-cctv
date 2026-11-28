@@ -8,6 +8,8 @@ return [
     'engine_secret' => (string) env('RCIS_ENGINE_SECRET', ''),
     'engine_link_seconds' => 3600,
     // Sample kitchen clip shown in the CCTV 2 tab until a kitchen camera is installed (not analysed yet)
+    // Ongoing features shown anyway, e.g. RCIS_PREVIEW=D3,D4 (user 29 Nov: see the whole kitchen while untested). Off by default.
+    'preview' => array_values(array_filter(explode(',', (string) env('RCIS_PREVIEW', '')))),
     'kitchen_video' => env('RCIS_KITCHEN_VIDEO', base_path('../data/videos/dapur_contoh.mp4')),
     // Red numbers on the kitchen tab: keep equal to kitchen_empty_minutes / plate_late_minutes in configs/detection.yaml
     'kitchen_empty_minutes' => (float) env('RCIS_KITCHEN_EMPTY_MINUTES', 5),

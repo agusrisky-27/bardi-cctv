@@ -92,6 +92,19 @@ class Kitchen:
             self._empty_since, self._empty_alerted = None, False
         return alerts
 
+    def draw(self, frame: np.ndarray) -> None:
+        """Plates the machine counts on the pass, with how long each has waited (orange; red once late)."""
+        for p in self.plates:
+            if not self._ready(p):
+                continue
+            wait = self._now - p.first_t
+            late = self.cfg.plate_late_minutes and wait >= self.cfg.plate_late_minutes * 60
+            color = (40, 40, 220) if late else (0, 165, 255)
+            x1, y1, x2, y2 = (int(v) for v in p.box)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+            cv2.putText(frame, f"piring {int(wait // 60)}:{int(wait % 60):02d}", (x1, max(12, y1 - 6)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1)
+
     def live(self) -> dict:
         """Kitchen numbers for live_status.counts_json (dashboard D2 / D3)."""
         ready = [p for p in self.plates if self._ready(p)]

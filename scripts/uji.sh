@@ -5,6 +5,7 @@
 #   bash scripts/uji.sh video FILE.mp4 [--loop] video sekali putar, database `rcis_demo`
 #   bash scripts/uji.sh video FOLDER       folder klip DVR (ch16_YYYYMMDDhhmmss.mp4): urut nama, jam dari nama file, `rcis_demo`
 #   bash scripts/uji.sh demo [--loop]           3 CCTV dari video contoh (1 ruang makan, 2 dapur, 3 parkiran), `rcis_demo`
+#   RCIS_PREVIEW=D3,D4 bash scripts/uji.sh demo  sama, plus fitur yang belum teruji (piring dapur) ikut tampil untuk dilihat
 #
 # Video/demo TIDAK pernah menulis ke `rcis`: `rcis_demo` dikosongkan setiap mulai (akun login disalin dari `rcis`).
 # Video diputar sekali (video yang diulang membuat orang yang sama dihitung lagi); --loop = tetap diulang.
@@ -95,11 +96,11 @@ if [ "${1:-}" = "demo" ]; then
   export RCIS_CAMERAS=3  # dashboard shows 3 tabs
   # Settings only for CCTVs not set yet in the web (INSERT IGNORE): the owner's own choice always wins.
   .venv/bin/python - <<'PY'
-import json, sys; sys.path.insert(0, "src")
+import json, os, sys; sys.path.insert(0, "src")
 from rcis.config.settings import load_dotenv; load_dotenv()
 from rcis.storage import Storage
 s = Storage.from_env(); cur = s.conn.cursor()
-for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R13", "R14", "R18", "R19", "R28"]), (2, "dapur", ["D1", "D2"]), (3, "parkiran", ["P1", "P2", "P3", "P8"])):
+for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R13", "R14", "R18", "R19", "R28"]), (2, "dapur", ["D1", "D2"] + [c for c in os.environ.get("RCIS_PREVIEW", "").split(",") if c in ("D3", "D4")]), (3, "parkiran", ["P1", "P2", "P3", "P8"])):
     cur.execute("INSERT IGNORE INTO cameras (id, location, features, updated_at) VALUES (%s, %s, %s, NOW())", (cam, loc, json.dumps(feats)))
 s.conn.commit(); s.close()
 print("Demo: CCTV 1 ruang makan, 2 dapur, 3 parkiran (pengaturan yang sudah ada di web tidak diubah)")

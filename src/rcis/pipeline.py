@@ -247,6 +247,8 @@ class VideoAnalyticsPipeline:
                     self.security.alert(kind, None, t_now, frame, tracked_detections.xyxy, text, 0,
                                         blur_all=self.parking is not None)
             self.analytics.draw(annotated_frame, tracked_detections, roles=self.kitchen is None and self.parking is None)
+            if self.kitchen is not None:
+                self.kitchen.draw(annotated_frame)
         if frame_data.notice:  # demo: a DVR gap was cut, say so instead of silently jumping in time
             (tw, th), _ = cv2.getTextSize(frame_data.notice, cv2.FONT_HERSHEY_SIMPLEX, 1.1, 2)
             x = max(0, (annotated_frame.shape[1] - tw) // 2)

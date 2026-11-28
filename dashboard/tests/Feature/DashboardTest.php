@@ -606,6 +606,9 @@ class DashboardTest extends TestCase
         $this->camera(2, 'parkiran', ['P1', 'P2', 'P3', 'P8']);
         // 29 Nov: no pass counter in the demo kitchen video, plates untested = locked; staff count + empty kitchen stay
         $this->actingAs($user)->get('/?cam=1')->assertSee('data-live="kitchen_empty"', false)->assertDontSee('data-live="plates_waiting"', false);
+        config(['rcis.preview' => ['D3']]);  // RCIS_PREVIEW=D3 (user 29 Nov: see the whole kitchen while it is still untested)
+        $this->actingAs($user)->get('/?cam=1')->assertSee('data-live="plates_waiting"', false);
+        config(['rcis.preview' => []]);
         $this->ready('D3', 'D4');
         $this->actingAs($user)->get('/?cam=1')->assertOk()
             ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)

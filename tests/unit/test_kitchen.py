@@ -74,3 +74,16 @@ def test_two_plates_taken_one_by_one():
     run(k, 20, 30, two[1:])  # first plate taken
     run(k, 30, 40, NONE)
     assert s.conn.execute("SELECT COUNT(*) FROM kitchen_plates").fetchone()[0] == 2
+
+
+def test_waiting_plates_are_drawn_with_their_minutes():
+    """Video of the kitchen CCTV shows which plates the machine counts (user 29 Nov: see what the plate features read)."""
+    k = Kitchen(AnalyticsConfig(plate_late_minutes=0))
+    run(k, 0, 90, PLATE)  # 1.5 min on the pass
+    frame = np.zeros((200, 200, 3), np.uint8)
+    k.draw(frame)
+    assert frame[100, 100:141].any() and frame[130, 100:141].any()  # box edges
+    assert frame[:100, 100:200].any()  # label above the box
+    blank = np.zeros((200, 200, 3), np.uint8)
+    Kitchen(AnalyticsConfig()).draw(blank)
+    assert not blank.any()  # nothing on the pass: nothing drawn

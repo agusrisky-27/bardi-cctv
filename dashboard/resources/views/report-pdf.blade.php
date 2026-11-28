@@ -17,8 +17,13 @@
   };
   $when = fn ($at) => $at === null ? '–' : \Carbon\CarbonImmutable::parse($at)->format($hourly ? 'H:i' : 'd/m H:i');
   $table = fn ($t) => preg_replace('/^meja_/', 'Meja ', $t);
-  $rows = collect($s['series']['labels'])->map(fn ($l, $i) => ['label' => $hourly ? "$l:00" : implode('/', array_reverse(explode('-', substr($l, 5)))),
-      'people' => $s['seated_series']['people'][$i], 'parties' => $s['seated_series']['parties'][$i]])->filter(fn ($r) => $r['parties'] > 0)->values();
+  $door = $on('R1');
+  $rows = collect($s['series']['labels'])->map(fn ($l, $i) => ['label' => $hourly ? sprintf('%s:00–%02d:00', $l, (int) $l + 1) : implode('/', array_reverse(explode('-', substr($l, 5)))),
+      'people' => $s['seated_series']['people'][$i], 'parties' => $s['seated_series']['parties'][$i],
+      'in' => $s['series']['in'][$i], 'out' => $s['series']['out'][$i]]);
+  $busy = $rows->map(fn ($r) => $r['parties'] || ($door && ($r['in'] || $r['out'])));
+  $first = $busy->search(true);  // log from the first to the last hour with guests
+  $rows = $first === false ? collect() : $rows->slice($first, $busy->reverse()->search(true) - $first + 1)->values();
   $maxPeople = max(1, $rows->max('people') ?? 1);
 @endphp
 @push('head')
@@ -91,15 +96,15 @@
   </ul>
 
   @if ($on('R11'))
-  <h2>3. Pelanggan duduk {{ $hourly ? 'per jam' : 'per hari' }}</h2>
+  <h2>3. Log {{ $hourly ? 'per jam' : 'per hari' }}</h2>
   @if ($rows->isEmpty())
   <p class="empty">Belum ada pelanggan duduk pada rentang ini.</p>
   @else
   <table>
-    <thead><tr><th>{{ $hourly ? 'Jam' : 'Tanggal' }}</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th><th style="width:40%"></th></tr></thead>
+    <thead><tr><th>{{ $hourly ? 'Jam' : 'Tanggal' }}</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th>@if ($door)<th class="n">Masuk</th><th class="n">Keluar</th>@endif<th style="width:34%"></th></tr></thead>
     <tbody>
       @foreach ($rows as $r)
-      <tr><td>{{ $r['label'] }}</td><td class="n">{{ $r['people'] }}</td><td class="n">{{ $r['parties'] }}</td>
+      <tr><td>{{ $r['label'] }}</td><td class="n">{{ $r['people'] }}</td><td class="n">{{ $r['parties'] }}</td>@if ($door)<td class="n">{{ $r['in'] }}</td><td class="n">{{ $r['out'] }}</td>@endif
         <td><span class="bar" style="width: {{ round(100 * $r['people'] / $maxPeople) }}%"></span></td></tr>
       @endforeach
     </tbody>

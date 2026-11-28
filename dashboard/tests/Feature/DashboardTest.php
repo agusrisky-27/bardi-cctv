@@ -172,7 +172,7 @@ class DashboardTest extends TestCase
         $this->tableSession($at->format('Y-m-d H:i:s'), $at->addMinutes(45)->format('Y-m-d H:i:s'), 3, 'ruangan', 600, 'meja_4');
         $this->actingAs(User::factory()->create())->get('/laporan/pdf?range=today')->assertOk()
             ->assertSee('Laporan Ruang Makan')->assertSee('Ringkasan')->assertSee('Minggu lalu')
-            ->assertSee('Pelanggan duduk per jam')->assertSee('12:00')->assertSee('Daftar kunjungan meja')->assertSee('Meja 4')
+            ->assertSee('Log per jam')->assertSee('12:00–13:00')->assertSee('Daftar kunjungan meja')->assertSee('Meja 4')
             ->assertSee('Cara menghitung')->assertSee('window.print', false)
             ->assertDontSee('tunggu makanan');  // ongoing feature stays out
         $this->actingAs(User::factory()->create())->get('/laporan')->assertSee(route('report.pdf'), false);
@@ -426,6 +426,7 @@ class DashboardTest extends TestCase
             ->assertSee('Pelanggan duduk')->assertSee('Kunjungan meja')->assertSee('id="insights"', false)
             ->assertSee('Unduh Excel')->assertSee('id="pdf_link"', false)  // CSV + PDF document (report.pdf)
             ->assertSee('id="c_seated"', false)->assertSee('id="hour_sessions"', false)    // click a bar = that hour's tables
+            ->assertSee('id="hour_log"', false)->assertSee('Log per jam')                   // 10:00–11:00, 11:00–12:00, ...
             ->assertSee('id="n_male"', false)->assertSee('id="n_anak"', false)           // plain numbers, no split bars
             ->assertDontSee('id="gender_bars"', false);
     }

@@ -63,6 +63,8 @@
   .insights button:focus-visible { outline: 2px solid var(--basil); outline-offset: 2px; }
   .insights .note { color: var(--ink-3); font-size: 13.5px; }
   #c_seated { cursor: pointer; }
+  #hour_log td.n, .panel th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #hour_log tr.quiet td { color: var(--ink-3); }
   #hour_sessions:not(:empty) { margin-top: 14px; }
   .foodbox small { font-size: 13px; color: var(--ink-3); font-weight: 400; margin-left: 4px; }
   .empty { padding: 26px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
@@ -125,6 +127,14 @@
     <div class="panelhead"><div><h2 id="seated_title">Pelanggan duduk per jam</h2><p>Klik batang untuk melihat meja dan jamnya.</p></div></div>
     <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan kunjungan meja"></canvas></div>
     <div id="hour_sessions"></div>
+  </section>
+
+  <section class="panel">
+    <div class="panelhead"><div><h2 id="log_title">Log per jam</h2><p>Dari jam pertama sampai jam terakhir ada tamu.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th id="log_unit">Jam</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th>@if ($on('R1'))<th class="n">Masuk</th><th class="n">Keluar</th>@endif</tr></thead>
+      <tbody id="hour_log"><tr><td colspan="5" class="muted">Memuat…</td></tr></tbody>
+    </table></div>
   </section>
 
   <section class="panel">
@@ -295,6 +305,23 @@ function delta(id, now, prev, label, {dur: isDur = false, pts = false, abs = fal
 let lastStats = null, shownBucket = null;
 const insights = s => (s.insights || []).map(i => `<li${i.note ? ' class="note"' : ''}>${i.html}`
   + (i.bucket != null ? `<button type="button" data-bucket="${i.bucket}">Lihat mejanya</button>` : '') + '</li>').join('');
+// "Log per jam": 10:00–11:00, 11:00–12:00, ... from the first to the last hour with guests (per day for 7/30 days)
+const DOOR = @json($active === 'ruang_makan' && in_array('R1', $ticked, true));
+function hourLog(s, hourly) {
+  const box = document.getElementById('hour_log');
+  if (!box) return;
+  const L = s.series.labels, P = s.seated_series.people, K = s.seated_series.parties, I = s.series.in, O = s.series.out;
+  const busy = L.map((_, i) => P[i] || K[i] || (DOOR && (I[i] || O[i])));
+  const a = busy.indexOf(true), b = busy.lastIndexOf(true);
+  document.getElementById('log_title').textContent = hourly ? 'Log per jam' : 'Log per hari';
+  document.getElementById('log_unit').textContent = hourly ? 'Jam' : 'Tanggal';
+  const name = i => hourly ? `${L[i]}:00–${String(+L[i] + 1).padStart(2, '0')}:00` : L[i].slice(5).split('-').reverse().join('/');
+  box.innerHTML = a < 0 ? `<tr><td colspan="5" class="muted">Belum ada tamu pada rentang ini.</td></tr>`
+    : L.slice(a, b + 1).map((_, k) => { const i = a + k;
+        return `<tr${busy[i] ? '' : ' class="quiet"'}><td>${name(i)}</td><td class="n">${P[i]}</td><td class="n">${K[i]}</td>`
+          + (DOOR ? `<td class="n">${I[i]}</td><td class="n">${O[i]}</td>` : '') + '</tr>'; }).join('');
+}
+
 // the parties behind one bar of the chart: the proof under every number
 function showBucket(i) {
   const box = document.getElementById('hour_sessions');
@@ -353,6 +380,7 @@ async function loadStats() {
       if ($('group_nums')) $('group_nums').innerHTML = Object.entries(GROUPS).map(([k, name]) =>
         `<div><b>${esc(gr[k] ?? 0)}<small>${gr.total ? Math.round(100 * (gr[k] ?? 0) / gr.total) : 0}%</small></b><span>${esc(name)}</span></div>`).join('');
       if ($('insights')) $('insights').innerHTML = insights(s);
+      hourLog(s, hourly);
     }
     drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],

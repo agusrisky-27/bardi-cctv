@@ -512,3 +512,16 @@ def test_waiter_hidden_behind_a_guest_does_not_turn_the_guest_into_staff(tmp_pat
         w = sv.Detections(xyxy=_det(2, 325, 300).xyxy, confidence=np.array([0.9]), class_id=np.array([0]))
         a.update(guest, t + i * 0.5, waiters=w)
     assert not a.tracks[1].is_staff
+
+
+def test_staff_behind_the_bar_does_not_stop_the_no_staff_timer(tmp_path):
+    """R19 (user 28 Nov): 'no waiter' = no staff in the dining area; a barista behind the bar is not serving tables."""
+    a = _make(tmp_path, "  - {name: bar, kind: staff, polygon: [[0.0, 0.0], [0.3, 0.0], [0.3, 0.3], [0.0, 0.3]]}\n")
+    t0 = 1_700_000_000.0
+    for i in range(0, 201):  # guest seated 400 s, barista stays behind the bar the whole time
+        a.update(sv.Detections.merge([_det(1, 700, 700), _det(2, 150, 250)]), t0 + i * 2)
+    assert a.tracks[2].is_staff
+    assert 380 <= a.live_summary()["counts"]["staff_absent_seconds"] <= 400
+    for i in range(1, 7):  # the barista walks out to the tables: the timer stops
+        a.update(sv.Detections.merge([_det(1, 700, 700), _det(2, 450, 700)]), t0 + 400 + i * 0.5)
+    assert a.live_summary()["counts"]["staff_absent_seconds"] == 0

@@ -273,8 +273,10 @@ class RestaurantAnalytics:
         self._expire(t)
         self._update_tables(t)
         recent = [st for st in self.tracks.values() if t - st.last_t <= self.cfg.live_recent_seconds]
-        if self._staff_seen_t is None or any(st.is_staff for st in recent) or not any(st.sitting for st in recent):
-            self._staff_seen_t = t  # absence counts only while guests sit and no staff is in view
+        behind = {z.name for z in self.zones if z.kind == "staff"}  # bar/kitchen: staff there is not serving tables
+        if (self._staff_seen_t is None or not any(st.sitting for st in recent)
+                or any(st.is_staff and not behind & st.zones.keys() for st in recent)):
+            self._staff_seen_t = t  # absence counts only while guests sit and no staff is in the dining area
         self._update_food(t, food)
 
     def table_boxes(self) -> Dict[str, Tuple[float, float, float, float]]:

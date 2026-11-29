@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import json 
 
 import numpy as np
 import supervision as sv
@@ -18,7 +18,7 @@ NAMES = ["female", "male"]
 
 def _det(tid: int, x: float, y: float) -> sv.Detections:
     return sv.Detections(
-        xyxy=np.array([[x - 40, y - 200, x + 40, y]], dtype=float),
+        xyxy=np.array([[x - 40, y - 200, x + 40, y]],    dtype=float),
         confidence=np.array([0.9]), class_id=np.array([0]), tracker_id=np.array([tid]),
     )
 

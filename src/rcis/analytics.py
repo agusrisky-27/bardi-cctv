@@ -207,8 +207,8 @@ class RestaurantAnalytics:
     ) -> None:
         """food / waiters / tables are None on frames where the restaurant detector did not run."""
         self._now = t
-        if tables is not None:
-            self._collect_tables(tables.xyxy, t)
+        if tables is not None and not any(z.kind == "table" for z in self._static_zones):
+            self._collect_tables(tables.xyxy, t)  # tables drawn in the zones file win: the model missed them there
         if len(detections) and detections.tracker_id is not None:
             waiter_hit = np.zeros(len(detections), dtype=bool)
             if waiters is not None and len(waiters):

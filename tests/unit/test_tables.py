@@ -312,3 +312,18 @@ def test_party_size_is_saved_while_the_table_is_still_taken(tmp_path):
     assert _session(a)[1] == 2 and _session(a)[3] is None  # 2 seated, table not left yet
     _stay(a, t, 31, (1, 680, 700), (2, 720, 700), (3, 700, 690))
     assert _session(a)[1] == 3
+
+
+def test_drawn_tables_replace_detected_ones(tmp_path):
+    """A camera whose tables the model cannot see (outdoor EZVIZ, 30 Nov) gets tables drawn once in its zones file:
+    then the detector's tables are not added, or the one table it does see would exist twice."""
+    from rcis.analytics import load_zones
+    y = tmp_path / "zones_cctv2.yaml"
+    y.write_text("coordinate_format: normalized\nzones:\n"
+                 "  - {name: meja_teras, kind: table, polygon: [[0.6, 0.59], [0.8, 0.59], [0.8, 0.71], [0.6, 0.71]]}\n")
+    zones, line = load_zones(y, W, H)
+    a = RestaurantAnalytics(AnalyticsConfig(sitting_min_seconds=30, visit_timeout_seconds=3), (W, H), zones, line,
+                            memory_storage())
+    _feed_tables(a, T0, n=8)  # the model sees the same table (and would normally name it meja_1)
+    assert [z.name for z in a.zones if z.kind == "table"] == ["meja_teras"]
+    assert a.tables == {}

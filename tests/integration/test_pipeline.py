@@ -87,6 +87,7 @@ def _pipeline(tmp_path: Path, monkeypatch) -> VideoAnalyticsPipeline:
     config.models.restaurant_every_n = 1
     config.analytics.frame_stride = 1
     config.security.alerts_dir = str(tmp_path / "alerts")
+    config.analytics.zones_path = str(tmp_path / "no_zones.yaml")  # never this Mac's own configs/zones.yaml
     return VideoAnalyticsPipeline(config=config)
 
 

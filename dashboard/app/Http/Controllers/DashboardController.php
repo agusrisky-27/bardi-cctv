@@ -72,8 +72,10 @@ class DashboardController extends Controller
     /** Ticked features minus the ones hidden until tested (config rcis.features ready=false). */
     public static function ready(array $codes): array
     {
-        $hidden = collect(config('rcis.features'))->flatMap(fn ($f) => $f)->filter(fn ($f) => ! ($f['ready'] ?? true))->keys()->all();
-        return array_values(array_diff($codes, array_diff($hidden, config('rcis.preview', []))));
+        $all = collect(config('rcis.features'))->flatMap(fn ($f) => $f);
+        $hidden = $all->filter(fn ($f) => ! ($f['ready'] ?? true))->keys()->all();
+        // removed features (e.g. R1, 2026-12-01) may still be ticked on a camera: only known codes count
+        return array_values(array_intersect(array_diff($codes, array_diff($hidden, config('rcis.preview', []))), $all->keys()->all()));
     }
 
     public function report(Request $request): View

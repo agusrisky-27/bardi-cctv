@@ -23,7 +23,7 @@ RUN = ROOT / "data" / "run"
 # Same videos and zones as scripts/uji.sh demo (rancangan_ide/MULAI_DI_LAPTOP_BARU.md, Drive folder 'deteksi')
 VIDEOS = [ROOT / "data/videos/bababistro/Floor_utama_A5_12", ROOT / "data/videos/uji_18_dapur_guangzhou.mp4",
           ROOT / "data/videos/uji_16_parkir_mobil_jepang.mp4"]
-CAMERAS = ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R13", "R14", "R18", "R19", "R28"]),
+CAMERAS = ((1, "ruang_makan", ["R2", "R4", "R6", "R7", "R11", "R13", "R14", "R18", "R19", "R28"]),
            (2, "dapur", ["D1", "D2"]), (3, "parkiran", ["P1", "P2", "P3", "P8"]))
 
 

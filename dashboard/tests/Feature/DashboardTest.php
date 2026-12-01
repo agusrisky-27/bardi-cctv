@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\DashboardController;
 use App\Models\User;
 use App\Services\StatsService;
 use Carbon\CarbonImmutable;
@@ -298,25 +299,19 @@ class DashboardTest extends TestCase
     public function test_export_csv_has_summary_and_visits(): void
     {
         $user = User::factory()->create();
-        $this->visit(now()->startOfDay()->addHours(8)->format('Y-m-d H:i:s'), now()->startOfDay()->addHours(9)->format('Y-m-d H:i:s'), 'male');
-        DB::table('line_crossings')->insert([
-            'track_id' => 1, 'direction' => 'in', 'door' => '=pintu', 'crossed_at' => now()->startOfDay()->addHours(8),
-        ]);
-        $this->tableSession(now()->startOfDay()->addHours(8)->format('Y-m-d H:i:s'), null, 2, 'ruangan', 600);
+        $this->tableSession(now()->startOfDay()->addHours(8)->format('Y-m-d H:i:s'), null, 2, 'ruangan', 600, '=meja');
 
-        $this->ready('R1', 'R6', 'R28');  // every section on: this test checks the format
-        $this->camera(1, 'ruang_makan', ['R1', 'R2', 'R4', 'R6', 'R7', 'R11', 'R28']);
+        $this->ready('R6', 'R28');  // every section on: this test checks the format
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R6', 'R7', 'R11', 'R28']);
         $res = $this->actingAs($user)->get('/export?range=today');
         $res->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8');
         $csv = $res->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
-        $this->assertStringContainsString('"Kunjungan (orang masuk)";1', $csv);
-        $this->assertStringContainsString('"Rata-rata lama tinggal (menit)";60,0', $csv);
-        $this->assertStringContainsString("'=pintu;1;0", $csv); // formula injection neutralised
+        $this->assertStringContainsString("'=meja;", $csv); // formula injection neutralised
+        $this->assertStringNotContainsString('Kunjungan (orang masuk)', $csv);  // R1 removed 2026-12-01
         $this->assertStringContainsString('Ukuran;"Kunjungan meja"', $csv);
         $this->assertStringContainsString('Berdua;1', $csv);
         $this->assertStringContainsString('ruangan;1;-;10,0', $csv); // still seated: no duration yet, plain dash
-        $this->assertStringContainsString(';Laki-laki', $csv);
         $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
     }
 
@@ -368,12 +363,12 @@ class DashboardTest extends TestCase
 
     public function test_dining_room_tab_shows_staff_now_and_seated_customers_today_but_no_guest_mix(): void
     {
-        $this->ready('R1', 'R28', 'R19');
-        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R11', 'R28', 'R7']);
+        $this->ready('R28', 'R19');
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R11', 'R28', 'R7']);  // R1 ticked before it was removed
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
             ->assertSee('data-live="staff_now"', false)              // pelayan in the top strip (R2)
             ->assertSee('data-today="customers"', false)->assertSee('data-today="parties"', false)  // R11, from /stats?range=today
-            ->assertSee('data-today="visitors"', false)              // R1 once ready
+            ->assertDontSee('data-today="visitors"', false)          // R1 removed 2026-12-01
             ->assertDontSee('data-today="female"', false)            // gender/age only on Laporan (user 2026-11-28)
             ->assertDontSee('Fitur lain di CCTV ini')                 // the rest lives in Laporan
             ->assertSee('class="planwrap"', false)->assertSee('data-live="tlist"', false);  // floor plan + status list below
@@ -385,6 +380,15 @@ class DashboardTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/?cam=1')->assertOk()
             ->assertSee('data-live="veh_mobil"', false)->assertSee('data-today="veh_in"', false)
             ->assertDontSee('Slot parkir')->assertDontSee('data-live="full_banner"', false);
+    }
+
+    public function test_removed_feature_stays_hidden_on_cameras_that_ticked_it(): void
+    {
+        // R1 (visitors through the door) was removed 2026-12-01: "pelanggan duduk per jam" already answers it
+        $this->assertNull(config('rcis.features.ruang_makan.R1'));
+        $this->assertSame(['R2'], DashboardController::ready(['R1', 'R2']));
+        $this->assertArrayHasKey('R18', config('rcis.features.ruang_makan'));
+        $this->assertSame(['R18', 'R19'], DashboardController::ready(['R13', 'R18', 'R19']));  // R13 still ongoing
     }
 
     public function test_ongoing_feature_is_listed_but_cannot_be_ticked(): void
@@ -481,17 +485,17 @@ class DashboardTest extends TestCase
 
     public function test_admin_saves_camera_once_and_tab_shows_only_checked_features(): void
     {
-        $this->ready('R6', 'R1');
+        $this->ready('R6');
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R6', 'R1']])
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R6', 'R7']])
             ->assertSessionHasNoErrors()->assertRedirect('/?cam=1');
         $row = DB::table('cameras')->where('id', 1)->first();
         $this->assertSame('ruang_makan', $row->location);
-        $this->assertSame(['R1', 'R6'], json_decode($row->features, true));
+        $this->assertSame(['R6', 'R7'], json_decode($row->features, true));
 
         $this->actingAs($admin)->get('/')->assertOk()
             ->assertSee('CCTV 1 · Ruang makan')->assertSee('Pemberitahuan meja') // R6: task rail
-            ->assertSee('Pengunjung per jam')->assertDontSee('Denah meja')         // R1 on Laporan, R4 unchecked
+            ->assertDontSee('Pengunjung per jam')->assertDontSee('Denah meja')     // R1 removed, R4 unchecked
             ->assertSee('Ubah pengaturan');
 
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'dapur', 'features' => ['D1']])->assertSessionHasNoErrors();

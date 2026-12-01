@@ -136,13 +136,12 @@ Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan reka
 | R4 | Status meja | Beranda (denah + daftar meja) |
 | R6 | Waktu tunggu makanan + papan tugas | Beranda (papan tugas, angka) + Laporan (Makanan) |
 | R13 | Tamu belum disapa | Beranda (papan tugas) + Telegram |
-| R1 | Pengunjung per jam | Beranda (pelanggan hari ini) + Laporan (grafik) |
 | R7 | Lama duduk | Laporan (angka) |
 | R11 | Ukuran kunjungan meja + pelanggan duduk | Beranda (hari ini) + Laporan |
 | R14 | Meja dibersihkan setelah tamu pergi | Laporan (angka, data masih lemah) |
 | R28 | Jenis kelamin + usia (perkiraan) | Beranda (hari ini) + Laporan (total + per jam) |
 | R15 | Bersih meja sesuai jadwal | Disembunyikan sampai diuji dengan video |
-| R18, R19 | Restoran penuh, tanpa pelayan | Telegram |
+| R18, R19 | Ruang makan penuh (≥ 2 menit) dan tanpa pelayan (≥ 5 menit), per CCTV dengan nama CCTV | Telegram + menu Peringatan |
 | R24 | Skor layanan | Laporan + rekap Telegram |
 | U9 | Banding periode sebelumnya | Laporan (di bawah tiap angka) |
 | D1–D3 | Pegawai, dapur kosong, piring menunggu | Beranda tab dapur |

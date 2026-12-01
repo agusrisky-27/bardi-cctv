@@ -26,9 +26,14 @@ class TelegramBot
 
     private array $notGreeted = []; // R13: table name => true, alerted while still not greeted
 
-    private bool $full = false;     // R18: alerted for this full spell
+    private array $full = [];       // R18: CCTV number => alerted for this full spell
 
-    private bool $noStaff = false;  // R19: alerted for this spell without staff
+    private array $fullSince = [];  // R18: CCTV number => first check that saw every table taken
+
+    private array $noStaff = [];    // R19: CCTV number => alerted for this spell without staff
+
+    /** R18: every table taken this long counts as full (a guest standing up for a moment does not free the room). */
+    private const FULL_HOLD_SECONDS = 120;
 
     private array $offline = []; // CCTV number => true while its engine is offline (alerted once)
 
@@ -135,23 +140,50 @@ class TelegramBot
         }
         $this->notGreeted = $muted ? $this->notGreeted : $ungreeted;
 
-        $full = $this->on('R18') && $tables && ! array_filter($tables, fn ($t) => $t['status'] === 'kosong');
-        if ($full && ! $this->full && ! $muted) {
-            $out[] = $this->kept($now, 'restaurant_full', null, '🈵 Restoran penuh: semua '.count($tables).' meja terisi.');
-        }
-        $this->full = $muted ? $this->full : $full;
+        // R18 / R19 per dining-room CCTV, named as in the dashboard (e.g. "Floor A"), only where the feature is ticked
+        foreach ($this->diningCameras() as $n => $c) {
+            $row = DB::table('live_status')->where('id', $n)->first();
+            $name = $c['name'] ?: "CCTV $n";
+            $all = $this->tables($row, $now);
+            $isFull = $this->on('R18') && $c['ticks']('R18') && $all && ! array_filter($all, fn ($t) => $t['status'] === 'kosong');
+            $this->fullSince[$n] = $isFull ? ($this->fullSince[$n] ?? $now) : null;
+            $full = $isFull && $this->fullSince[$n]->diffInSeconds($now, true) >= self::FULL_HOLD_SECONDS;
+            if ($full && empty($this->full[$n]) && ! $muted) {
+                $out[] = $this->kept($now, 'restaurant_full', null, "🈵 $name penuh: ".count($all).' dari '.count($all).' meja terisi.', $n);
+            }
+            $this->full[$n] = $muted ? ($this->full[$n] ?? false) : $full;
 
-        $absent = (int) ((json_decode($live->counts_json ?? 'null', true) ?: [])['staff_absent_seconds'] ?? 0);
-        $noStaff = $this->on('R19') && $absent >= 60 * $this->cfg('no_staff_minutes');
-        if ($noStaff && ! $this->noStaff && ! $muted) {
-            $out[] = $this->kept($now, 'no_staff', null, '🧑‍🍳 Ruang makan tanpa pelayan '.intdiv($absent, 60).' menit, padahal ada tamu duduk.');
+            $absent = (int) ((json_decode($row->counts_json ?? 'null', true) ?: [])['staff_absent_seconds'] ?? 0);
+            $noStaff = $this->on('R19') && $c['ticks']('R19') && $absent >= 60 * $this->cfg('no_staff_minutes');
+            if ($noStaff && empty($this->noStaff[$n]) && ! $muted) {
+                $out[] = $this->kept($now, 'no_staff', null, "🧑‍🍳 $name tanpa pelayan ".intdiv($absent, 60).' menit, padahal ada tamu duduk.', $n);
+            }
+            $this->noStaff[$n] = $muted ? ($this->noStaff[$n] ?? false) : $noStaff;
         }
-        $this->noStaff = $muted ? $this->noStaff : $noStaff;
 
         [$h, $m] = array_map('intval', explode(':', $this->cfg('report_at')));
         if ($now->gte($now->setTime($h, $m)) && Cache::add('telegram-report-'.$now->toDateString(), 1, 172800)) {
             $out[] = $this->report($now);
         }
+
+        return $out;
+    }
+
+    /** Dining-room CCTVs switched on: number => name + which features are ticked. CCTV 1 not set up yet = all features. */
+    private function diningCameras(): array
+    {
+        $rows = DB::table('cameras')->get()->keyBy('id');
+        $out = [];
+        foreach ($rows as $id => $r) {
+            if ($r->enabled && $r->location === 'ruang_makan') {
+                $f = json_decode($r->features ?? '[]', true) ?: [];
+                $out[(int) $id] = ['name' => $r->name, 'ticks' => fn ($code) => in_array($code, $f, true)];
+            }
+        }
+        if (! $rows->has(1)) {
+            $out[1] = ['name' => null, 'ticks' => fn ($code) => true];
+        }
+        ksort($out);
 
         return $out;
     }

@@ -62,7 +62,6 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 
 | Kode | Fitur | Status | Tampil di | Catatan |
 |---|---|---|---|---|
-| R1 | Jumlah pengunjung dan grafik per jam | Dikembangkan | Laporan | 27 Nov: Garis pintu belum digambar: tanpa pintu hanya perkiraan dari jejak orang. Tanpa garis pintu = perkiraan dari jejak orang |
 | R2 | Orang di dalam sekarang | Jalan | Beranda | |
 | R3 | Masuk dan keluar per pintu | Sebagian | Laporan | Garis pintu belum digambar (`scripts/draw_zones.py`) |
 | R4 | Denah meja: kosong atau terisi | Jalan | Beranda | Meja dikenali model, tidak digambar. Tombol admin "Kenali ulang meja" (27 Nov) setelah meja dipindah/disatukan. Status menunggu makanan dan sedang makan kembali setelah R6 siap. Meja yang sudah dapat makanan menampilkan "makanan datang setelah N mnt" (26 Nov) |
@@ -76,8 +75,8 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | R13 | Tamu belum disapa pelayan | Dikembangkan | Beranda, Telegram | 27 Nov: Bergantung pada pengenalan pelayan. 25 Nov. Batas `RCIS_GREET_MINUTES` (5). Belum diuji di klip Baba Bistro |
 | R14 | Lama meja dibersihkan setelah tamu pergi | Dikembangkan | Laporan | 27 Nov: Bergantung pada piring sisa; belum diuji di kamera. Dilihat dari piring sisa, gelas belum. Belum diuji di kamera |
 | R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Dikembangkan | Telegram | 27 Nov: Belum ada video bersih meja sungguhan. `/bersih`, pose bawaan tanpa training |
-| R18 | Peringatan restoran penuh | Dikembangkan | Telegram | 27 Nov: Belum semua meja terbaca (8 dari ±10 di A5 12 Jul). 25 Nov. Sekali per masa penuh |
-| R19 | Ruang makan tanpa pelayan ≥ 5 menit | Dikembangkan | Telegram | 27 Nov: Tamu berbaju mirip seragam masih dikira pelayan. 25 Nov. Batas `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk |
+| R18 | Peringatan ruang makan penuh, per CCTV (nama CCTV, mis. "Floor A penuh: 8 dari 8 meja") | Jalan (1 Des) | Telegram, menu Peringatan | Semua meja yang terbaca terisi ≥ 2 menit, sekali per masa penuh. Catatan: meja yang tidak terbaca model tidak ikut dihitung (A5 12 Jul: 8 dari ±10 meja) |
+| R19 | Ruang makan tanpa pelayan ≥ 5 menit, per CCTV | Jalan (1 Des) | Telegram, menu Peringatan | `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk, staf di zona `staff` (bar) tidak dihitung. Akurasi ikut pengenalan pelayan (issue #3) |
 | R24 | Skor layanan harian 0–100 | Dikembangkan | Laporan, Telegram | 27 Nov: Ikut R6, R13, R14. 25 Nov. Tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0), disapa ≤ 5 mnt 30%, meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0) |
 | R28 | Jenis kelamin dan kelompok usia pengunjung | Dikembangkan | Laporan | 27 Nov: Akurasi di kamera belum diukur (validasi 75–81%). Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa) |
 | R29 | Komposisi tamu per jam dan per hari (usia, jenis kelamin) | Dikembangkan | Laporan | 27 Nov: Ikut R28. 25 Nov. Ikut centangan R28 |
@@ -155,6 +154,9 @@ Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna 
 ---
 
 ## 4. Tidak disediakan
+
+- R1 Pengunjung per jam lewat pintu: dihapus 1 Des (keputusan user); "Pelanggan duduk per jam" di Laporan sudah menjawabnya. Kode hitung pintu di mesin tetap ada.
+
 
 1. Baca plat nomor. Plat menunjuk ke pemilik kendaraan (data pribadi, UU PDP).
 2. Pengenalan wajah dan absensi per karyawan. Privasi; absensi sudah ditangani alat sidik jari atau QR.

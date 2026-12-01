@@ -12,9 +12,9 @@ class TelegramBotTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function live(string $updated, array $tables = [], int $people = 5, ?array $counts = null): void
+    private function live(string $updated, array $tables = [], int $people = 5, ?array $counts = null, int $cam = 1): void
     {
-        DB::table('live_status')->updateOrInsert(['id' => 1], [
+        DB::table('live_status')->updateOrInsert(['id' => $cam], [
             'people_now' => $people, 'count_in' => 0, 'count_out' => 0, 'fps' => 12.5, 'updated_at' => $updated,
             'tables_occupied' => count(array_filter($tables, fn ($t) => $t['status'] !== 'kosong')),
             'tables_waiting_food' => count(array_filter($tables, fn ($t) => $t['status'] === 'menunggu_makanan')),
@@ -54,10 +54,12 @@ class TelegramBotTest extends TestCase
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot(false);
         $late = ['greeted' => false] + $this->table('meja_1', 'menunggu_makanan', 30 * 60);
-        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6 ready; R13 ungreeted, R18 full, R19 no staff still ongoing
+        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6, R19 ready; R13 ungreeted still ongoing; R18 full needs 2 min
         $alerts = $bot->due($now);
-        $this->assertCount(1, $alerts);
+        $this->assertCount(2, $alerts);
         $this->assertStringContainsString('menunggu makanan', $alerts[0]);
+        $this->assertStringContainsString('tanpa pelayan', $alerts[1]);
+        $this->assertStringNotContainsString('belum disapa', implode("\n", $alerts));
         $this->assertStringContainsString('Menunggu makanan', $bot->reply('/status', $now));
         $this->assertStringContainsString('tunggu makanan', $bot->report($now));
         $this->assertStringContainsString('Pelanggan duduk: 0 orang (0 kunjungan meja)', $bot->report($now));
@@ -197,19 +199,46 @@ class TelegramBotTest extends TestCase
 
     public function test_restaurant_full_alert_once_per_full_spell(): void
     {
-        // R18: every table taken
+        // R18: every table taken for 2 minutes (a guest standing up for a moment is not "free")
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot();
         $full = [$this->table('meja_1', 'terisi', 60), $this->table('meja_2', 'menunggu_makanan', 60)];
         $this->live('2026-11-19 14:00:00', $full);
-        $alerts = $bot->due($now);
-        $this->assertCount(1, $alerts);
-        $this->assertStringContainsString('penuh', $alerts[0]);
-        $this->assertSame([], $bot->due($now->addMinute()));
-        $this->live('2026-11-19 14:02:00', [$this->table('meja_1', 'terisi', 180), $this->table('meja_2', 'kosong', 0)]);
-        $this->assertSame([], $bot->due($now->addMinutes(2)));
-        $this->live('2026-11-19 14:03:00', $full);
-        $this->assertCount(1, $bot->due($now->addMinutes(3)));
+        $this->assertSame([], $bot->due($now));
+        $this->live('2026-11-19 14:02:00', $full);
+        $alerts = $bot->due($now->addMinutes(2));
+        $this->assertSame(['🈵 CCTV 1 penuh: 2 dari 2 meja terisi.'], $alerts);
+        $this->assertSame([], $bot->due($now->addMinutes(3)));
+        $this->live('2026-11-19 14:04:00', [$this->table('meja_1', 'terisi', 180), $this->table('meja_2', 'kosong', 0)]);
+        $this->assertSame([], $bot->due($now->addMinutes(4)));
+        $this->live('2026-11-19 14:05:00', $full);
+        $this->assertSame([], $bot->due($now->addMinutes(5)));  // full again: wait 2 minutes again
+        $this->live('2026-11-19 14:07:00', $full);
+        $this->assertCount(1, $bot->due($now->addMinutes(7)));
+    }
+
+    public function test_full_and_no_staff_are_per_dining_cctv_with_its_name(): void
+    {
+        // e.g. CCTV 1 = "Floor A", CCTV 2 = second dining room: each one alerts on its own, by name, kept for Peringatan
+        DB::table('cameras')->insert([
+            ['id' => 1, 'name' => 'Floor A', 'location' => 'ruang_makan', 'features' => json_encode(['R18', 'R19']), 'enabled' => true, 'updated_at' => now()],
+            ['id' => 2, 'name' => null, 'location' => 'ruang_makan', 'features' => json_encode(['R18', 'R19']), 'enabled' => true, 'updated_at' => now()],
+            ['id' => 3, 'name' => 'Teras', 'location' => 'ruang_makan', 'features' => json_encode(['R4']), 'enabled' => true, 'updated_at' => now()],
+        ]);
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $full = [$this->table('meja_1', 'terisi', 600)];
+        $half = [$this->table('meja_1', 'terisi', 600), $this->table('meja_2', 'kosong', 0)];
+        foreach (['14:00:00', '14:03:00'] as $i => $at) {
+            $this->live("2026-11-19 $at", $full, 3, ['staff_absent_seconds' => 0], 1);
+            $this->live("2026-11-19 $at", $half, 3, ['staff_absent_seconds' => $i ? 400 : 100], 2);
+            $this->live("2026-11-19 $at", $full, 3, ['staff_absent_seconds' => 900], 3);  // R18/R19 not ticked
+            $alerts = $bot->due($now->addMinutes(3 * $i));
+        }
+        sort($alerts);
+        $this->assertSame(['🈵 Floor A penuh: 1 dari 1 meja terisi.', '🧑‍🍳 CCTV 2 tanpa pelayan 6 menit, padahal ada tamu duduk.'], $alerts);
+        $this->assertSame([[1, 'restaurant_full'], [2, 'no_staff']],
+            DB::table('alerts')->orderBy('camera_id')->get()->map(fn ($a) => [(int) $a->camera_id, $a->type])->all());
     }
 
     public function test_dining_room_without_staff_alert_once(): void

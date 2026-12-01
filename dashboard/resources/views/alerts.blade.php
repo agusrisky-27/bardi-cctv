@@ -9,6 +9,11 @@
   .tag-warn { background: var(--chili-soft); color: var(--chili); border-color: color-mix(in srgb, var(--chili) 25%, transparent); }
   .empty { padding: 28px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
   td small { display: block; color: var(--ink-3); }
+  #photo { border: 1px solid var(--line); border-radius: 10px; padding: 0; background: var(--surface); color: var(--ink);
+           width: min(960px, calc(100vw - 32px)); }
+  #photo::backdrop { background: rgb(0 0 0 / .6); }
+  #photo .dhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px 10px 16px; }
+  #photo img { display: block; width: 100%; max-height: calc(100vh - 120px); object-fit: contain; background: #000; }
   .thumb { display: block; width: 96px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); }
 </style>
 @endpush
@@ -58,7 +63,7 @@
           <td>{{ $zone($a->zone_name) }}</td>
           <td>
             @if ($a->snapshot_path_blurred)
-              <a href="{{ route('alerts.photo', $a->id) }}" target="_blank" rel="noopener" title="Buka foto ukuran penuh">
+              <a href="{{ route('alerts.photo', $a->id) }}" class="open-photo" data-title="{{ $types[$a->type] ?? $a->type }} · {{ $camName($a->camera_id) }} · {{ substr($a->created_at, 0, 16) }}" title="Lihat foto">
                 <img class="thumb" src="{{ route('alerts.photo', $a->id) }}" alt="Foto peringatan {{ $types[$a->type] ?? $a->type }}, diburamkan" loading="lazy">
               </a>
             @else
@@ -72,4 +77,24 @@
     @endif
   </section>
 </main>
+
+<dialog id="photo" aria-labelledby="photo_title">
+  <div class="dhead">
+    <b id="photo_title">Foto peringatan</b>
+    <button type="button" class="btn ghost small" data-close aria-label="Tutup foto">✕ Tutup</button>
+  </div>
+  <img id="photo_img" alt="Foto peringatan, diburamkan">
+</dialog>
+<script>
+  // photo opens over the page (user 1 Dec): closed with "Tutup", Esc, or a click outside the photo
+  const dlg = document.getElementById('photo'), img = document.getElementById('photo_img');
+  document.querySelectorAll('.open-photo').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault();
+    img.src = a.href;
+    document.getElementById('photo_title').textContent = a.dataset.title;
+    dlg.showModal();
+  }));
+  dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+  dlg.addEventListener('close', () => img.removeAttribute('src'));
+</script>
 @endsection

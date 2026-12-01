@@ -55,7 +55,8 @@ class AlertPageTest extends TestCase
         $ok = $this->alert('after_hours', null, now()->format('Y-m-d H:i:s'), 1, "$dir/after_hours_x.jpg");
         $outside = $this->alert('after_hours', null, now()->format('Y-m-d H:i:s'), 1, "$dir/../rcis_secret.jpg");
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/peringatan')->assertSee(route('alerts.photo', $ok), false);
+        $this->actingAs($user)->get('/peringatan')->assertSee(route('alerts.photo', $ok), false)
+            ->assertSee('<dialog id="photo"', false)->assertSee('Tutup')->assertDontSee('target="_blank"', false);  // photo opens in a pop-up, not a new page
         $this->assertSame('jpeg', $this->actingAs($user)->get("/peringatan/$ok/foto")->assertOk()->streamedContent());
         $this->actingAs($user)->get("/peringatan/$outside/foto")->assertNotFound();
         auth()->logout();

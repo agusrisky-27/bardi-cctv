@@ -82,7 +82,7 @@ Bagian Laporan hanya tampil kalau fiturnya dicentang di CCTV lokasi itu.
 
 ### Peringatan (menu kiri, sejak 1 Desember)
 
-Riwayat semua peringatan yang dikirim ke Telegram, untuk admin dan petugas. Saringan: rentang (hari ini, kemarin, 7 hari, 30 hari), CCTV, dan jenis. Tiap baris: jam, CCTV, jenis peringatan, meja/area, dan foto buram (klik = ukuran penuh). Foto diambil dari folder `data/alerts` di Mac, jadi tetap bisa dibuka walau mesin mati. Peringatan dari bot (makanan terlambat, belum disapa, restoran penuh, tanpa pelayan, mesin offline/online) tidak punya foto. Disimpan 30 hari. Tabel peringatan di Laporan dipindah ke sini.
+Riwayat semua peringatan yang dikirim ke Telegram, untuk admin dan petugas. Saringan: rentang (hari ini, kemarin, 7 hari, 30 hari), CCTV, dan jenis. Tiap baris: jam, CCTV, jenis peringatan, meja/area, dan foto buram (klik = pop-up di halaman yang sama, tutup dengan tombol "✕ Tutup", Esc, atau klik di luar foto). Foto diambil dari folder `data/alerts` di Mac, jadi tetap bisa dibuka walau mesin mati. Peringatan dari bot (makanan terlambat, belum disapa, restoran penuh, tanpa pelayan, mesin offline/online) tidak punya foto. Disimpan 30 hari. Tabel peringatan di Laporan dipindah ke sini.
 
 ## 4. Menu CCTV (pengaturan, khusus admin)
 

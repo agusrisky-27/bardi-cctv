@@ -32,7 +32,7 @@ return [
         'ruang_makan' => [
             'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
             'R4' => ['label' => 'Status meja: kosong atau terisi', 'show' => 'beranda'],
-            'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda', 'ready' => false],
+            'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda'],
             'R13' => ['label' => 'Tamu belum disapa pelayan (papan tugas + Telegram)', 'show' => 'beranda', 'ready' => false],
             'R18' => ['label' => 'Peringatan restoran penuh', 'show' => 'telegram', 'ready' => false],
             'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan', 'show' => 'telegram', 'ready' => false],
@@ -40,10 +40,9 @@ return [
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
             'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
             'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan', 'ready' => false],
-            'R28' => ['label' => 'Jenis kelamin dan kelompok usia pengunjung (total + per jam)', 'show' => 'laporan', 'ready' => false],
+            'R28' => ['label' => 'Gender (laki-laki / perempuan) dan kelompok usia (anak-anak / dewasa)', 'show' => 'laporan'],
             // ready=false = "Sedang dikembangkan": listed but cannot be ticked, hidden from Beranda/Laporan/Telegram.
-            // Only features judged 80-100% right stay ready (user 2026-11-27): people, tables free/taken, time seated,
-            // party size. Food (data), waiter (guests mistaken), visitors (no door line), age/gender (not measured) wait.
+            // Features ready in Laporan/Beranda: people, tables free/taken, time seated, party size, gender/age (R28).
             'R15' => ['label' => 'Laporan bersih meja sesuai jadwal, dengan foto bukti', 'show' => 'telegram', 'ready' => false],
         ],
         'dapur' => [

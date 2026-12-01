@@ -24,8 +24,12 @@
   .chart.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
                            text-align: center; padding: 16px; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
 
-  .two { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
-  @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
+  .two { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+  .two.swap { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .two > .panel { display: flex; flex-direction: column; }
+  .two > .panel .donut-wrap { margin: auto 0; }
+  .two > .panel .foodbox { flex: 1; }
+  @media (max-width: 1000px) { .two, .two.swap { grid-template-columns: 1fr; } }
   #table_rows tr { cursor: pointer; }
   #table_rows tr:hover td { background: var(--surface-2); }
   #table_rows tr[aria-expanded="true"] td { background: var(--basil-soft); }
@@ -50,18 +54,38 @@
   .bars div { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 14px; }
   .bars i { height: 8px; border-radius: 4px; background: var(--c, var(--basil)); min-width: 3px; transition: width .8s var(--ease); }
   .bars b { text-align: right; font-variant-numeric: tabular-nums; }
-  .foodbox { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-  .foodbox > div { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; }
-  .foodbox b { font-size: 22px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .foodbox { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+  .foodbox > div { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; align-content: center; }
+  .tag-unknown { gap: 5px; font-variant-numeric: tabular-nums; }
+  .tag-unknown b { color: var(--ink); font-weight: 600; }
+  .foodbox b { font-size: 22px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; }
   .foodbox span { font-size: 13px; color: var(--ink-3); }
+  .gbar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+  .gbar i { display: block; height: 100%; background: var(--c, var(--basil)); border-radius: 3px; transition: width .7s var(--ease); }
   .mini { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
   .mini b { font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 5px; }
-  .insights { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 15px; }
-  .insights li { padding: 10px 14px; background: var(--surface-2); border-radius: 8px; line-height: 1.45; }
+  .insights { display: grid; gap: 8px; grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
+  .insights li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; line-height: 1.45; }
+  .insights .ik { flex: none; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: var(--basil-soft); color: var(--basil); margin-top: 1px; }
+  .insights .it { flex: 1; min-width: 0; }
   .insights b { font-variant-numeric: tabular-nums; }
-  .insights button { all: unset; cursor: pointer; color: var(--basil); font-weight: 600; margin-left: 6px; }
+  .insights button { all: unset; cursor: pointer; display: inline-block; color: var(--basil); font-weight: 600; font-size: 12.5px; margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--basil-soft); }
+  .insights button:hover { opacity: .85; }
   .insights button:focus-visible { outline: 2px solid var(--basil); outline-offset: 2px; }
-  .insights .note { color: var(--ink-3); font-size: 13.5px; }
+  .insights .note { background: var(--saffron-soft); color: var(--ink-2); }
+  .insights .note .ik { background: color-mix(in srgb, var(--saffron) 22%, transparent); color: var(--saffron); }
+  .donut-wrap { position: relative; height: 210px; }
+  .donut-wrap.is-empty canvas, .donut-wrap.is-empty .donut-center { visibility: hidden; }
+  .donut-wrap.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
+                                 text-align: center; padding: 16px; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
+  .donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+  .donut-center b { font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .donut-center span { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .donut-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+  .donut-leg span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .donut-leg i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .tag-warn { background: var(--chili-soft); color: var(--chili); border-color: color-mix(in srgb, var(--chili) 25%, transparent); }
   #c_seated { cursor: pointer; }
   #hour_log td.n, .panel th.n { text-align: right; font-variant-numeric: tabular-nums; }
   #hour_log tr.quiet td { color: var(--ink-3); }
@@ -99,8 +123,8 @@
 
   <p class="alert err" id="error" hidden></p>
 
-  @if ($active === 'ruang_makan')
   @php($on = fn ($code) => in_array($code, $ticked, true))
+  @if ($active === 'ruang_makan')
   {{-- Only features judged 80-100% right are shown (ready in config rcis.features). Every number says how it is
        counted (hover) and how it compares with the same period before; the hour chart opens the tables behind it. --}}
   <section class="stats" aria-label="Ringkasan">
@@ -117,41 +141,133 @@
     @if ($on('R14'))<div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>@endif
   </section>
 
+  @if ($on('R11') || $on('R28'))
+  <section class="two">
+    <div class="panel">
+      <div class="panelhead"><div><h2>Yang perlu diketahui</h2><p>Ringkasan otomatis dari data pada periode ini.</p></div></div>
+      <ul class="insights" id="insights"><li class="muted">Memuat…</li></ul>
+    </div>
+    <div class="panel">
+      <div class="panelhead">
+        <div><h2 id="donut_title">Ringkasan proporsi</h2><p id="donut_sub">Persentase komposisi tamu.</p></div>
+        @if ($on('R11') && $on('R28'))
+        <div class="seg" role="tablist" aria-label="Pilih grafik bulat">
+          <button type="button" role="tab" data-donut="gender" aria-pressed="true">Gender</button>
+          <button type="button" role="tab" data-donut="age" aria-pressed="false">Usia</button>
+          <button type="button" role="tab" data-donut="groups" aria-pressed="false">Rombongan</button>
+        </div>
+        @elseif ($on('R28'))
+        <div class="seg" role="tablist" aria-label="Pilih grafik bulat">
+          <button type="button" role="tab" data-donut="gender" aria-pressed="true">Gender</button>
+          <button type="button" role="tab" data-donut="age" aria-pressed="false">Usia</button>
+        </div>
+        @endif
+      </div>
+      <div class="donut-wrap" data-empty="Belum ada data pada rentang ini.">
+        <canvas id="c_donut" aria-label="Grafik proporsi tamu"></canvas>
+        <div class="donut-center"><b id="donut_val">-</b><span id="donut_lbl">-</span></div>
+      </div>
+      <div class="donut-leg" id="donut_leg"></div>
+    </div>
+  </section>
+  @else
   <section class="panel">
-    <div class="panelhead"><div><h2>Yang perlu diketahui</h2><p>Dihitung otomatis dari data di bawah.</p></div></div>
+    <div class="panelhead"><div><h2>Yang perlu diketahui</h2><p>Ringkasan otomatis dari data pada periode ini.</p></div></div>
     <ul class="insights" id="insights"><li class="muted">Memuat…</li></ul>
-  </section>
-
-  @if ($on('R11'))
-  <section class="panel">
-    <div class="panelhead"><div><h2 id="seated_title">Pelanggan duduk per jam</h2><p>Klik batang untuk melihat meja dan jamnya.</p></div></div>
-    <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan kunjungan meja"></canvas></div>
-    <div id="hour_sessions"></div>
-  </section>
-
-  <section class="panel">
-    <div class="panelhead"><div><h2 id="log_title">Log per jam</h2><p>Dari jam pertama sampai jam terakhir ada tamu.</p></div></div>
-    <div class="table-wrap"><table>
-      <thead><tr><th id="log_unit">Jam</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th>@if ($on('R1'))<th class="n">Masuk</th><th class="n">Keluar</th>@endif</tr></thead>
-      <tbody id="hour_log"><tr><td colspan="5" class="muted">Memuat…</td></tr></tbody>
-    </table></div>
-  </section>
-
-  <section class="panel">
-    <div class="panelhead"><div><h2>Datang berapa orang</h2><p>Berapa orang duduk bersama di satu meja. Rombongan = 3 orang atau lebih.</p></div></div>
-    <div class="foodbox" id="group_nums"></div>
   </section>
   @endif
 
+  @if ($on('R11'))
+  <section class="panel">
+    <div class="panelhead">
+      <div><h2 id="seated_title">Pelanggan duduk per jam</h2><p id="act_hint">Klik batang untuk melihat meja dan jamnya.</p></div>
+      <div class="seg" role="tablist" aria-label="Tampilan aktivitas">
+        <button type="button" role="tab" data-actview="chart" aria-pressed="true">Grafik</button>
+        <button type="button" role="tab" data-actview="log" aria-pressed="false" id="log_title">Log per jam</button>
+        @if ($on('R1'))
+          <button type="button" role="tab" data-actview="door" aria-pressed="false" id="series_title">Tamu lewat pintu per jam</button>
+        @endif
+      </div>
+    </div>
+    <div id="act_chart">
+      <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan kunjungan meja"></canvas></div>
+      <div id="hour_sessions"></div>
+    </div>
+    <div id="act_log" hidden>
+      <div class="table-wrap"><table>
+        <thead><tr><th id="log_unit">Jam</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th>@if ($on('R1'))<th class="n">Masuk</th><th class="n">Keluar</th>@endif</tr></thead>
+        <tbody id="hour_log"><tr><td colspan="5" class="muted">Memuat…</td></tr></tbody>
+      </table></div>
+    </div>
+    @if ($on('R1'))
+    <div id="act_door" hidden>
+      <div class="chart"><canvas id="c_series" aria-label="Grafik tamu masuk dan keluar"></canvas></div>
+    </div>
+    @endif
+  </section>
+
+  @if ($on('R28') || $on('R6'))
+  <section class="two swap">
+    <div class="panel">
+      <div class="panelhead"><div><h2>Datang berapa orang</h2><p>Ukuran rombongan yang duduk di satu meja.</p></div></div>
+      <div class="foodbox" id="group_nums"></div>
+    </div>
+    @if ($on('R28'))
+    <div class="panel">
+      <div class="panelhead">
+        <div><h2>Gender &amp; kelompok usia</h2><p>Perkiraan dari bentuk badan (staf tidak dihitung).</p></div>
+        <span class="tag tag-unknown" title="Terlalu kecil atau tertutup di gambar">Tidak terbaca: <b id="n_unknown">-</b></span>
+      </div>
+      <div class="foodbox" id="demo_box">
+        <div><b><span id="n_male">-</span><small id="p_male"></small></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
+        <div><b><span id="n_female">-</span><small id="p_female"></small></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
+        <div><b><span id="n_dewasa">-</span><small id="p_dewasa"></small></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
+        <div><b><span id="n_anak">-</span><small id="p_anak"></small></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
+      </div>
+    </div>
+    @elseif ($on('R6'))
+    <div class="panel">
+      <div class="panelhead"><div><h2>Makanan</h2><p>Kecepatan penyajian dari tamu duduk sampai piring tiba.</p></div></div>
+      <div class="foodbox">
+        <div title="Meja yang makanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
+        <div title="Masih menunggu, atau piring tertutup sehingga tidak terlihat kamera"><b id="food_not_seen">-</b><span>Belum terlihat</span></div>
+        <div><b id="food_avg">-</b><span>Rata-rata tunggu</span></div>
+        <div><b id="food_fast">-</b><span>Tercepat</span></div>
+        <div><b id="food_slow">-</b><span>Terlama</span></div>
+      </div>
+    </div>
+    @endif
+  </section>
+  @if ($on('R28') && $on('R6'))
+  <section class="panel">
+    <div class="panelhead"><div><h2>Makanan</h2><p>Kecepatan penyajian dari tamu duduk sampai piring tiba.</p></div></div>
+    <div class="foodbox">
+      <div title="Meja yang makanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
+      <div title="Masih menunggu, atau piring tertutup sehingga tidak terlihat kamera"><b id="food_not_seen">-</b><span>Belum terlihat</span></div>
+      <div><b id="food_avg">-</b><span>Rata-rata tunggu</span></div>
+      <div><b id="food_fast">-</b><span>Tercepat</span></div>
+      <div><b id="food_slow">-</b><span>Terlama</span></div>
+    </div>
+  </section>
+  @endif
+  @else
+  <section class="panel">
+    <div class="panelhead"><div><h2>Datang berapa orang</h2><p>Ukuran rombongan yang duduk di satu meja.</p></div></div>
+    <div class="foodbox" id="group_nums"></div>
+  </section>
+  @endif
+  @else
   @if ($on('R28'))
   <section class="panel">
-    <div class="panelhead"><div><h2>Pelanggan</h2><p>Tamu yang terlihat kamera (pelayan tidak dihitung), ditebak dari bentuk badan, bukan wajah.</p></div></div>
-    <div class="foodbox">
-      <div><b id="n_male">-</b><span>Pria</span></div>
-      <div><b id="n_female">-</b><span>Wanita</span></div>
-      <div><b id="n_anak">-</b><span>Anak</span></div>
-      <div><b id="n_dewasa">-</b><span>Dewasa</span></div>
-      <div title="Terlalu kecil atau tertutup di gambar"><b id="n_unknown">-</b><span>Tidak terbaca</span></div>
+    <div class="panelhead">
+      <div><h2>Gender &amp; kelompok usia</h2><p>Perkiraan dari bentuk badan (staf tidak dihitung).</p></div>
+      <span class="tag tag-unknown" title="Terlalu kecil atau tertutup di gambar">Tidak terbaca: <b id="n_unknown">-</b></span>
+    </div>
+    <div class="foodbox" id="demo_box">
+      <div><b><span id="n_male">-</span><small id="p_male"></small></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
+      <div><b><span id="n_female">-</span><small id="p_female"></small></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
+      <div><b><span id="n_dewasa">-</span><small id="p_dewasa"></small></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
+      <div><b><span id="n_anak">-</span><small id="p_anak"></small></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
     </div>
   </section>
   @endif
@@ -175,6 +291,7 @@
     </div>
   </section>
   @endif
+  @endif
 
   <section class="panel">
     <div class="panelhead"><div><h2>Meja dan riwayatnya</h2><p>Klik meja untuk melihat riwayatnya.</p></div></div>
@@ -183,14 +300,25 @@
       <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
     </table></div>
   </section>
+
+  <section class="panel" id="alerts_panel" hidden>
+    <div class="panelhead"><div><h2>Catatan keamanan &amp; peringatan</h2><p>Kejadian tercatat otomatis pada rentang waktu ini.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Kejadian</th><th>Area / Zona</th></tr></thead>
+      <tbody id="alert_rows"></tbody>
+    </table></div>
+  </section>
   @endif
 
   @if ($active === 'dapur' && ! array_intersect(['D3', 'D4'], $ticked))
   <div class="empty">Laporan dapur tampil setelah D4 (piring keluar per jam) dicentang di CCTV dapur.</div>
   @elseif ($active === 'dapur')
+  <section class="stats" aria-label="Ringkasan dapur">
+    <div><div class="v num" id="plates">-</div><div class="l">Piring keluar</div><div class="delta" id="d_plates"></div></div>
+    <div><div class="v num" id="plate_wait">-</div><div class="l">Rata-rata menunggu diantar</div></div>
+  </section>
   <section class="panel">
     <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2></div></div>
-    <p class="mini"><span><b id="plates">-</b>piring keluar</span><span><b id="plate_wait">-</b>rata-rata menunggu diantar</span><span class="delta" id="d_plates"></span></p>
     <div class="chart"><canvas id="c_kitchen" aria-label="Grafik piring keluar dari dapur"></canvas></div>
   </section>
   @endif
@@ -198,10 +326,13 @@
   @if ($active === 'parkiran' && ! in_array('P1', $ticked, true))
   <div class="empty">Laporan parkiran tampil setelah P1 (kendaraan masuk/keluar per jam) dicentang di CCTV parkiran.</div>
   @elseif ($active === 'parkiran')
+  <section class="stats" aria-label="Ringkasan parkiran">
+    <div><div class="v num" id="veh_in_total">-</div><div class="l">Kendaraan masuk</div><div class="delta" id="d_vehicles"></div></div>
+    <div><div class="v num" id="veh_out_total">-</div><div class="l">Kendaraan keluar</div></div>
+    <div><div class="v num" id="veh_types_count">-</div><div class="l">Rincian jenis</div><div class="hint" id="parking_types">-</div></div>
+  </section>
   <section class="panel">
     <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2></div></div>
-    <p class="mini" id="parking_types"></p>
-    <p class="delta" id="d_vehicles"></p>
     <div class="chart"><canvas id="c_parking" aria-label="Grafik kendaraan masuk dan keluar"></canvas></div>
   </section>
   @endif
@@ -301,10 +432,104 @@ function delta(id, now, prev, label, {dur: isDur = false, pts = false, abs = fal
   if (better) el.classList.add((diff > 0) === (better === 'up') ? 'good' : 'bad');
 }
 
+const ALERT_LABEL = {
+  restricted_zone: 'Area terlarang',
+  after_hours: 'Di luar jam buka',
+  loitering: 'Berlama-lama di area',
+  kitchen_empty: 'Dapur kosong',
+  plate_waiting: 'Piring menunggu lama',
+  parking_full: 'Parkiran penuh',
+  cleaning_done: 'Bersih meja selesai',
+  cleaning_missed: 'Bersih meja terlewat',
+};
+function showActView(name) {
+  const panes = {chart: 'act_chart', log: 'act_log', door: 'act_door'};
+  Object.entries(panes).forEach(([k, id]) => { const el = document.getElementById(id); if (el) el.hidden = k !== name; });
+  document.querySelectorAll('[data-actview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.actview === name));
+  const hint = document.getElementById('act_hint');
+  if (hint) hint.textContent = name === 'log' ? 'Ringkasan angka dari jam pertama sampai terakhir ada tamu.'
+    : name === 'door' ? 'Perbandingan tamu masuk dan keluar lewat pintu.' : 'Klik batang untuk melihat meja dan jamnya.';
+  if (name === 'chart') charts.c_seated?.resize();
+  if (name === 'door') charts.c_series?.resize();
+}
+document.querySelectorAll('[data-actview]').forEach(b => b.addEventListener('click', () => showActView(b.dataset.actview)));
+
 // "Yang perlu diketahui": sentences built by the server (StatsService::insights, same as the PDF)
 let lastStats = null, shownBucket = null;
-const insights = s => (s.insights || []).map(i => `<li${i.note ? ' class="note"' : ''}>${i.html}`
-  + (i.bucket != null ? `<button type="button" data-bucket="${i.bucket}">Lihat mejanya</button>` : '') + '</li>').join('');
+let donutMode = @json($active === 'ruang_makan' && $on('R28') ? 'gender' : 'groups');
+const insightTag = i => {
+  if (i.note) return 'Catatan';
+  if (i.bucket != null) return 'Puncak';
+  if (/Pelanggan duduk/.test(i.html)) return 'Tren';
+  if (/datang/.test(i.html)) return 'Rombongan';
+  return 'Meja';
+};
+const insights = s => (s.insights || []).map(i => `<li${i.note ? ' class="note"' : ''}><span class="ik">${insightTag(i)}</span><span class="it">${i.html}`
+  + (i.bucket != null ? `<button type="button" data-bucket="${i.bucket}">Lihat mejanya →</button>` : '') + '</span></li>').join('');
+
+function drawDonut(s) {
+  const canvas = document.getElementById('c_donut');
+  if (!canvas || !s) return;
+  const modes = {
+    gender: {
+      title: 'Proporsi gender tamu', sub: 'Berdasarkan tamu yang terbaca kamera.', center: 'Terbaca',
+      items: [['Laki-laki', s.gender?.male || 0, '--blue'], ['Perempuan', s.gender?.female || 0, '--chili']],
+    },
+    age: {
+      title: 'Proporsi usia tamu', sub: 'Perkiraan dewasa dan anak-anak.', center: 'Terbaca',
+      items: [['Dewasa', s.age?.dewasa || 0, '--basil'], ['Anak-anak', s.age?.anak || 0, '--saffron']],
+    },
+    groups: {
+      title: 'Proporsi ukuran rombongan', sub: 'Distribusi tamu datang per meja.', center: 'Kunjungan',
+      items: [['Sendiri (1)', s.groups?.sendiri || 0, '--basil'], ['Berdua (2)', s.groups?.berdua || 0, '--blue'], ['Rombongan (3+)', s.groups?.rombongan || 0, '--saffron']],
+    },
+  };
+  const m = modes[donutMode] || modes.groups;
+  const total = m.items.reduce((acc, [, v]) => acc + v, 0);
+  const wrap = canvas.parentElement;
+  wrap.classList.toggle('is-empty', total === 0);
+  document.getElementById('donut_title').textContent = m.title;
+  document.getElementById('donut_sub').textContent = m.sub;
+  document.getElementById('donut_val').textContent = total || '-';
+  document.getElementById('donut_lbl').textContent = m.center;
+  document.getElementById('donut_leg').innerHTML = total ? m.items.map(([lbl, val, col]) =>
+    `<span><i style="--c: var(${col})"></i>${esc(lbl)}: <b>${esc(val)}</b> (${Math.round(100 * val / total)}%)</span>`).join('') : '';
+  charts.c_donut?.destroy();
+  const font = {family: 'IBM Plex Sans', size: 12};
+  charts.c_donut = new Chart(canvas, {
+    type: 'doughnut',
+    data: {
+      labels: m.items.map(([l]) => l),
+      datasets: [{
+        data: m.items.map(([, v]) => v),
+        backgroundColor: m.items.map(([,, c]) => css(c)),
+        borderColor: css('--surface'),
+        borderWidth: 3,
+        hoverOffset: 4,
+      }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      cutout: '66%',
+      animation: entrance ? {duration: 600} : false,
+      plugins: {
+        legend: {display: false},
+        tooltip: {
+          backgroundColor: css('--ink'), titleColor: css('--surface'), bodyColor: css('--surface'),
+          titleFont: {...font, weight: 600}, bodyFont: font, padding: 10, cornerRadius: 6,
+          callbacks: {
+            label: ctx => ` ${ctx.label}: ${ctx.raw} (${total ? Math.round(100 * ctx.raw / total) : 0}%)`,
+          },
+        },
+      },
+    },
+  });
+}
+document.querySelectorAll('[data-donut]').forEach(b => b.addEventListener('click', () => {
+  donutMode = b.dataset.donut;
+  document.querySelectorAll('[data-donut]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if (lastStats) drawDonut(lastStats.s);
+}));
 // "Log per jam": 10:00–11:00, 11:00–12:00, ... from the first to the last hour with guests (per day for 7/30 days)
 const DOOR = @json($active === 'ruang_makan' && in_array('R1', $ticked, true));
 function hourLog(s, hourly) {
@@ -374,13 +599,31 @@ async function loadStats() {
         'Belum ada pelanggan duduk pada rentang ini.', false, showBucket);
       if (shownBucket != null) showBucket(shownBucket);
       const g = s.gender, a = s.age;
-      put('n_male', esc(g.male)); put('n_female', esc(g.female)); put('n_anak', esc(a.anak)); put('n_dewasa', esc(a.dewasa));
+      const gTot = (g.male || 0) + (g.female || 0), aTot = (a.anak || 0) + (a.dewasa || 0);
+      const setDemo = (k, val, tot) => {
+        put(`n_${k}`, esc(val));
+        const pct = tot ? Math.round(100 * (val || 0) / tot) : 0;
+        if ($(`p_${k}`)) $(`p_${k}`).textContent = tot ? `${pct}%` : '';
+        if ($(`b_${k}`)) $(`b_${k}`).style.width = `${pct}%`;
+      };
+      setDemo('male', g.male, gTot); setDemo('female', g.female, gTot);
+      setDemo('dewasa', a.dewasa, aTot); setDemo('anak', a.anak, aTot);
       put('n_unknown', esc(Math.max(g.unknown, a.unknown)));
       const gr = s.groups;
-      if ($('group_nums')) $('group_nums').innerHTML = Object.entries(GROUPS).map(([k, name]) =>
-        `<div><b>${esc(gr[k] ?? 0)}<small>${gr.total ? Math.round(100 * (gr[k] ?? 0) / gr.total) : 0}%</small></b><span>${esc(name)}</span></div>`).join('');
+      if ($('group_nums')) $('group_nums').innerHTML = Object.entries(GROUPS).map(([k, name]) => {
+        const cnt = gr[k] ?? 0, pct = gr.total ? Math.round(100 * cnt / gr.total) : 0;
+        return `<div><b>${esc(cnt)}<small>${pct}%</small></b><span>${esc(name)}</span><div class="gbar"><i style="${w(`${pct}%`)}"></i></div></div>`;
+      }).join('');
+      grow($('group_nums'));
       if ($('insights')) $('insights').innerHTML = insights(s);
+      drawDonut(s);
       hourLog(s, hourly);
+      const ap = $('alerts_panel'), ar = $('alert_rows');
+      if (ap && ar) {
+        const alerts = s.alerts || [];
+        ap.hidden = !alerts.length;
+        ar.innerHTML = alerts.map(a => `<tr><td>${esc(String(a.at || '').slice(0, 16))}</td><td><span class="tag tag-warn">${esc(ALERT_LABEL[a.type] || a.type)}</span></td><td>${esc(a.zone || '-')}</td></tr>`).join('');
+      }
     }
     drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],
@@ -400,10 +643,14 @@ async function loadStats() {
     delta('d_cleaned', s.avg_clean_seconds, p.avg_clean_seconds, p.label, {dur: true, better: 'down'});
     delta('d_score', s.service.score, p.score, p.label, {pts: true, better: 'up'});
     delta('d_plates', s.kitchen.plates, p.plates, p.label);
-    delta('d_vehicles', Object.values(s.parking.in).reduce((a, b) => a + b, 0), p.vehicles_in, `kendaraan masuk ${p.label}`);
+    const vehIn = Object.values(s.parking.in).reduce((a, b) => a + b, 0);
+    const vehOut = Object.values(s.parking.out).reduce((a, b) => a + b, 0);
+    delta('d_vehicles', vehIn, p.vehicles_in, `kendaraan masuk ${p.label}`);
+    if ($('veh_in_total')) { put('veh_in_total', esc(vehIn)); put('veh_out_total', esc(vehOut)); }
     const types = Object.keys({...s.parking.in, ...s.parking.out});
-    setHTML('parking_types', types.map(t => `<span><b>${esc(s.parking.in[t] ?? 0)}</b>${esc(t)} masuk · ${esc(s.parking.out[t] ?? 0)} keluar</span>`).join('')
-      || '<span>Belum ada kendaraan lewat gerbang.</span>');
+    if ($('veh_types_count')) $('veh_types_count').textContent = types.length ? `${types.length} jenis` : '-';
+    setHTML('parking_types', types.map(t => `${esc(s.parking.in[t] ?? 0)} ${esc(t)} masuk · ${esc(s.parking.out[t] ?? 0)} keluar`).join(' · ')
+      || 'Belum ada kendaraan lewat gerbang.');
 
     if (DINING) {
       const max = Math.max(1, ...s.tables.map(t => t.sessions));
@@ -453,7 +700,7 @@ async function loadHistory(table, quiet = false) {
 
 document.getElementById('insights')?.addEventListener('click', e => {
   const b = e.target.closest('[data-bucket]');
-  if (b) { showBucket(+b.dataset.bucket); document.getElementById('c_seated')?.scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'center'}); }
+  if (b) { showActView('chart'); showBucket(+b.dataset.bucket); document.getElementById('c_seated')?.scrollIntoView({behavior: calm ? 'auto' : 'smooth', block: 'center'}); }
 });
 const rows = document.getElementById('table_rows');
 if (rows) rows.addEventListener('click', e => { const tr = e.target.closest('tr[data-table]'); if (tr) loadHistory(tr.dataset.table); });

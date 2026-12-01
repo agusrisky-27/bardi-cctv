@@ -54,10 +54,12 @@ class TelegramBotTest extends TestCase
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot(false);
         $late = ['greeted' => false] + $this->table('meja_1', 'menunggu_makanan', 30 * 60);
-        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // late, ungreeted, full, no staff
-        $this->assertSame([], $bot->due($now));
-        $this->assertStringNotContainsString('Menunggu makanan', $bot->reply('/status', $now));
-        $this->assertStringNotContainsString('tunggu makanan', $bot->report($now));
+        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6 ready; R13 ungreeted, R18 full, R19 no staff still ongoing
+        $alerts = $bot->due($now);
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('menunggu makanan', $alerts[0]);
+        $this->assertStringContainsString('Menunggu makanan', $bot->reply('/status', $now));
+        $this->assertStringContainsString('tunggu makanan', $bot->report($now));
         $this->assertStringContainsString('Pelanggan duduk: 0 orang (0 kunjungan meja)', $bot->report($now));
     }
 

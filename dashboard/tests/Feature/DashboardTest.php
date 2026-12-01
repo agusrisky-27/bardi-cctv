@@ -167,14 +167,15 @@ class DashboardTest extends TestCase
 
     public function test_pdf_report_is_a_tidy_document_with_tables_of_ready_features(): void
     {
-        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R6', 'R7', 'R11']);  // R6 still ongoing
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R6', 'R7', 'R11', 'R14']);  // R14 still ongoing
         $at = now()->toImmutable()->startOfDay()->addHours(12);
         $this->tableSession($at->format('Y-m-d H:i:s'), $at->addMinutes(45)->format('Y-m-d H:i:s'), 3, 'ruangan', 600, 'meja_4');
         $this->actingAs(User::factory()->create())->get('/laporan/pdf?range=today')->assertOk()
             ->assertSee('Laporan Ruang Makan')->assertSee('Ringkasan')->assertSee('Minggu lalu')
+            ->assertSee('Rata-rata makanan datang')
             ->assertSee('Log per jam')->assertSee('12:00–13:00')->assertSee('Daftar kunjungan meja')->assertSee('Meja 4')
             ->assertSee('Cara menghitung')->assertSee('window.print', false)
-            ->assertDontSee('tunggu makanan');  // ongoing feature stays out
+            ->assertDontSee('meja dibersihkan');  // ongoing feature stays out
         $this->actingAs(User::factory()->create())->get('/laporan')->assertSee(route('report.pdf'), false);
     }
 
@@ -321,8 +322,8 @@ class DashboardTest extends TestCase
 
     public function test_export_has_seated_customers_and_only_ready_features(): void
     {
-        // same rule as the pages (user 2026-11-27/28): only what is ready, plus the parties behind the numbers
-        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R6', 'R7', 'R11', 'R28']);  // R6, R28 ticked but still ongoing
+        // same rule as the pages: only what is ready, plus the parties behind the numbers
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R6', 'R7', 'R11', 'R14', 'R28']);  // R14 still ongoing
         $at = now()->toImmutable()->startOfDay()->addHours(12);
         $this->tableSession($at->format('Y-m-d H:i:s'), $at->addMinutes(45)->format('Y-m-d H:i:s'), 3, 'ruangan', 600, 'meja_4');
         $this->visit($at->format('Y-m-d H:i:s'), $at->addHour()->format('Y-m-d H:i:s'), 'male');
@@ -332,8 +333,9 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('Rombongan;1', $csv);  // 3 people = rombongan
         $this->assertStringContainsString('"Daftar kunjungan meja: meja";Duduk;Pergi;Orang;"Lama (menit)"', $csv);
         $this->assertStringContainsString('meja_4;"'.$at->format('Y-m-d H:i:s').'";"'.$at->addMinutes(45)->format('Y-m-d H:i:s').'";3;45,0', $csv);
-        $this->assertStringNotContainsString('tunggu makanan', $csv);  // R6 ongoing
-        $this->assertStringNotContainsString('Laki-laki', $csv);       // R28 ongoing
+        $this->assertStringContainsString('Laki-laki;1', $csv);
+        $this->assertStringContainsString('"Rata-rata tunggu makanan (menit)";10,0', $csv);
+        $this->assertStringNotContainsString('meja dibersihkan', $csv);  // R14 ongoing
         $this->assertStringNotContainsString('Piring keluar', $csv);   // no kitchen CCTV
     }
 
@@ -389,20 +391,20 @@ class DashboardTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/')->assertOk()
             ->assertSee('value="R4"', false)
-            ->assertSee('value="R6" disabled', false)->assertSee('Sedang dikembangkan')
+            ->assertSee('value="R13" disabled', false)->assertSee('Sedang dikembangkan')
             ->assertDontSee('Jadwal bersih meja');
     }
 
     public function test_saving_keeps_ongoing_features_and_cleaning_ticked_before(): void
     {
-        DB::table('cameras')->insert(['id' => 1, 'location' => 'ruang_makan', 'features' => json_encode(['R4', 'R6', 'R28']),
+        DB::table('cameras')->insert(['id' => 1, 'location' => 'ruang_makan', 'features' => json_encode(['R4', 'R14']),
             'cleaning' => json_encode([['name' => 'Pagi', 'start' => '07:00', 'end' => '08:00', 'min_ratio' => 0.8]]), 'updated_at' => now()]);
         $admin = User::factory()->create(['role' => 'admin']);
         // the disabled checkboxes of ongoing features are not submitted: they must not be wiped
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R4', 'R7'], 'enabled' => '1'])
             ->assertSessionHasNoErrors();
         $row = DB::table('cameras')->where('id', 1)->first();
-        $this->assertSame(['R28', 'R4', 'R6', 'R7'], json_decode($row->features, true));
+        $this->assertSame(['R14', 'R4', 'R7'], json_decode($row->features, true));
         $this->assertSame('Pagi', json_decode($row->cleaning, true)[0]['name']);
         // a new ongoing tick cannot be sent by hand either
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R4', 'R13'], 'enabled' => '1']);
@@ -415,11 +417,11 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->get('/')->assertOk()
             ->assertSee('data-live="people_now"', false)->assertSee('class="planwrap"', false)
-            ->assertDontSee('Perlu ditangani sekarang')->assertDontSee('data-live="waiting"', false)
+            ->assertSee('Pemberitahuan meja')->assertSee('data-live="tables_waiting_food"', false)
             ->assertDontSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
         $this->actingAs($user)->get('/laporan')->assertOk()
-            ->assertSee('Rata-rata lama duduk')->assertSee('Datang berapa orang')->assertSee('Meja dan riwayatnya')
-            ->assertDontSee('Skor layanan')->assertDontSee('Rata-rata makanan datang')->assertDontSee('id="c_series"', false)
+            ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata makanan datang')->assertSee('Datang berapa orang')->assertSee('Meja dan riwayatnya')
+            ->assertDontSee('Rata-rata meja dibersihkan')->assertDontSee('id="c_series"', false)
             ->assertDontSee('Jenis kelamin pengunjung');
     }
 
@@ -488,12 +490,12 @@ class DashboardTest extends TestCase
         $this->assertSame(['R1', 'R6'], json_decode($row->features, true));
 
         $this->actingAs($admin)->get('/')->assertOk()
-            ->assertSee('CCTV 1 · Ruang makan')->assertSee('Perlu ditangani sekarang') // R6: task rail
+            ->assertSee('CCTV 1 · Ruang makan')->assertSee('Pemberitahuan meja') // R6: task rail
             ->assertSee('Pengunjung per jam')->assertDontSee('Denah meja')         // R1 on Laporan, R4 unchecked
             ->assertSee('Ubah pengaturan');
 
         $this->actingAs($admin)->put('/cctv/1', ['location' => 'dapur', 'features' => ['D1']])->assertSessionHasNoErrors();
-        $this->actingAs($admin)->get('/')->assertSee('CCTV 1 · Dapur')->assertDontSee('Perlu ditangani sekarang')
+        $this->actingAs($admin)->get('/')->assertSee('CCTV 1 · Dapur')->assertDontSee('Pemberitahuan meja')
             ->assertSee('data-live="people_now"', false)->assertSee('Pegawai di dapur')       // D1 = people count of this CCTV
             ->assertSee('berlaku setelah mesin CCTV ini dinyalakan ulang');
     }

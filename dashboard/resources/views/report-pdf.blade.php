@@ -81,6 +81,9 @@
       @if ($on('R7'))
       <tr><td>Rata-rata lama duduk</td><td class="n">{{ $dur($s['avg_seated_seconds']) }}</td><td class="n">{{ $dur($p['avg_seated_seconds']) }}</td><td class="n">{{ $diff($s['avg_seated_seconds'], $p['avg_seated_seconds'], 0, true) }}</td></tr>
       @endif
+      @if ($on('R6'))
+      <tr><td>Rata-rata makanan datang</td><td class="n">{{ $dur($s['avg_food_wait_seconds']) }}</td><td class="n">{{ $dur($p['avg_food_wait_seconds']) }}</td><td class="n">{{ $diff($s['avg_food_wait_seconds'], $p['avg_food_wait_seconds'], 0, true) }}</td></tr>
+      @endif
       @if ($on('R4'))
       <tr><td>Tiap meja dipakai (kali)</td><td class="n">{{ $num($s['table_use'], 1) }}</td><td class="n">-</td><td class="n">-</td></tr>
       @endif
@@ -122,14 +125,33 @@
   </table>
   @endif
 
+  @if ($on('R28'))
+  <h2>Gender &amp; kelompok usia pengunjung</h2>
+  @php
+    $gTot = ($s['gender']['male'] ?? 0) + ($s['gender']['female'] ?? 0);
+    $aTot = ($s['age']['anak'] ?? 0) + ($s['age']['dewasa'] ?? 0);
+    $pct = fn ($n, $tot) => $tot ? round(100 * $n / $tot).'%' : '-';
+  @endphp
+  <table>
+    <thead><tr><th>Kategori</th><th class="n">Jumlah</th><th class="n">Persen (terbaca)</th></tr></thead>
+    <tbody>
+      <tr><td>Laki-laki</td><td class="n">{{ $num($s['gender']['male']) }}</td><td class="n">{{ $pct($s['gender']['male'], $gTot) }}</td></tr>
+      <tr><td>Perempuan</td><td class="n">{{ $num($s['gender']['female']) }}</td><td class="n">{{ $pct($s['gender']['female'], $gTot) }}</td></tr>
+      <tr><td>Dewasa</td><td class="n">{{ $num($s['age']['dewasa']) }}</td><td class="n">{{ $pct($s['age']['dewasa'], $aTot) }}</td></tr>
+      <tr><td>Anak-anak</td><td class="n">{{ $num($s['age']['anak']) }}</td><td class="n">{{ $pct($s['age']['anak'], $aTot) }}</td></tr>
+      <tr><td>Tidak terbaca</td><td class="n">{{ $num(max($s['gender']['unknown'], $s['age']['unknown'])) }}</td><td class="n">-</td></tr>
+    </tbody>
+  </table>
+  @endif
+
   <h2>5. Per meja</h2>
   <table>
-    <thead><tr><th>Meja</th><th class="n">Dipakai</th><th class="n">Rata-rata lama duduk</th></tr></thead>
+    <thead><tr><th>Meja</th><th class="n">Dipakai</th><th class="n">Rata-rata lama duduk</th>@if ($on('R6'))<th class="n">Rata-rata makanan datang</th>@endif</tr></thead>
     <tbody>
       @forelse ($s['tables'] as $t)
-      <tr><td>{{ $table($t['table']) }}</td><td class="n">{{ $t['sessions'] }} kali</td><td class="n">{{ $dur($t['avg_seated_seconds']) }}</td></tr>
+      <tr><td>{{ $table($t['table']) }}</td><td class="n">{{ $t['sessions'] }} kali</td><td class="n">{{ $dur($t['avg_seated_seconds']) }}</td>@if ($on('R6'))<td class="n">{{ $dur($t['avg_wait_seconds']) }}</td>@endif</tr>
       @empty
-      <tr><td colspan="3" class="empty">Belum ada meja yang dipakai pada rentang ini.</td></tr>
+      <tr><td colspan="{{ $on('R6') ? 4 : 3 }}" class="empty">Belum ada meja yang dipakai pada rentang ini.</td></tr>
       @endforelse
     </tbody>
   </table>

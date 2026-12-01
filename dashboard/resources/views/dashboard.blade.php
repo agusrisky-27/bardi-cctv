@@ -26,6 +26,7 @@
   .slip.new { animation: drop .35s var(--ease) both; }
   @keyframes drop { from { opacity: 0; transform: translateY(-8px) rotate(-1deg); } }
   .slip.late { --c: var(--chili); }
+  .slip.served { --c: var(--blue); }
   .slip .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .slip .who { font-size: 17px; font-weight: 600; line-height: 1.2; }
   .slip .top b { font-size: 17px; font-weight: 600; color: var(--c); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -37,22 +38,23 @@
   .slip.calm span { color: var(--ink-3); font-size: 13.5px; }
   .soon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
 
-  /* Now: one strip of four numbers */
+  /* Now: one strip of live numbers */
   .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
            border-radius: 10px; }
-  .strip > div { padding: 16px 20px; border-left: 1px solid var(--line); min-width: 0; }
+  .strip > div { padding: 13px 16px; border-left: 1px solid var(--line); min-width: 0; }
   .strip > div:first-child { border-left: 0; }
-  .strip .v { font-size: 30px; line-height: 1; }
-  .strip .v small { font-size: 16px; color: var(--ink-3); font-weight: 500; }
-  .strip .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; align-items: center; gap: 7px; }
+  .strip .v { font-size: 27px; line-height: 1; }
+  .strip .v small { font-size: 15px; color: var(--ink-3); font-weight: 500; }
+  .strip .l { color: var(--ink-2); font-size: 13px; margin-top: 5px; display: flex; align-items: center; gap: 7px; font-weight: 500; }
   .strip .l i { width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--ink-3)); }
   .strip.stale .v { color: var(--ink-3); }
   .daystrip { display: grid; gap: 0; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); background: var(--surface-2);
               border: 1px solid var(--line); border-radius: 10px; }
-  .daystrip > div { padding: 14px 20px; border-left: 1px solid var(--line); min-width: 0; display: grid; gap: 8px; align-content: start; }
+  .daystrip > div { padding: 10px 16px; border-left: 1px solid var(--line); min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
   .daystrip > div:first-child { border-left: 0; }
-  .daystrip .v { font-size: 26px; line-height: 1; }
-  .daystrip .l { color: var(--ink-2); font-size: 13.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .daystrip .v { font-size: 20px; line-height: 1.1; }
+  .daystrip .l { color: var(--ink-2); font-size: 13px; font-weight: 500; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .daystrip .hint { flex-basis: 100%; margin-top: 2px; }
   @media (max-width: 760px) { .daystrip { grid-template-columns: 1fr; } .daystrip > div { border-left: 0; border-top: 1px solid var(--line); }
     .daystrip > div:first-child { border-top: 0; } }
   @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -128,7 +130,7 @@
   .privacy .i { width: 16px; height: 16px; }
 
   /* Per-CCTV tabs: settings form and the features without a Beranda section */
-  .campanel { display: grid; gap: 22px; }
+  .campanel { display: grid; gap: 16px; }
   .floor.solo { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
   .camform { display: grid; gap: 16px; }
   .camform .locpick { max-width: 320px; }
@@ -141,7 +143,8 @@
   .check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 400; color: var(--ink); padding: 7px 0; cursor: pointer; }
   .check .tag { margin-left: auto; }
   .check.is-ongoing { color: var(--ink-3); cursor: default; }
-  .recal { margin: -4px 0 10px; }
+  .planbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+  .recal { margin: 0; }
   .settings > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
   .settings > summary::-webkit-details-marker { display: none; }
   .settings > summary::after { content: "▾"; color: var(--ink-3); }
@@ -200,11 +203,11 @@
     @if (in_array('R6', $f, true))
     <section class="rail-wrap">
       <div class="railhead">
-        <h2>Perlu ditangani sekarang</h2>
-        <p>Meja yang menunggu makanan. Merah = lewat <span data-live="late_min">20</span> menit, sama seperti peringatan Telegram.</p>
+        <h2>Pemberitahuan meja &amp; makanan</h2>
+        <p>Menunggu makanan (kuning/merah ≥ <span data-live="late_min">20</span> mnt) dan meja yang sudah dapat makanan (biru).</p>
       </div>
       <div class="rail" data-live="tasks" aria-live="polite">
-        <div class="slip calm">@include('icon', ['n' => 'check'])<div><b>Menunggu data kamera</b><span>Tugas muncul otomatis di sini.</span></div></div>
+        <div class="slip calm">@include('icon', ['n' => 'check'])<div><b>Menunggu data kamera</b><span>Pemberitahuan meja muncul otomatis di sini.</span></div></div>
       </div>
     </section>
     @endif
@@ -219,8 +222,8 @@
     @if ($cols)
     <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
       @if (in_array('R2', $f, true))
-        <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div><div class="hint">Semua yang terlihat kamera sekarang, tamu + pelayan.</div></div>
-        @if ($staff)<div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div><div class="hint">Staf yang terlihat sekarang.</div></div>@endif
+        <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div><div class="hint">Tamu &amp; pelayan terlihat saat ini.</div></div>
+        @if ($staff)<div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div><div class="hint">Staf terlihat saat ini.</div></div>@endif
       @endif
       @if (in_array('P8', $f, true))
         <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
@@ -233,8 +236,8 @@
         <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar</div></div>
         <div data-live="plate_cell"><div class="v num" data-live="plate_wait_max">-</div><div class="l">Menit piring terlama</div></div>
       @endif
-      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div><div class="hint">Meja yang ada tamu duduk / semua meja.</div></div>@endif
-      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Tamu duduk, piring belum terlihat di meja.</div></div>@endif
+      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div><div class="hint">Meja terisi / total meja.</div></div>@endif
+      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Piring belum terlihat di meja.</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div><div class="hint">Siap untuk tamu baru.</div></div>@endif
     </section>
     @endif
@@ -251,11 +254,11 @@
     @if ($loc === 'ruang_makan' && $today)
     <section class="daystrip" aria-label="Pelanggan hari ini" style="--cols: {{ (in_array('R11', $today, true) ? 2 : 0) + (in_array('R1', $today, true) ? 1 : 0) }}">
       @if (in_array('R11', $today, true))
-        <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Orang yang duduk di meja sejak pagi. Bolak-balik tanpa duduk lagi tidak dihitung dua kali.</div></div>
-        <div><div class="v num" data-today="parties">-</div><div class="l">Kunjungan meja hari ini</div><div class="hint">Satu kunjungan = satu kali meja diduduki (sendiri, berdua, atau rombongan 3+).</div></div>
+        <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Tamu yang duduk di meja sejak pagi.</div></div>
+        <div><div class="v num" data-today="parties">-</div><div class="l">Kunjungan meja hari ini</div><div class="hint">Total sesi meja (sendiri, berdua, rombongan).</div></div>
       @endif
       @if (in_array('R1', $today, true))
-        <div><div class="v num" data-today="visitors">-</div><div class="l">Tamu lewat pintu hari ini</div><div class="hint">Termasuk yang tidak duduk. Pelayan tidak dihitung.</div></div>
+        <div><div class="v num" data-today="visitors">-</div><div class="l">Tamu lewat pintu hari ini</div><div class="hint">Termasuk tamu tidak duduk; staf dikecualikan.</div></div>
       @endif
     </section>
     @endif
@@ -277,6 +280,15 @@
       <div class="panel floor-side">
         <div class="panelhead">
           <h2>Denah meja</h2>
+          @can('admin')
+          {{-- tables moved or pushed together: the engine finds them again within seconds instead of the 5-minute refresh --}}
+          <form method="post" action="{{ route('cameras.recalibrate', $c['id']) }}" class="recal">
+            @csrf
+            <button class="btn ghost small" title="Pakai setelah meja dipindah atau disatukan. Nomor meja yang hanya bergeser sedikit tetap sama.">Kenali ulang meja</button>
+          </form>
+          @endcan
+        </div>
+        <div class="planbar">
           <div class="legend">
             <span><i class="sw s-kosong"></i>Kosong</span>
             @if ($food)
@@ -289,13 +301,6 @@
             <span><i class="dot"></i>1 orang duduk</span>
           </div>
         </div>
-        @can('admin')
-        {{-- tables moved or pushed together: the engine finds them again within seconds instead of the 5-minute refresh --}}
-        <form method="post" action="{{ route('cameras.recalibrate', $c['id']) }}" class="recal">
-          @csrf
-          <button class="btn ghost small" title="Pakai setelah meja dipindah atau disatukan. Nomor meja yang hanya bergeser sedikit tetap sama.">Kenali ulang meja</button>
-        </form>
-        @endcan
         <div class="sidebody">
           <div class="planwrap"><div class="plan" data-live="plan"><div class="empty">Menunggu data meja…</div></div></div>
           <div class="tgrid" data-live="tlist"></div>
@@ -369,22 +374,31 @@ function renderTasks(p, tables, on) {
   // R13: seated GREET minutes and no waiter has stopped at the table yet (engine 'greeted'; missing = old engine)
   const greet = t => t.status !== 'kosong' && t.greeted === false && mins(t.seated_seconds) >= GREET;
   const waiting = tables.filter(t => t.status === 'menunggu_makanan' || greet(t)).sort((a, b) => b.seated_seconds - a.seated_seconds);
-  if (!on || !waiting.length) {
+  const served = tables.filter(t => t.status === 'terisi' && t.food_wait_seconds != null).sort((a, b) => (a.seated_seconds || 0) - (b.seated_seconds || 0));
+  if (!on || (!waiting.length && !served.length)) {
     box.dataset.seen = '';
     box.innerHTML = `<div class="slip calm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-      <div><b>${on ? 'Semua meja aman' : 'Belum ada data kamera'}</b><span>${on ? 'Tidak ada meja yang menunggu makanan.' : 'Tugas muncul otomatis saat kamera aktif.'}</span></div></div>`;
+      <div><b>${on ? 'Semua meja aman' : 'Belum ada data kamera'}</b><span>${on ? 'Belum ada meja yang menunggu atau baru mendapat makanan.' : 'Pemberitahuan muncul otomatis saat kamera aktif.'}</span></div></div>`;
     return;
   }
   const seen = new Set((box.dataset.seen || '').split('|'));
-  box.dataset.seen = waiting.map(t => t.name).join('|');
-  box.innerHTML = waiting.map(t => {
+  box.dataset.seen = [...waiting, ...served].map(t => t.name).join('|');
+  const waitCards = waiting.map(t => {
     const hi = greet(t), late = !hi && statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
     const since = new Date(Date.now() - t.seated_seconds * 1000).toTimeString().slice(0, 5);
     return `<article class="slip${hi || late ? ' late' : ''}${fresh ? ' new' : ''}">
       <div class="top"><span class="who">${tableName(t.name)}</span><b>${mins(t.seated_seconds)} mnt</b></div>
       <div class="what">${hi ? 'Belum disapa' : late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
       <div class="time">duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</div></article>`;
-  }).join('');
+  });
+  const servedCards = served.map(t => {
+    const waitM = Math.max(1, mins(t.food_wait_seconds)), fresh = !seen.has(String(t.name));
+    return `<article class="slip served${fresh ? ' new' : ''}">
+      <div class="top"><span class="who">${tableName(t.name)}</span><b>${waitM} mnt</b></div>
+      <div class="what">Sudah dapat makanan</div>
+      <div class="time">tiba setelah ${waitM} mnt${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</div></article>`;
+  });
+  box.innerHTML = [...waitCards, ...servedCards].join('');
 }
 
 function renderPlan(p, tables, on) {  // floor plan (where the tables are) + status list, 1–4 left / 5–8 right

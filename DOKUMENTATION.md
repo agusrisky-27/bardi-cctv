@@ -473,3 +473,10 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 - **Bendera kanan atas:** tidak terdeteksi sebagai orang; kotak di area itu = orang berbaju hitam lewat di pintu belakang, tertutup bendera.
 - **Frame untuk training nanti:** `data/frames/ezviz_kantor/` (gitignored, wajah terlihat; hanya lokal + Roboflow private bila disetujui).
 - Test: 150 Python lulus.
+
+### Selasa, 1 Desember 2026: model makanan terpisah (notebook Kaggle)
+
+- **Brainstorming:** masalah utama = makanan sulit terdeteksi dari kamera jauh, sehingga waktu tunggu makanan (R6) dan bersih meja (R14) tidak bisa dipercaya. Data SSD Baba Bistro bagus untuk meja/pelayan/orang, tapi piring hanya 1.236 label.
+- **Keputusan user:** detektor makanan dibuat **terpisah** dari `restaurant_detector.pt`. Alasan: data internet tidak melabeli meja/pelayan, jadi kalau digabung, deteksi meja/pelayan yang sudah bagus bisa rusak. Risiko: mesin menjalankan 2 model (lebih panas); rencananya model makanan jalan jarang (±1×/dtk) dan hanya saat ada tamu duduk, lalu diukur.
+- **Notebook baru `colab/train_food_detector_kaggle.ipynb`:** satu class `makanan`. Data: Baba Bistro `object-direction-4hzkg` v5 (`plate_food`; split valid A5 15 Juli = satu-satunya validasi, test dibuang), Insper Restaurant Tables v4 (plate/bowl/tray/pan/basket of food), Ramada v3 (Food 3.766, CCTV restoran), dishes-detection v4 (plate, salad-bowl, soup-bowl; foto dekat). Gelas/cangkir sengaja tidak dipakai (minuman datang lebih dulu). Fork dineflowmonitor tidak dipakai (isinya Insper dua kali). Gambar internet tanpa makanan dibuang; gambar Baba Bistro kosong tetap dipakai sebagai contoh "tidak ada makanan". Training yolo11s 960 px, 50 epoch, `scale` 0.75 (foto dekat ikut dilatih tampak kecil). Semua link ekspor dataset dicek bisa diunduh dengan kunci `ROBOFLOW_API_KEY`; logika penggabungan diuji dengan data palsu. Belum ditraining.
+- **Berikutnya:** user training di Kaggle → `food_detector.pt` → ekspor CoreML di Mac → bandingkan dengan `plate_food` model restoran di klip 12 Juli → kalau lebih baik, sambungkan ke mesin (TDD) dengan beban rendah.

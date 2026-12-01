@@ -41,3 +41,13 @@ def test_missing_coreml_model_falls_back_to_pt(tmp_path):
     shutil.copy(Path(__file__).parents[2] / "models" / "yolo11n.pt", tmp_path / "yolo.pt")
     det = YOLODetector(DetectionConfig(model_path=str(tmp_path / "yolo.mlpackage"), device="cpu"))
     assert det._model.ckpt_path.endswith("yolo.pt")  # the deleted .mlpackage is replaced by the .pt next to it
+
+
+def test_mac_setting_uses_nvidia_gpu_on_a_windows_laptop(monkeypatch):
+    # detection.yaml says "mps" (the Mac); a teammate's Windows laptop with an NVIDIA card should use it, not the CPU
+    import torch
+    monkeypatch.setattr(torch.backends.mps, "is_available", lambda: False)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    assert YOLODetector._resolve_device(None, "mps") == "cuda"
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    assert YOLODetector._resolve_device(None, "mps") == "cpu"

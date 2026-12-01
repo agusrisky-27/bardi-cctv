@@ -35,6 +35,9 @@ class YOLODetector:
             if torch.backends.mps.is_available():
                 logger.info("Apple Silicon Metal (MPS) acceleration is ACTIVE.")
                 return "mps"
+            if torch.cuda.is_available():  # same detection.yaml on a teammate's Windows/NVIDIA laptop
+                logger.info("MPS not available, NVIDIA CUDA found: using CUDA.")
+                return "cuda"
             logger.warning("MPS requested but not available. Falling back to CPU.")
             return "cpu"
         elif requested_device == "cuda":

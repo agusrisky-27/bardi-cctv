@@ -99,3 +99,6 @@ weights/
 
 # Screenshot bukti untuk laporan/PPT (rekaman Baba Bistro: wajah tamu, jangan di-push)
 BUKTI/
+# Files for the team Drive folder "deteksi" (Risky uploads them by hand; faces in the dining clips)
+data/upload_drive_deteksi/
+data/unduhan_deteksi/

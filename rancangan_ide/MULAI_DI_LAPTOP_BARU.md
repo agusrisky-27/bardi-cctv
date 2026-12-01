@@ -1,190 +1,172 @@
-# Mulai di laptop baru
+# Mulai di laptop baru (Windows atau Mac)
 
-Panduan untuk anggota tim (dan AI agent-nya) yang menjalankan RCIS di laptop sendiri: dari clone sampai demo jalan. Ditulis 25 November 2026. Kerjakan berurutan dari langkah 1.
+Panduan untuk anggota tim dan AI agent-nya (misalnya Antigravity) supaya RCIS jalan di laptop sendiri dengan hasil sama seperti di Mac Risky: dari clone, database, model dan video, sampai demo 3 CCTV. Diperbarui 1 Desember 2026. Kerjakan berurutan dari langkah 1.
 
-Setiap orang memakai **database, akun MySQL, `.env`, dan bot Telegram sendiri**. Tidak ada database bersama: data uji tiap orang tidak bercampur. Untuk melihat hasil gabungan tim, buka dashboard milik Risky dengan akun petugas (lihat langkah 11).
-
-Aturan kerja tetap mengikuti `CLAUDE.md` (folder utama) dan `rancangan_ide/PEMBAGIAN_TUGAS.md` bagian 1 + bagian pemilikmu.
+Setiap orang memakai **database, akun MySQL, akun dashboard, `.env`, dan bot Telegram sendiri**. Kode diambil dari GitHub; model dan video dari folder Google Drive tim **`deteksi`**. Kalau Risky memperbarui kode, cukup ikuti langkah 10.
 
 ---
 
-## 1. Syarat
+## Untuk AI agent
 
-Project dikembangkan di MacBook Air M4 (macOS, Apple Silicon). Di laptop lain lihat catatan langkah 12.
+- Kerjakan langkah 1–9 berurutan. Perintah di bawah ditulis untuk **Windows PowerShell**; versi Mac/Linux ada di bawahnya bila berbeda.
+- **Jangan menebak atau mengarang isi rahasia** (password MySQL, password admin, token Telegram, link Drive). Tanyakan ke pemilik laptop, lalu tulis hanya di `.env` dan `dashboard\.env`. Jangan pernah meng-commit `.env`, video, frame, atau model.
+- **Jangan training model di laptop.** Training hanya lewat notebook `colab/` di Colab/Kaggle.
+- Jangan ubah `configs/detection.yaml` untuk laptop ini: mesin otomatis memakai GPU NVIDIA (CUDA) bila ada, selain itu CPU. File `.mlpackage` (CoreML) hanya untuk Mac dan tidak dibutuhkan.
+- Selesai = langkah 8 lulus dan langkah 9 menampilkan dashboard di http://localhost:8080.
 
-| Alat | Versi | Pasang |
-|---|---|---|
-| Git | apa saja | `xcode-select --install` |
-| Homebrew | terbaru | https://brew.sh |
-| Python | 3.11 atau 3.12 | `brew install python@3.12` |
-| PHP + Composer | PHP 8.3 ke atas (PHP bawaan XAMPP 8.0 terlalu lama) | `brew install php composer` |
-| XAMPP | apa saja (yang dipakai hanya MySQL/MariaDB) | https://www.apachefriends.org |
-| yt-dlp + ffmpeg | untuk mengunduh video uji YouTube (langkah 7) | `brew install yt-dlp ffmpeg` |
+## 1. Pasang alat
 
-Cek: `python3.12 --version`, `php -v` (harus 8.3+ dan dari `/opt/homebrew/bin/php`), `composer --version`.
+| Alat | Versi | Windows | Mac |
+|---|---|---|---|
+| Git | apa saja | https://git-scm.com/download/win | `xcode-select --install` |
+| Python | **3.12** | https://www.python.org/downloads/ (centang **Add python.exe to PATH**) | `brew install python@3.12` |
+| PHP | **8.3 ke atas** | https://windows.php.net/download (Thread Safe x64 zip), ekstrak ke `C:\php`, tambahkan `C:\php` ke PATH | `brew install php` |
+| Composer | terbaru | https://getcomposer.org/Composer-Setup.exe | `brew install composer` |
+| XAMPP | apa saja | https://www.apachefriends.org (yang dipakai hanya **MySQL** + **phpMyAdmin**) | sama |
+
+PHP bawaan XAMPP terlalu lama untuk Laravel 13: pakai PHP terpisah di atas. **Windows:** di `C:\php`, salin `php.ini-development` menjadi `php.ini`, lalu hapus tanda `;` di depan baris `extension=curl`, `extension=fileinfo`, `extension=mbstring`, `extension=openssl`, `extension=pdo_mysql`, `extension=zip`.
+
+Cek: `python --version` (3.12), `php -v` (8.3+), `composer --version`, `git --version`.
 
 ## 2. Ambil kode
 
-Repo private: minta Risky mengundang akun GitHub-mu sebagai collaborator dulu.
-
-```bash
-cd ~/Documents
+```powershell
+cd $HOME\Documents
 git clone https://github.com/agusrisky-27/bardi-cctv.git cctv
 cd cctv
-git switch fitur/dapur-parkiran   # Ryan (B). Branch belum ada: git switch -c fitur/dapur-parkiran
 ```
-
-Risky (A) bekerja di `main`. Alur branch dan Pull Request: `PEMBAGIAN_TUGAS.md` bagian 1.
 
 ## 3. Pasang Python
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt && pip install -e .
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+pip install -e .
 ```
+
+Mac/Linux: `python3.12 -m venv .venv && source .venv/bin/activate`, lalu dua perintah `pip` yang sama.
+
+Punya GPU NVIDIA (opsional, lebih cepat): `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124 --force-reinstall`.
 
 ## 4. Pasang dashboard Laravel
 
-```bash
+```powershell
 cd dashboard
 composer install
-cp .env.example .env
+copy .env.example .env
 php artisan key:generate
 cd ..
 ```
 
-## 5. Buat database MySQL
+Mac/Linux: `cp` ganti `copy`.
 
-1. Buka XAMPP, lalu **Start MySQL**.
-2. Buat database `rcis` (bawaan XAMPP: user `root` tanpa password):
+## 5. Buat database di phpMyAdmin
 
-    ```bash
-    /Applications/XAMPP/xamppfiles/bin/mysql --no-defaults -h127.0.0.1 -uroot \
-      -e "CREATE DATABASE IF NOT EXISTS rcis CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
-    ```
+1. Buka XAMPP Control Panel, **Start** di baris **MySQL** (dan **Apache**, supaya phpMyAdmin bisa dibuka).
+2. Buka http://localhost/phpmyadmin.
+3. Tab **Databases**: buat dua database, `rcis` dan `rcis_demo`, collation **utf8mb4_unicode_ci**.
+4. Tab **User accounts** → **Add user account**: user name `rcis_app`, host `localhost`, password buatan sendiri. Bagian **Global privileges** biarkan kosong → **Go**.
+5. Buka user `rcis_app` → **Edit privileges** → **Database** → pilih `rcis` → centang **Check all** → **Go**. Ulangi untuk `rcis_demo`.
 
-    Mau akun MySQL sendiri (bukan `root`)? Buat di phpMyAdmin (`http://localhost/phpmyadmin` → User accounts), beri hak ke database `rcis` dan `rcis_demo`, lalu pakai akun itu di langkah 6.
-3. Database demo `rcis_demo` tidak perlu dibuat: `scripts/uji.sh demo` membuatnya sendiri dan mengosongkannya tiap mulai.
+Akun `rcis_app` dan password-nya dipakai di langkah 6. (Boleh juga memakai `root` tanpa password bawaan XAMPP, tapi akun sendiri lebih aman.)
 
 ## 6. Isi `.env` (dua file, rahasia)
 
-`.env` tidak pernah di-commit dan tidak dikirim ke siapa pun. Jangan minta `.env` milik orang lain: isi dengan akunmu sendiri.
+`.env` tidak pernah di-commit dan tidak dikirim ke siapa pun.
 
 1. Folder utama:
 
-    ```bash
-    cp .env.example .env
+    ```powershell
+    copy .env.example .env
     ```
 
-    Isi `RCIS_MYSQL_*` (akun langkah 5). Opsional: `TELEGRAM_TOKEN` + `TELEGRAM_CHAT_ID` (bot milikmu sendiri dari @BotFather), `RCIS_WEB_PASSWORD` (kalau video mau dibuka dari HP).
-2. `dashboard/.env` (sudah disalin di langkah 4):
-    - `DB_HOST`, `DB_PORT`, `DB_DATABASE=rcis`, `DB_USERNAME`, `DB_PASSWORD`: akun MySQL yang sama.
-    - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: akun login dashboard pertama.
-    - `RCIS_ENGINE_SECRET`: sama persis dengan `RCIS_WEB_PASSWORD` (atau keduanya kosong).
-3. Buat tabel dan akun admin:
+    Isi:
+    - `RCIS_MYSQL_HOST=127.0.0.1`, `RCIS_MYSQL_PORT=3306`, `RCIS_MYSQL_USER=rcis_app`, `RCIS_MYSQL_PASSWORD=` (password langkah 5), `RCIS_MYSQL_DATABASE=rcis`.
+    - `RCIS_DATA_DRIVE_URL=`: link folder Drive `deteksi`, **minta ke Risky lewat chat pribadi**.
+    - Opsional: `TELEGRAM_TOKEN` + `TELEGRAM_CHAT_ID` (bot milikmu sendiri dari @BotFather). Kosong = tanpa Telegram.
+2. `dashboard\.env` (sudah disalin di langkah 4):
+    - `DB_HOST=127.0.0.1`, `DB_PORT=3306`, `DB_DATABASE=rcis`, `DB_USERNAME=rcis_app`, `DB_PASSWORD=` (sama dengan di atas).
+    - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`: akun login dashboard milikmu (password minimal 8 karakter).
+    - `RCIS_ENGINE_URL=http://127.0.0.1:8000` (biarkan) dan `RCIS_ENGINE_SECRET` kosong.
+3. Buat tabel dan akun admin di `rcis`:
 
-    ```bash
-    cd dashboard && php artisan migrate --force && php artisan db:seed --force && cd ..
+    ```powershell
+    cd dashboard
+    php artisan migrate --force
+    php artisan db:seed --force
+    cd ..
     ```
 
     Akun admin harus ada di `rcis`: demo menyalin akun login dari `rcis` ke `rcis_demo`.
 
-## 7. Model dan video (tidak ada di git)
+## 7. Ambil model dan video (folder Drive `deteksi`)
 
-Model dan video diabaikan git (terlalu besar, dan rekaman Baba Bistro memperlihatkan wajah tamu). Minta Risky membagikan folder Google Drive private tim, lalu taruh persis di path berikut.
-
-### 7.1 Model (`models/`, ±115 MB)
-
-| File | Dipakai untuk |
-|---|---|
-| `yolo11s.pt` + folder `yolo11s.mlpackage` | Deteksi orang (CoreML di Mac, `.pt` cadangan) |
-| `restaurant_detector.pt` + folder `restaurant_detector.mlpackage` | Meja, piring berisi makanan, pelayan (juga piring di dapur) |
-| `vehicle_detector.pt` | Model parkiran sendiri (opsional, `parking_model_path`) |
-| `gender_classifier.pt`, `age_classifier.pt` | R28 jenis kelamin dan usia |
-| `yolo11n-pose.pt` | R15 bersih meja (pose bawaan) |
-
-Folder `models/backup/` tidak perlu.
-
-### 7.2 Video uji (`data/videos/`)
-
-Ini video yang dipakai `bash scripts/uji.sh demo` dan uji tim sekarang. Test otomatis (`pytest`, `php artisan test`) **tidak** butuh video: test membuat video buatan sendiri.
-
-| Path | Dipakai untuk | Ukuran | Sumber |
-|---|---|---|---|
-| `data/videos/bababistro/Floor_utama_A5_12/` | CCTV 1 ruang makan di `uji.sh demo` (**wajib ada**): kamera A5 ruang bar, klip DVR 12 Juli = hari UJI | ±9 MB per klip | Drive tim `CCTV_BabaBistro` (dari Fajar). Cukup ±10 klip pertama (±90 MB). Nama file `ch05_YYYYMMDDhhmmss.mp4` jangan diubah: jam diambil dari nama file |
-| `data/videos/uji_18_dapur_guangzhou.mp4` | CCTV 2 dapur di `uji.sh demo` (sejak 29 Nov): CCTV asli di atas stasiun wajan dapur restoran besar (16,7 menit, kamera sama, ada lompatan waktu) | 237 MB | YouTube `2rCNT-8i0S0`, 720p tanpa suara |
-| `data/videos/uji_17_dapur_bento_tokyo.mp4` | Dulu CCTV 2 dapur (sampai 28 Nov): setengah gambar tertutup spanduk siaran, tidak ada kerja dapur | 33 MB | Rekaman siaran live YouTube `KeXIblvDyd4` (26 Nov), dari Drive tim |
-| `data/videos/uji_16_parkir_mobil_jepang.mp4` | CCTV 3 parkiran di `uji.sh demo`: CCTV asli parkiran mobil (20 menit, zona di `configs/demo_parkiran_mobil.yaml`) | 33 MB | Rekaman siaran live YouTube `YodyWQUs24I` (26 Nov), dari Drive tim |
-| `data/videos/uji_13_dapur_restoran.mp4`, `uji_15_parkir_motor.mp4` | Cadangan: dapur (demo produk CCTV) dan parkiran motor (zona `configs/demo_parkiran.yaml`) | 10 / 51 MB | YouTube `nQht56i2Xkg`, `QLbkyDCyPEE` |
-| `data/videos/dapur_contoh.mp4` | Video contoh di tab CCTV dapur (`RCIS_KITCHEN_VIDEO`) | 9 MB | Drive tim |
-| `data/videos/sample.mp4` | Video bawaan `python -m rcis.cli --video` tanpa path | 6 MB | Drive tim |
-
-Rekaman Baba Bistro: wajah tamu terlihat. Simpan hanya di laptop (folder sudah diabaikan git) dan Drive/Roboflow private tim. Jangan diunggah ke tempat lain.
-
-Siaran live (`uji_16`, `uji_17`) tidak bisa diunduh ulang (isinya berubah tiap saat): ambil dari Drive tim. Video YouTube biasa (720p ke bawah):
-
-```bash
-yt-dlp -f "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]" -o "data/videos/uji_13_dapur_restoran.mp4" "https://www.youtube.com/watch?v=nQht56i2Xkg"
-yt-dlp -f "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720]" -o "data/videos/uji_15_parkir_motor.mp4" "https://www.youtube.com/watch?v=QLbkyDCyPEE"
+```powershell
+python scripts\ambil_data.py
 ```
 
-Video ruang makan dari internet tidak dipakai lagi (keputusan 24 Nov): ruang makan hanya rekaman asli Baba Bistro.
+Skrip mengunduh folder Drive dari `RCIS_DATA_DRIVE_URL` (±3,2 GB) dan menaruh semuanya di tempatnya. Kalau terputus, jalankan lagi: unduhan dilanjutkan. File yang sudah ada tidak ditimpa.
+
+| Di Drive `deteksi` | Ditaruh di | Dipakai untuk |
+|---|---|---|
+| `models/` + `yolo11s.pt`, `restaurant_detector.pt` | `models/` | Orang (`yolo11s.pt`), meja/piring/pelayan (`restaurant_detector.pt`), jenis kelamin (`gender_classifier.pt`), usia (`age_classifier.pt`), bersih meja (`yolo11n-pose.pt`) |
+| `cctv1_ruang_makan.zip` | `data/videos/bababistro/Floor_utama_A5_12/` (321 klip) | CCTV 1 ruang makan: CCTV asli Baba Bistro kamera A5, 12 Juli. Nama klip `ch05_YYYYMMDDhhmmss.mp4` jangan diubah: jam di dashboard diambil dari nama file |
+| `cctv2_dapur.mp4` | `data/videos/uji_18_dapur_guangzhou.mp4` | CCTV 2 dapur |
+| `cctv3_parkiran.mp4` | `data/videos/uji_16_parkir_mobil_jepang.mp4` | CCTV 3 parkiran |
+
+**Privasi:** klip ruang makan memperlihatkan wajah tamu Baba Bistro (izin pemilik hanya untuk project ini). Simpan hanya di laptopmu, jangan diunggah atau dibagikan ke mana pun, dan jangan tulis link Drive di repo, chat grup, atau tempat umum.
+
+Unduh manual (tanpa skrip): buka link Drive, unduh semua, lalu taruh persis sesuai tabel (zip diekstrak ke folder klip).
 
 ## 8. Cek semua test lulus
 
-```bash
-PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q
-cd dashboard && php artisan test && cd ..
+```powershell
+$env:PYTHONPATH="src"; python -m pytest -p no:cacheprovider -o addopts="" -q
+cd dashboard; php artisan test; cd ..
 ```
 
-Per 25 November 2026 di `main`: **126 Python + 49 Laravel lulus**. Angka berbeda di branch = cek dulu sebelum mulai kerja.
+Mac/Linux: `PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q`.
 
-## 9. Jalankan demo
+Per 1 Desember 2026 di `main`: **156 Python + 66 Laravel lulus**. Test tidak butuh video, model besar, atau MySQL asli.
 
-MySQL XAMPP harus menyala. Jalankan dari folder utama `cctv`, bukan dari `scripts/`.
+## 9. Jalankan demo 3 CCTV
 
-```bash
-bash scripts/uji.sh demo
+MySQL XAMPP harus menyala. Dari folder utama `cctv`:
+
+```powershell
+python scripts\demo.py
 ```
 
-- 3 CCTV dari video langkah 7.2: CCTV 1 ruang makan, CCTV 2 dapur, CCTV 3 parkiran. Database `rcis_demo` (data asli `rcis` tidak disentuh).
-- Buka http://localhost:8080. Login dengan akun admin dari langkah 6.
-- Telegram (kalau diisi): kirim `/bantuan` ke bot.
-- Berhenti: Ctrl+C (dashboard dan bot ikut mati).
-- Lebih ringan, satu CCTV saja: `bash scripts/uji.sh video data/videos/uji_17_dapur_bento_tokyo.mp4`, lalu atur CCTV 1 sebagai Dapur di web.
-- Log: `data/run/` (`dashboard.log`, `bot.log`, `cctv2.log`, `cctv3.log`).
+- CCTV 1 ruang makan, CCTV 2 dapur, CCTV 3 parkiran, dari video langkah 7. Database `rcis_demo` (dikosongkan tiap mulai; `rcis` tidak disentuh).
+- Buka http://localhost:8080, login dengan akun admin dari langkah 6.
+- Berhenti: Ctrl+C. Log: `data\run\` (`dashboard.log`, `bot.log`, `cctv1.log`, `cctv2.log`, `cctv3.log`).
+- Video diputar sekali; setelah CCTV 1 habis dashboard tetap jalan untuk melihat Laporan. `python scripts\demo.py --loop` = video diulang.
+- Laptop berat: tutup aplikasi lain. Ketiga CCTV jalan bersamaan (di Mac Risky, `uji.sh` menjeda CCTV yang tidak sedang dilihat).
 
-Fitur yang tampil mengikuti centangan tiap CCTV (**Ubah pengaturan** di tab). Mesin membaca centangan saat mulai: setelah mengubah centangan, Ctrl+C lalu jalankan lagi. Daftar fitur dan statusnya: `rancangan_ide/FITUR.md`.
+Di Mac boleh juga `bash scripts/uji.sh demo` (cara Risky). Fitur yang tampil mengikuti centangan tiap CCTV (**Ubah pengaturan** di tab); setelah mengubah centangan, Ctrl+C lalu jalankan lagi. Daftar fitur: `rancangan_ide/FITUR.md`.
 
-## 10. Kerja dan kirim hasil
+## 10. Ambil pembaruan dari Risky
 
-1. Logika baru: test dulu (gagal), baru kode (lulus).
-2. Ubah hanya file milikmu (`PEMBAGIAN_TUGAS.md` bagian 4 dan 5).
-3. Commit kecil per tugas, push branch, buka Pull Request ke `main`. Tulis tugas, file yang diubah, angka test, dan cara mengujinya.
-4. Jangan push `.env`, video, frame, atau model.
+```powershell
+git pull
+pip install -r requirements.txt
+cd dashboard; composer install; php artisan migrate --force; cd ..
+python scripts\demo.py
+```
 
-## 11. Melihat dashboard milik Risky (hasil gabungan)
+Kalau Risky bilang **model baru**: hapus file lama di `models\` yang disebut, lalu `python scripts\ambil_data.py` (file yang sudah ada tidak ditimpa).
 
-Tidak perlu akses database. Minta Risky membuatkan akun **petugas** di menu Akun, lalu buka:
-
-- satu Wi-Fi dengan Mac Risky: `http://<IP-Mac-Risky>:8080` (alamatnya dicetak `uji.sh` di baris "HP:");
-- beda jaringan: lewat Tailscale (jaringan pribadi tim), kalau sudah dipasang.
-
-Mac Risky harus menyala dan demo/mesin harus berjalan.
-
-## 12. Masalah yang sering muncul
+## 11. Masalah yang sering muncul
 
 | Pesan / gejala | Penyebab | Solusi |
 |---|---|---|
-| `MySQL XAMPP belum jalan` | MySQL mati | XAMPP → Start MySQL |
-| `Unknown database '...'` | Nama database di `.env` salah, atau database belum dibuat | Cek `RCIS_MYSQL_DATABASE=rcis` dan `DB_DATABASE=rcis`, ulangi langkah 5 |
-| `bash: scripts/uji.sh: No such file or directory` | Dijalankan dari dalam folder `scripts/` | `cd` ke folder utama `cctv` dulu |
-| `bash scripts/uji.sh demo.` masuk mode kamera | Ada titik/kata salah setelah `demo` | Ketik persis `demo` |
-| `Video demo tidak ada: ...` | Video langkah 7.2 belum ada | Taruh video di path yang disebut |
-| Port 8080 dipakai / proses sisa | Terminal sebelumnya ditutup paksa | `bash scripts/bersihkan.sh` |
-| Error PHP versi | PHP XAMPP yang terpakai | Pakai PHP Homebrew (`which php` = `/opt/homebrew/bin/php`) |
-| Laptop panas | 3 CCTV sekaligus | Pakai `uji.sh video FILE` (satu CCTV) |
-| Bukan Mac (Windows/Linux) | CoreML dan `device: "mps"` hanya untuk Mac | Jangan salin folder `.mlpackage` (mesin otomatis memakai `.pt`), ubah `device: "cpu"` di `configs/detection.yaml` **hanya di laptopmu, jangan di-commit**. `uji.sh` memakai XAMPP Mac; di laptop lain jalankan perintah di dalamnya satu per satu |
-
-Training model tidak pernah di laptop: hanya lewat notebook `colab/` di Colab/Kaggle.
+| `MySQL belum jalan atau akun di .env salah` | MySQL mati, atau user/password salah | XAMPP → Start MySQL; cek `RCIS_MYSQL_*` di `.env` |
+| `Access denied ... rcis_demo` | User belum punya hak ke `rcis_demo` | Ulangi langkah 5 nomor 5 untuk `rcis_demo` |
+| `Unknown database` | Database belum dibuat | Langkah 5 nomor 3 |
+| `Video demo belum ada` | Langkah 7 belum jalan | `python scripts\ambil_data.py` |
+| `Link folder Drive 'deteksi' belum ada` | `RCIS_DATA_DRIVE_URL` kosong | Minta link ke Risky, isi di `.env` |
+| `could not find driver` / error `mbstring` | Extension PHP belum aktif | Langkah 1 bagian `php.ini` |
+| `php` tidak dikenal / versi 8.2 | PATH masih ke PHP XAMPP atau belum diatur | Taruh `C:\php` paling atas di PATH, buka terminal baru |
+| Port 8080 dipakai | Demo sebelumnya masih jalan | Tutup terminal lamanya, atau restart laptop |
+| Video sangat lambat | Tanpa GPU NVIDIA | Normal di CPU; tutup aplikasi lain |

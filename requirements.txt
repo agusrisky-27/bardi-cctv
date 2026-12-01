@@ -21,3 +21,4 @@ psutil>=5.9.0
 # Testing
 pytest>=8.0.0
 httpx>=0.27.0  # FastAPI TestClient
+gdown>=5.2.0  # scripts/ambil_data.py: models + demo videos from the team Drive folder

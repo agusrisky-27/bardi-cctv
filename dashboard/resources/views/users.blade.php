@@ -13,7 +13,7 @@
   <div class="pagehead">
     <div>
       <h1>Akun</h1>
-      <p>Admin melihat semua dan mengatur akun. Petugas hanya melihat Beranda dan Laporan.</p>
+      <p>Admin melihat semua dan mengatur akun. Petugas hanya melihat Beranda, Laporan, dan Peringatan.</p>
     </div>
   </div>
   @if (session('status'))<p class="alert ok">{{ session('status') }}</p>@endif

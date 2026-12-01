@@ -104,12 +104,12 @@ class TelegramBot
                 $this->offline[$n] = true;
                 $since = $row ? CarbonImmutable::parse($row->updated_at)->format('H:i') : '?';
                 if (! $muted) {
-                    $out[] = "🔌 CCTV $n: mesin/kamera offline sejak $since. Cek MacBook dan kamera.";
+                    $out[] = $this->kept($now, 'engine_offline', null, "🔌 CCTV $n: mesin/kamera offline sejak $since. Cek MacBook dan kamera.", $n);
                 }
             } elseif (! $stale && ! empty($this->offline[$n])) {
                 unset($this->offline[$n]);
                 if (! $muted) {
-                    $out[] = "✅ CCTV $n: mesin online lagi.";
+                    $out[] = $this->kept($now, 'engine_online', null, "✅ CCTV $n: mesin online lagi.", $n);
                 }
             }
         }
@@ -120,7 +120,7 @@ class TelegramBot
             if ($this->on('R6') && $t['status'] === 'menunggu_makanan' && $t['minutes'] >= $this->cfg('food_late_minutes')) {
                 $waiting[$t['name']] = true;
                 if (! isset($this->lateFood[$t['name']]) && ! $muted) {
-                    $out[] = "⚠️ {$t['name']}: menunggu makanan {$t['minutes']} menit.";
+                    $out[] = $this->kept($now, 'food_late', $t['name'], "⚠️ {$t['name']}: menunggu makanan {$t['minutes']} menit.");
                 }
             }
         }
@@ -130,21 +130,21 @@ class TelegramBot
         foreach (array_filter($tables, fn ($t) => $this->on('R13') && $this->ungreeted($t)) as $t) {
             $ungreeted[$t['name']] = true;
             if (! isset($this->notGreeted[$t['name']]) && ! $muted) {
-                $out[] = "👋 {$t['name']}: tamu belum disapa {$t['minutes']} menit.";
+                $out[] = $this->kept($now, 'not_greeted', $t['name'], "👋 {$t['name']}: tamu belum disapa {$t['minutes']} menit.");
             }
         }
         $this->notGreeted = $muted ? $this->notGreeted : $ungreeted;
 
         $full = $this->on('R18') && $tables && ! array_filter($tables, fn ($t) => $t['status'] === 'kosong');
         if ($full && ! $this->full && ! $muted) {
-            $out[] = '🈵 Restoran penuh: semua '.count($tables).' meja terisi.';
+            $out[] = $this->kept($now, 'restaurant_full', null, '🈵 Restoran penuh: semua '.count($tables).' meja terisi.');
         }
         $this->full = $muted ? $this->full : $full;
 
         $absent = (int) ((json_decode($live->counts_json ?? 'null', true) ?: [])['staff_absent_seconds'] ?? 0);
         $noStaff = $this->on('R19') && $absent >= 60 * $this->cfg('no_staff_minutes');
         if ($noStaff && ! $this->noStaff && ! $muted) {
-            $out[] = '🧑‍🍳 Ruang makan tanpa pelayan '.intdiv($absent, 60).' menit, padahal ada tamu duduk.';
+            $out[] = $this->kept($now, 'no_staff', null, '🧑‍🍳 Ruang makan tanpa pelayan '.intdiv($absent, 60).' menit, padahal ada tamu duduk.');
         }
         $this->noStaff = $muted ? $this->noStaff : $noStaff;
 
@@ -154,6 +154,14 @@ class TelegramBot
         }
 
         return $out;
+    }
+
+    /** Sent alert = also a row in `alerts`, so the Peringatan page shows what reached Telegram (no photo: made from numbers). */
+    private function kept(CarbonImmutable $now, string $type, ?string $zone, string $text, int $cam = 1): string
+    {
+        DB::table('alerts')->insert(['camera_id' => $cam, 'type' => $type, 'zone_name' => $zone, 'created_at' => $now->format('Y-m-d H:i:s')]);
+
+        return $text;
     }
 
     /** R13: guests seated greet_minutes or longer and no waiter has stopped at the table (no 'greeted' key = old engine). */

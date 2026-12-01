@@ -183,6 +183,7 @@
     <nav class="nav" aria-label="Menu">
       <a href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>@include('icon', ['n' => 'home']) Beranda</a>
       <a href="{{ route('report') }}" @if (request()->routeIs('report')) aria-current="page" @endif>@include('icon', ['n' => 'report']) Laporan</a>
+      <a href="{{ route('alerts') }}" @if (request()->routeIs('alerts')) aria-current="page" @endif>@include('icon', ['n' => 'alert']) Peringatan</a>
       @can('admin')<a href="{{ route('users.index') }}" @if (request()->routeIs('users.*')) aria-current="page" @endif>@include('icon', ['n' => 'users']) Akun</a>@endcan
     </nav>
     <div class="side-foot">

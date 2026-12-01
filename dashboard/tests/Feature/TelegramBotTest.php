@@ -80,6 +80,8 @@ class TelegramBotTest extends TestCase
         $this->assertStringContainsString('meja_1', $alerts[0]);
         $this->assertSame([], $bot->due($now->addMinutes(2)));
         $this->assertStringContainsString('meja_1', $bot->reply('/tugas', $now->addMinutes(2)));
+        $row = DB::table('alerts')->sole();
+        $this->assertSame(['food_late', 'meja_1', 1], [$row->type, $row->zone_name, (int) $row->camera_id]);
     }
 
     public function test_offline_alert_only_during_opening_hours_and_once(): void
@@ -93,6 +95,9 @@ class TelegramBotTest extends TestCase
         $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 14:01:00')));
         $this->live('2026-11-19 14:02:00');
         $this->assertStringContainsString('online', $bot->due(CarbonImmutable::parse('2026-11-19 14:02:05'))[0]);
+        // every message sent is also kept for the Peringatan page
+        $this->assertSame(['engine_offline', 'engine_online'], DB::table('alerts')->orderBy('id')->pluck('type')->all());
+        $this->assertSame('2026-11-19 14:00:00', DB::table('alerts')->value('created_at'));
 
         $this->live('2026-11-19 20:00:00');  // closed: engine off at night is normal (only the daily report goes out)
         $this->assertStringNotContainsString('offline', implode(' ', $this->bot()->due(CarbonImmutable::parse('2026-11-19 22:00:00'))));

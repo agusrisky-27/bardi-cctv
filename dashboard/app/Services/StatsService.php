@@ -154,12 +154,6 @@ class StatsService
                     'avg_wait_seconds' => $avgOrNull($rows, 'wait_seconds'),
                 ])->sort(fn ($a, $b) => $b['sessions'] <=> $a['sessions'] ?: strnatcmp($a['table'], $b['table']))  // meja_2 before meja_10
                 ->values(),
-            'alerts' => $in('alerts', 'created_at')->orderByDesc('created_at')->limit(50)
-                ->get(['type', 'zone_name', 'created_at', 'snapshot_path_blurred'])
-                ->map(fn ($a) => [
-                    'type' => $a->type, 'zone' => $a->zone_name, 'at' => $a->created_at,
-                    'snapshot' => $a->snapshot_path_blurred ? basename($a->snapshot_path_blurred) : null,
-                ]),
             'avg_party' => $avgOrNull($sessions, 'party_size'), // R11
             // 'Pelanggan' = people who sat at a table (user 2026-11-28: the restaurant notes people per order;
             // someone walking in and out is not a new customer). Tables still taken count already.

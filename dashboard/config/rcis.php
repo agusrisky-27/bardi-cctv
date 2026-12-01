@@ -20,6 +20,16 @@ return [
     'demo_switch_file' => base_path('../data/run/demo_active'),
     // request files for the engines, e.g. kenali_meja_cctvN (button "Kenali ulang meja")
     'run_dir' => base_path('../data/run'),
+    // Blurred alert photos written by the engine (detection.yaml security.alerts_dir); the Peringatan page serves only files in here
+    'alerts_dir' => env('RCIS_ALERTS_DIR', base_path('../data/alerts')),
+    // Peringatan page: alert type -> label. Engine types (with photo) and Telegram bot types (TelegramBot::kept, no photo).
+    'alert_types' => [
+        'food_late' => 'Makanan terlambat', 'not_greeted' => 'Tamu belum disapa', 'restaurant_full' => 'Restoran penuh',
+        'no_staff' => 'Tanpa pelayan', 'engine_offline' => 'Mesin offline', 'engine_online' => 'Mesin online lagi',
+        'restricted_zone' => 'Area terlarang', 'after_hours' => 'Di luar jam buka', 'loitering' => 'Berlama-lama di area',
+        'kitchen_empty' => 'Dapur kosong', 'plate_waiting' => 'Piring menunggu lama', 'parking_full' => 'Parkiran penuh',
+        'cleaning_done' => 'Bersih meja selesai', 'cleaning_missed' => 'Bersih meja terlewat',
+    ],
     // live_status older than this = engine is off
     'live_stale_seconds' => 30,
 

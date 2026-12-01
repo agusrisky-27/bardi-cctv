@@ -80,6 +80,10 @@ Bagian yang muncul lagi setelah fiturnya siap: tamu lewat pintu (R1), makanan (R
 
 Bagian Laporan hanya tampil kalau fiturnya dicentang di CCTV lokasi itu.
 
+### Peringatan (menu kiri, sejak 1 Desember)
+
+Riwayat semua peringatan yang dikirim ke Telegram, untuk admin dan petugas. Saringan: rentang (hari ini, kemarin, 7 hari, 30 hari), CCTV, dan jenis. Tiap baris: jam, CCTV, jenis peringatan, meja/area, dan foto buram (klik = ukuran penuh). Foto diambil dari folder `data/alerts` di Mac, jadi tetap bisa dibuka walau mesin mati. Peringatan dari bot (makanan terlambat, belum disapa, restoran penuh, tanpa pelayan, mesin offline/online) tidak punya foto. Disimpan 30 hari. Tabel peringatan di Laporan dipindah ke sini.
+
 ## 4. Menu CCTV (pengaturan, khusus admin)
 
 Di tab CCTV yang belum diatur muncul form **Atur CCTV N**. Untuk CCTV yang sudah diatur, buka **Ubah pengaturan CCTV N** di bawah tab.
@@ -120,7 +124,7 @@ Cara mesin menilai: di antara jam Mulai dan Batas, orang yang berdiri di meja â‰
 | `/diam N` | Matikan peringatan otomatis N menit |
 | `/bantuan` | Daftar perintah |
 
-Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan rekap harian jam 17:30 (meja dipakai, meja paling sering). Pesan makanan > 20 mnt (R6), tamu belum disapa (R13), restoran penuh (R18), tanpa pelayan (R19), serta pengunjung dan skor di rekap **tidak dikirim selama fiturnya sedang dikembangkan**. `/status` dan `/tugas` juga melewati bagian itu.
+Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan rekap harian jam 17:30 (meja dipakai, meja paling sering). Pesan makanan > 20 mnt (R6), tamu belum disapa (R13), restoran penuh (R18), tanpa pelayan (R19), serta pengunjung dan skor di rekap **tidak dikirim selama fiturnya sedang dikembangkan**. `/status` dan `/tugas` juga melewati bagian itu. Setiap pesan otomatis yang terkirim juga tercatat di menu **Peringatan** (rekap harian tidak).
 
 ## 6. Fitur dan tempat tampilnya
 

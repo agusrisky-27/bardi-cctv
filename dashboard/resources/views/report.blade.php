@@ -85,7 +85,6 @@
   .donut-leg span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
   .donut-leg i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .tag-warn { background: var(--chili-soft); color: var(--chili); border-color: color-mix(in srgb, var(--chili) 25%, transparent); }
   #c_seated { cursor: pointer; }
   #hour_log td.n, .panel th.n { text-align: right; font-variant-numeric: tabular-nums; }
   #hour_log tr.quiet td { color: var(--ink-3); }
@@ -301,13 +300,6 @@
     </table></div>
   </section>
 
-  <section class="panel" id="alerts_panel" hidden>
-    <div class="panelhead"><div><h2>Catatan keamanan &amp; peringatan</h2><p>Kejadian tercatat otomatis pada rentang waktu ini.</p></div></div>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Waktu</th><th>Kejadian</th><th>Area / Zona</th></tr></thead>
-      <tbody id="alert_rows"></tbody>
-    </table></div>
-  </section>
   @endif
 
   @if ($active === 'dapur' && ! array_intersect(['D3', 'D4'], $ticked))
@@ -432,16 +424,6 @@ function delta(id, now, prev, label, {dur: isDur = false, pts = false, abs = fal
   if (better) el.classList.add((diff > 0) === (better === 'up') ? 'good' : 'bad');
 }
 
-const ALERT_LABEL = {
-  restricted_zone: 'Area terlarang',
-  after_hours: 'Di luar jam buka',
-  loitering: 'Berlama-lama di area',
-  kitchen_empty: 'Dapur kosong',
-  plate_waiting: 'Piring menunggu lama',
-  parking_full: 'Parkiran penuh',
-  cleaning_done: 'Bersih meja selesai',
-  cleaning_missed: 'Bersih meja terlewat',
-};
 function showActView(name) {
   const panes = {chart: 'act_chart', log: 'act_log', door: 'act_door'};
   Object.entries(panes).forEach(([k, id]) => { const el = document.getElementById(id); if (el) el.hidden = k !== name; });
@@ -618,12 +600,6 @@ async function loadStats() {
       if ($('insights')) $('insights').innerHTML = insights(s);
       drawDonut(s);
       hourLog(s, hourly);
-      const ap = $('alerts_panel'), ar = $('alert_rows');
-      if (ap && ar) {
-        const alerts = s.alerts || [];
-        ap.hidden = !alerts.length;
-        ar.innerHTML = alerts.map(a => `<tr><td>${esc(String(a.at || '').slice(0, 16))}</td><td><span class="tag tag-warn">${esc(ALERT_LABEL[a.type] || a.type)}</span></td><td>${esc(a.zone || '-')}</td></tr>`).join('');
-      }
     }
     drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],

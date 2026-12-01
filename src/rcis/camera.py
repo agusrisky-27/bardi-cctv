@@ -69,7 +69,8 @@ def apply_location(det: DetectionConfig, location: Optional[str], models: Option
     (parking_model_path) is better from high cameras looking down. Default: YOLO bawaan, still on CoreML.
     Kitchen CCTV: plates come from models/kitchen_detector.pt once it is trained, else the restaurant model."""
     if location == "dapur" and models is not None and models.restaurant_path and Path(models.kitchen_path).exists():
-        models.restaurant_path = models.kitchen_path
+        coreml = Path(models.kitchen_path).with_suffix(".mlpackage")  # Neural Engine: the .pt on the GPU heats the Mac
+        models.restaurant_path = str(coreml) if coreml.exists() else models.kitchen_path
     if location != "parkiran":
         return None
     if det.parking_model_path:

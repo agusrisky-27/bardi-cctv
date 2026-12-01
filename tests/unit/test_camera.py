@@ -48,6 +48,19 @@ def test_kitchen_uses_trained_plate_model_only_when_present(tmp_path):
     assert m.restaurant_path == m.kitchen_path
 
 
+def test_kitchen_prefers_the_coreml_copy_of_its_model(tmp_path):
+    # .pt on the GPU made the fanless Mac hot (2026-11-21); the exported CoreML model runs on the Neural Engine
+    from rcis.camera import apply_location
+    from rcis.config.settings import DetectionConfig
+
+    pt = tmp_path / "kitchen_detector.pt"
+    pt.write_bytes(b"x")
+    (tmp_path / "kitchen_detector.mlpackage").mkdir()
+    m = ModelsConfig(restaurant_path="models/r.pt", kitchen_path=str(pt))
+    apply_location(DetectionConfig(), "dapur", m)
+    assert m.restaurant_path == str(tmp_path / "kitchen_detector.mlpackage")
+
+
 def test_gender_voter_with_empty_path_is_off():
     v = GenderVoter(ModelsConfig(gender_path=""), "cpu")
     assert not v.available and v.pop(1) == (None, None)

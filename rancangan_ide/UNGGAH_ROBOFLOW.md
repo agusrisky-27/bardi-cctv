@@ -17,6 +17,17 @@ Semua ini sudah ada di Roboflow `rcis/baba-bistro` (dan salinan di workspace pri
 
 Tambahan dari klip 11 Juli (A5 dan A16): 46 frame pelayan (versi 2) dan 104 frame piring/pelayan (versi 5).
 
+**Social Monkey** (`rcis/social-monkey`, diunggah agy 2 Des 2026, dicek lewat API Roboflow; semua ruang makan, tanpa dapur):
+
+| Folder di SSD | Channel | Tanggal | Batch Roboflow | Gambar |
+|---|---|---|---|---|
+| `A1_A2_A14_07NOV` | ch01 | 7 Nov 2026 | `A1_07NOV` | 352 |
+| `A1_A2_A14_07NOV` | ch02 | 7 Nov 2026 | `A2_07NOV` | 213 |
+| `A1_A2_A14_07NOV` | ch14 | 7 Nov 2026 | `A14_07NOV` | 181 |
+| `A3_07NOV` | ch03 | 7 Nov 2026 | `A3_07NOV` | 353 |
+
+Jam di nama file DVR Social Monkey tertulis 00–07, padahal gambar siang dan ramai: dugaan jam DVR UTC (asli ±08–15 WITA), belum dicek.
+
 Aturannya:
 
 - **Folder dan tanggal di tabel di atas: lewati seluruhnya.** Frame lain dari klip yang sama hampir kembar dengan yang sudah ada, jadi hanya menghabiskan kuota.

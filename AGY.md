@@ -36,7 +36,11 @@ User men-training dataset v7 di Kaggle (`PIN = 7`). Setelah ada `best.pt`: bandi
 ### 4. POS tahap A
 Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). Uji `party_size` RCIS vs jumlah tamu POS. Rancangan: `RANCANGAN_DAPUR_POS.md` bagian 3.
 
-### 5. Menunggu keputusan user
+### 5. Uji jalan 1 jam + rapikan tampilan web (permintaan user 2 Des)
+- Uji 1 jam: mesin + web + bot jalan bersama seperti di restoran. Catat suhu/CPU/RAM (`pmset -g therm`, `ps`), baris yang masuk ke database, dan alert Telegram yang terkirim. Bandingkan beberapa angka dengan hitungan manual. Pakai database `rcis_demo`, bukan `rcis` asli.
+- Tampilan web: user menilai web belum layak dipasarkan (berantakan, sulit untuk staf yang tidak paham teknologi). Brainstorm dulu dengan user sebelum mengubah: satu layar = satu tugas, kata-kata sehari-hari, mode tablet tanpa video. Gambar alur RCIS tanpa/dengan POS: artifact "Alur RCIS dan POS" (link di chat user, privat).
+
+### 6. Menunggu keputusan user
 - D4 (piring keluar per jam): dipertahankan atau dihapus.
 - PR #11 (Ryan, branch `fitur/dapur-parkiran`): konflik, belum di-merge.
 - Tablet layar staf: perlu atau tidak (`RANCANGAN_DAPUR_POS.md` bagian 5).

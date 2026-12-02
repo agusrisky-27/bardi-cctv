@@ -38,7 +38,7 @@ Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). U
 
 ### 5. Uji jalan 1 jam + rapikan tampilan web (permintaan user 2 Des)
 - Uji 1 jam: mesin + web + bot jalan bersama seperti di restoran. Catat suhu/CPU/RAM (`pmset -g therm`, `ps`), baris yang masuk ke database, dan alert Telegram yang terkirim. Bandingkan beberapa angka dengan hitungan manual. Pakai database `rcis_demo`, bukan `rcis` asli.
-- Tampilan web: user menilai web belum layak dipasarkan (berantakan, sulit untuk staf yang tidak paham teknologi). Brainstorm dulu dengan user sebelum mengubah: satu layar = satu tugas, kata-kata sehari-hari, mode tablet tanpa video. Gambar alur RCIS tanpa/dengan POS: artifact "Alur RCIS dan POS" (link di chat user, privat).
+- Tampilan web: user menilai web belum layak dipasarkan (berantakan, sulit untuk staf yang tidak paham teknologi). Brainstorm dulu dengan user sebelum mengubah: satu layar = satu tugas, kata-kata sehari-hari, mode tablet tanpa video. Gambar alur RCIS tanpa/dengan POS: artifact "Alur RCIS dan POS" (link di chat user, privat). Pilihan tampilan (2 Des): artifact "Pilihan Tampilan RCIS" berisi 6 pola (A kokpit, B denah meja tablet, C daftar tugas, D laporan bercerita, E peristiwa + foto, F ringkas 3 lokasi di HP). Usulan: F untuk HP, A untuk Beranda, B untuk tablet, D untuk Laporan, E untuk Peringatan. Tunggu pilihan user; jangan ubah kode sebelum user memilih.
 
 ### 6. Menunggu keputusan user
 - D4 (piring keluar per jam): dipertahankan atau dihapus.

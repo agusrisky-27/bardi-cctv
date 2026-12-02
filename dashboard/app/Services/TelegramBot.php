@@ -24,7 +24,6 @@ class TelegramBot
 
     private array $lateFood = [];   // table name => true, alerted while it still waits
 
-    private array $notGreeted = []; // R13: table name => true, alerted while still not greeted
 
     private array $full = [];       // R18: CCTV number => alerted for this full spell
 
@@ -131,15 +130,6 @@ class TelegramBot
         }
         $this->lateFood = $muted ? $this->lateFood : $waiting; // muted: alert after the mute if still late
 
-        $ungreeted = [];
-        foreach (array_filter($tables, fn ($t) => $this->on('R13') && $this->ungreeted($t)) as $t) {
-            $ungreeted[$t['name']] = true;
-            if (! isset($this->notGreeted[$t['name']]) && ! $muted) {
-                $out[] = $this->kept($now, 'not_greeted', $t['name'], "👋 {$t['name']}: tamu belum disapa {$t['minutes']} menit.");
-            }
-        }
-        $this->notGreeted = $muted ? $this->notGreeted : $ungreeted;
-
         // R18 / R19 per dining-room CCTV, named as in the dashboard (e.g. "Floor A"), only where the feature is ticked
         foreach ($this->diningCameras() as $n => $c) {
             $row = DB::table('live_status')->where('id', $n)->first();
@@ -196,12 +186,6 @@ class TelegramBot
         return $text;
     }
 
-    /** R13: guests seated greet_minutes or longer and no waiter has stopped at the table (no 'greeted' key = old engine). */
-    private function ungreeted(array $t): bool
-    {
-        return $t['status'] !== 'kosong' && ! ($t['greeted'] ?? true) && $t['minutes'] >= $this->cfg('greet_minutes');
-    }
-
     /** Tables from the engine's last live write, with minutes since seated at $now. */
     private function tables(?object $live, CarbonImmutable $now): array
     {
@@ -238,16 +222,14 @@ class TelegramBot
         $live = DB::table('live_status')->where('id', 1)->first();
         $tables = $this->tables($live, $now);
         $rows = array_filter($tables, fn ($t) => $this->on('R6') && $t['status'] === 'menunggu_makanan');
-        $greet = array_filter($tables, fn ($t) => $this->on('R13') && $this->ungreeted($t));
         usort($rows, fn ($a, $b) => $b['minutes'] <=> $a['minutes']);
-        if (! $rows && ! $greet) {
+        if (! $rows) {
             return '✅ Tidak ada meja yang menunggu makanan.';
         }
         $late = $this->cfg('food_late_minutes');
 
-        return "Tugas sekarang:\n".implode("\n", array_merge(
-            array_map(fn ($t) => "👋 {$t['name']}: belum disapa {$t['minutes']} mnt", $greet),
-            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows)));
+        return "Tugas sekarang:\n".implode("\n",
+            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows));
     }
 
     public function report(CarbonImmutable $now): string

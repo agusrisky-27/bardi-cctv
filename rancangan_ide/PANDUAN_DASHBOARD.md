@@ -13,7 +13,7 @@ CCTV (RTSP / rekaman)  →  mesin analitik Python (Mac)  →  MySQL rcis  →  d
 2. Dari situ mesin menghitung: siapa tamu dan siapa pelayan, meja mana yang terisi, kapan makanan datang, berapa lama tamu duduk, kapan meja dibersihkan.
 3. **Yang disimpan hanya angka dan jam** (misalnya "meja_3 duduk 12:05, makanan datang 12:17"). Video tidak disimpan, tidak ada pengenalan wajah.
 4. **Dashboard** membaca angka itu: Beranda untuk kondisi sekarang, Laporan untuk rekap per hari/minggu/bulan.
-5. **Bot Telegram** mengirim peringatan saat ada masalah (makanan terlambat, tamu belum disapa, dan lain-lain) dan rekap harian.
+5. **Bot Telegram** mengirim peringatan saat ada masalah (makanan terlambat, ruang makan penuh, tanpa pelayan, dan lain-lain) dan rekap harian.
 
 ## 2. Beranda (kondisi sekarang)
 
@@ -29,7 +29,7 @@ Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di ta
 
 | Bagian | Isi | Fitur |
 |---|---|---|
-| Perlu ditangani sekarang (sedang dikembangkan) | Kartu meja yang menunggu makanan. Merah = lewat 20 menit, atau tamu belum disapa pelayan ≥ 5 menit | R6, R13 |
+| Perlu ditangani sekarang (sedang dikembangkan) | Kartu meja yang menunggu makanan. Merah = lewat 20 menit | R6 |
 | Angka sekarang | Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
 | Hari ini (ruang makan) | **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **kunjungan meja hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan | R11 (R1) |
 | Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
@@ -117,14 +117,14 @@ Cara mesin menilai: di antara jam Mulai dan Batas, orang yang berdiri di meja �
 | Perintah | Isi |
 |---|---|
 | `/status` | Kondisi sekarang: orang, meja terisi, menunggu makanan |
-| `/tugas` | Meja yang perlu ditangani (menunggu makanan, belum disapa) |
+| `/tugas` | Meja yang perlu ditangani (menunggu makanan) |
 | `/rekap` | Rekap hari ini (pengunjung, pelanggan duduk, meja) |
 | `/meja N` | Riwayat meja N hari ini |
 | `/bersih` | Status jadwal bersih meja hari ini |
 | `/diam N` | Matikan peringatan otomatis N menit |
 | `/bantuan` | Daftar perintah |
 
-Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan rekap harian jam 17:30 (meja dipakai, meja paling sering). Pesan makanan > 20 mnt (R6), tamu belum disapa (R13), restoran penuh (R18), tanpa pelayan (R19), serta pengunjung dan skor di rekap **tidak dikirim selama fiturnya sedang dikembangkan**. `/status` dan `/tugas` juga melewati bagian itu. Setiap pesan otomatis yang terkirim juga tercatat di menu **Peringatan** (rekap harian tidak).
+Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan rekap harian jam 17:30 (meja dipakai, meja paling sering). Pesan makanan > 20 mnt (R6), restoran penuh (R18), tanpa pelayan (R19), serta pengunjung di rekap **tidak dikirim selama fiturnya sedang dikembangkan**. `/status` dan `/tugas` juga melewati bagian itu. Setiap pesan otomatis yang terkirim juga tercatat di menu **Peringatan** (rekap harian tidak).
 
 ## 6. Fitur dan tempat tampilnya
 
@@ -135,7 +135,6 @@ Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan reka
 | R2 | Orang di dalam sekarang | Beranda (angka) |
 | R4 | Status meja | Beranda (denah + daftar meja) |
 | R6 | Waktu tunggu makanan + papan tugas | Beranda (papan tugas, angka) + Laporan (Makanan) |
-| R13 | Tamu belum disapa | Beranda (papan tugas) + Telegram |
 | R1 | Pengunjung hari ini (semua yang masuk, reset 00:00; "perkiraan" sampai garis pintu digambar) | Beranda |
 | R7 | Lama duduk | Laporan (angka) |
 | R11 | Ukuran kunjungan meja + pelanggan duduk | Beranda (hari ini) + Laporan |

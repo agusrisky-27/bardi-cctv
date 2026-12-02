@@ -45,7 +45,6 @@ return [
         'open_hour' => (int) env('RCIS_OPEN_HOUR', 8),   // keep equal to open_hour / close_hour in configs/detection.yaml
         'close_hour' => (int) env('RCIS_CLOSE_HOUR', 17),
         'report_at' => env('RCIS_REPORT_AT', '17:30'),   // daily report time (HH:MM)
-        'greet_minutes' => (int) env('RCIS_GREET_MINUTES', 5),       // R13: seated this long without a waiter stop
         'no_staff_minutes' => (int) env('RCIS_NO_STAFF_MINUTES', 5), // R19: guests seated, no staff in view
     ],
 

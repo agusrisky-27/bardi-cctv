@@ -30,7 +30,7 @@ class TelegramBotTest extends TestCase
     private function bot(bool $allReady = true): TelegramBot
     {
         if ($allReady) {  // these tests check the alert logic itself, not which features are still ongoing
-            foreach (['R1', 'R6', 'R13', 'R18', 'R19'] as $code) {
+            foreach (['R1', 'R6', 'R18', 'R19'] as $code) {
                 config(["rcis.features.ruang_makan.$code.ready" => true]);
             }
         }
@@ -53,8 +53,8 @@ class TelegramBotTest extends TestCase
     {
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot(false);
-        $late = ['greeted' => false] + $this->table('meja_1', 'menunggu_makanan', 30 * 60);
-        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6, R19 ready; R13 ungreeted still ongoing; R18 full needs 2 min
+        $late = ['greeted' => false] + $this->table('meja_1', 'menunggu_makanan', 30 * 60);  // old engine key: ignored
+        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6, R19 ready; R13 removed 2026-12-02; R18 full needs 2 min
         $alerts = $bot->due($now);
         $this->assertCount(2, $alerts);
         $this->assertStringContainsString('menunggu makanan', $alerts[0]);
@@ -178,25 +178,6 @@ class TelegramBotTest extends TestCase
         $this->live('2026-11-19 14:31:00', [$this->table('meja_1', 'menunggu_makanan', 56 * 60), $this->table('meja_9', 'kosong', 0)]);
         $this->assertCount(1, $bot->due($now->addMinutes(31)));
     }
-    public function test_table_not_greeted_alert_once_after_greet_minutes(): void
-    {
-        // R13: seated 6 min and no waiter has stopped at the table yet (engine 'greeted' false)
-        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
-        $bot = $this->bot();
-        $t = fn (bool $greeted, int $sec) => ['greeted' => $greeted] + $this->table('meja_1', 'menunggu_makanan', $sec);
-        $this->live('2026-11-19 14:00:00', [$t(false, 4 * 60), $this->table('meja_9', 'kosong', 0)]);
-        $this->assertSame([], $bot->due($now));
-        $this->live('2026-11-19 14:02:00', [$t(false, 6 * 60), $this->table('meja_9', 'kosong', 0)]);
-        $alerts = $bot->due($now->addMinutes(2));
-        $this->assertCount(1, $alerts);
-        $this->assertStringContainsString('meja_1', $alerts[0]);
-        $this->assertStringContainsString('belum disapa', $alerts[0]);
-        $this->assertSame([], $bot->due($now->addMinutes(3)));
-        $this->assertStringContainsString('belum disapa', $bot->reply('/tugas', $now->addMinutes(3)));
-        $this->live('2026-11-19 14:04:00', [$t(true, 8 * 60), $this->table('meja_9', 'kosong', 0)]);
-        $this->assertStringNotContainsString('belum disapa', $bot->reply('/tugas', $now->addMinutes(4)));
-    }
-
     public function test_restaurant_full_alert_once_per_full_spell(): void
     {
         // R18: every table taken for 2 minutes (a guest standing up for a moment is not "free")

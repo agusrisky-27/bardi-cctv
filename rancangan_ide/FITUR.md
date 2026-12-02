@@ -32,7 +32,7 @@ Cara kerja teknis:
 - Tabel `cameras`: `id` (nomor CCTV), `name`, `enabled`, `location`, `features` (JSON daftar kode), `cleaning` (jadwal R15).
 - Mesin dijalankan per CCTV: `python -m rcis.cli --camera N`. Mesin menulis `live_status` baris N dan menyiarkan video di port `8000 + N − 1`.
 - Mesin membaca centangan saat mulai, supaya lebih ringan:
-    - detektor meja/piring/pelayan hanya dimuat kalau ada fitur meja (R4, R6, R7, R11, R13, R14, R15, R18, R19);
+    - detektor meja/piring/pelayan hanya dimuat kalau ada fitur meja (R4, R6, R7, R11, R14, R15, R18, R19);
     - model jenis kelamin dan usia hanya kalau R28 dicentang;
     - CCTV dapur/parkiran hanya menulis angka live, peringatan, piring dapur, dan kendaraan; bukan kunjungan atau sesi meja;
     - CCTV yang belum diatur: semua aktif.
@@ -73,7 +73,6 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | R9 | Riwayat per meja, untuk komplain | Jalan | Laporan | |
 | R10 | Pisahkan pelayan dan tamu | Sebagian | - | Dipakai fitur lain. Label PELAYAN/tamu di video tetap tampil; angka pelayan di Beranda disembunyikan (ikut R19). Tamu bergaun atau berbaju putih di dekat bar masih dikira pelayan (A5 12 Jul); perlu contoh negatif di training berikutnya |
 | R11 | Ukuran kunjungan meja: sendiri, berdua, rombongan 3+ (28 Nov; dulu 3–4 dan 5+ dipisah) | Jalan | Beranda, Laporan | 28 Nov: juga **pelanggan duduk** (= orang yang duduk di meja, dasar perbandingan dengan catatan pesanan restoran) dan rombongan per jam; jumlah orang disimpan sejak duduk |
-| R13 | Tamu belum disapa pelayan | Dikembangkan | Beranda, Telegram | 27 Nov: Bergantung pada pengenalan pelayan. 25 Nov. Batas `RCIS_GREET_MINUTES` (5). Belum diuji di klip Baba Bistro |
 | R14 | Lama meja dibersihkan setelah tamu pergi | Dikembangkan | Laporan | 27 Nov: Bergantung pada piring sisa; belum diuji di kamera. Dilihat dari piring sisa, gelas belum. Belum diuji di kamera |
 | R15 | Laporan bersih meja sesuai jadwal, dengan foto bukti | Dikembangkan | Telegram | 27 Nov: Belum ada video bersih meja sungguhan. `/bersih`, pose bawaan tanpa training |
 | R18 | Peringatan ruang makan penuh, per CCTV (nama CCTV, mis. "Floor A penuh: 8 dari 8 meja") | Jalan (1 Des) | Telegram, menu Peringatan | Semua meja yang terbaca terisi ≥ 2 menit, sekali per masa penuh. Catatan: meja yang tidak terbaca model tidak ikut dihitung (A5 12 Jul: 8 dari ±10 meja) |
@@ -103,8 +102,8 @@ CCTV "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, m
 | Kode | Fitur | Status | Tampil di | Catatan |
 |---|---|---|---|---|
 | P1 | Mobil dan motor masuk/keluar per jam | Jalan | Laporan | Garis gerbang = `doors` di `configs/zones_cctv3.yaml` |
-| P2 | Slot parkir terisi atau kosong | Jalan | Beranda | Slot = zona `slot`, digambar sekali |
-| P3 | Peringatan parkir penuh | Jalan | Beranda, Telegram | Tanpa slot: `parking_capacity`. Foto diburamkan seluruhnya |
+| P2 | Slot parkir terisi atau kosong | Disembunyikan | Beranda | Slot = zona `slot`, digambar sekali. **2 Des (user): dengan sudut kamera seperti video demo (miring, mobil saling menutupi) slot sangat sulit; pertimbangkan lagi saat ada kamera parkiran asli (sebaiknya tinggi, menghadap slot dari atas/depan)** |
+| P3 | Peringatan parkir penuh | Disembunyikan | Beranda, Telegram | Tanpa slot: `parking_capacity`. Foto diburamkan seluruhnya. Ikut catatan sudut kamera P2 (2 Des) |
 | P8 | Kendaraan di parkiran sekarang | Jalan | Beranda | |
 
 Kamera luar ruang kena hujan dan gelap malam, dan motor yang parkir rapat bisa terhitung kurang. Uji dengan video lokasi sebelum dijanjikan ke restoran.
@@ -156,6 +155,7 @@ Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna 
 ## 4. Tidak disediakan
 
 - R24 Skor layanan harian: dihapus 2 Des (keputusan user). Gantinya kartu "Pengunjung datang" (R1) di ringkasan Laporan.
+- R13 Tamu belum disapa pelayan: dihapus 2 Des (keputusan user: arti "disapa" ambigu dari kamera, dan bergantung pada pengenalan pelayan yang belum andal). Dihapus dari dashboard, bot (`/tugas`, peringatan), dan mesin; kolom `table_sessions.greeted_at` dibiarkan (selalu kosong). Riwayat peringatan lama berjenis `not_greeted` tetap terbaca di menu Peringatan.
 
 
 

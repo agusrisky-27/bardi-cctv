@@ -361,26 +361,6 @@ def _waiter_at(tid: int, x: float, y: float):
     return det, sv.Detections(xyxy=det.xyxy.copy(), confidence=np.array([0.9]), class_id=np.array([0]))
 
 
-def test_table_is_greeted_once_a_waiter_stops_at_it(tmp_path):
-    """R13: a seated table is 'not greeted' until staff stands at it >= 2 s (walking past does not count)."""
-    a = _make(tmp_path)
-    t = _sit(a, 1_700_000_000.0)
-    meja = lambda: next(x for x in a.live_summary()["tables"] if x["name"] == "meja_1")
-    assert meja()["greeted"] is False
-    for i in range(7):  # waiter stands next to the guest for 3 s
-        w, boxes = _waiter_at(2, 640, 700)
-        a.update(sv.Detections.merge([_det(1, 700, 700), w]), t + i * 0.5, waiters=boxes)
-    assert a.tracks[2].is_staff
-    assert meja()["greeted"] is True
-    # R24: the moment of greeting is stored once, so the daily service score can use it
-    greeted_at, seated_at = a.storage.conn.execute("SELECT greeted_at, seated_at FROM table_sessions").fetchone()
-    assert greeted_at is not None and greeted_at > seated_at
-    for i in range(7, 12):  # waiter stays: still one write, same time
-        w, boxes = _waiter_at(2, 640, 700)
-        a.update(sv.Detections.merge([_det(1, 700, 700), w]), t + i * 0.5, waiters=boxes)
-    assert a.storage.conn.execute("SELECT greeted_at FROM table_sessions").fetchone()[0] == greeted_at
-
-
 def test_staff_absent_seconds_counts_only_while_guests_sit(tmp_path):
     """R19: seconds without any staff in view while guests are seated; 0 again as soon as a waiter shows up."""
     a = _make(tmp_path)

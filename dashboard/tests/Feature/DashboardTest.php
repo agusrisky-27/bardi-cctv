@@ -389,14 +389,16 @@ class DashboardTest extends TestCase
         $this->assertSame(['R2'], DashboardController::ready(['R99', 'R2']));
         $this->assertSame(['R1'], DashboardController::ready(['R1']));  // R1 back 2026-12-02: visitors today on Beranda
         $this->assertArrayHasKey('R18', config('rcis.features.ruang_makan'));
-        $this->assertSame(['R18', 'R19'], DashboardController::ready(['R13', 'R18', 'R19']));  // R13 still ongoing
+        $this->assertSame(['R18', 'R19'], DashboardController::ready(['R14', 'R18', 'R19']));  // R14 still ongoing
+        $this->assertArrayNotHasKey('R13', config('rcis.features.ruang_makan'));  // tamu belum disapa removed 2026-12-02
+        $this->assertSame([], DashboardController::ready(['R13']));
     }
 
     public function test_ongoing_feature_is_listed_but_cannot_be_ticked(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get('/')->assertOk()
             ->assertSee('value="R4"', false)
-            ->assertSee('value="R13" disabled', false)->assertSee('Sedang dikembangkan')
+            ->assertSee('value="R14" disabled', false)->assertDontSee('value="R13"', false)->assertSee('Sedang dikembangkan')
             ->assertDontSee('Jadwal bersih meja');
     }
 
@@ -412,13 +414,13 @@ class DashboardTest extends TestCase
         $this->assertSame(['R14', 'R4', 'R7'], json_decode($row->features, true));
         $this->assertSame('Pagi', json_decode($row->cleaning, true)[0]['name']);
         // a new ongoing tick cannot be sent by hand either
-        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R4', 'R13'], 'enabled' => '1']);
-        $this->assertNotContains('R13', json_decode(DB::table('cameras')->where('id', 1)->value('features'), true));
+        $this->actingAs($admin)->put('/cctv/1', ['location' => 'ruang_makan', 'features' => ['R4', 'R15'], 'enabled' => '1']);
+        $this->assertNotContains('R15', json_decode(DB::table('cameras')->where('id', 1)->value('features'), true));
     }
 
     public function test_dining_pages_show_only_proven_features(): void
     {
-        $this->camera(1, 'ruang_makan', ['R1', 'R2', 'R4', 'R6', 'R7', 'R11', 'R13', 'R14', 'R28']);
+        $this->camera(1, 'ruang_makan', ['R1', 'R2', 'R4', 'R6', 'R7', 'R11', 'R14', 'R28']);
         $user = User::factory()->create();
         $this->actingAs($user)->get('/')->assertOk()
             ->assertSee('data-live="people_now"', false)->assertSee('class="planwrap"', false)

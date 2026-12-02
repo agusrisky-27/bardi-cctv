@@ -357,7 +357,6 @@ const fmtTime = t => String(t ?? '').slice(11, 16);
 const mins = s => Math.floor((s || 0) / 60);
 const fmtSeat = s => s < 60 ? 'baru duduk' : s < 3600 ? `${mins(s)} mnt` : `${Math.floor(s / 3600)} j ${Math.floor(s % 3600 / 60)} m`;
 let LATE = 20;
-const GREET = @json((float) config('services.telegram.greet_minutes'));  // R13
 const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes')), PLATE_LATE = @json((float) config('rcis.plate_late_minutes'));
 
 // kosong / menunggu_makanan / terisi from the engine; "terlambat" = waiting longer than the Telegram limit.
@@ -371,9 +370,7 @@ const SHORT = {kosong: 'Kosong', menunggu_makanan: 'Menunggu', terlambat: 'Terla
 function renderTasks(p, tables, on) {
   const box = part(p, 'tasks');
   if (!box) return;  // R6 not ticked for this CCTV
-  // R13: seated GREET minutes and no waiter has stopped at the table yet (engine 'greeted'; missing = old engine)
-  const greet = t => t.status !== 'kosong' && t.greeted === false && mins(t.seated_seconds) >= GREET;
-  const waiting = tables.filter(t => t.status === 'menunggu_makanan' || greet(t)).sort((a, b) => b.seated_seconds - a.seated_seconds);
+  const waiting = tables.filter(t => t.status === 'menunggu_makanan').sort((a, b) => b.seated_seconds - a.seated_seconds);
   const served = tables.filter(t => t.status === 'terisi' && t.food_wait_seconds != null).sort((a, b) => (a.seated_seconds || 0) - (b.seated_seconds || 0));
   if (!on || (!waiting.length && !served.length)) {
     box.dataset.seen = '';
@@ -384,11 +381,11 @@ function renderTasks(p, tables, on) {
   const seen = new Set((box.dataset.seen || '').split('|'));
   box.dataset.seen = [...waiting, ...served].map(t => t.name).join('|');
   const waitCards = waiting.map(t => {
-    const hi = greet(t), late = !hi && statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
+    const late = statusOf(t) === 'terlambat', fresh = !seen.has(String(t.name));
     const since = new Date(Date.now() - t.seated_seconds * 1000).toTimeString().slice(0, 5);
-    return `<article class="slip${hi || late ? ' late' : ''}${fresh ? ' new' : ''}">
+    return `<article class="slip${late ? ' late' : ''}${fresh ? ' new' : ''}">
       <div class="top"><span class="who">${tableName(t.name)}</span><b>${mins(t.seated_seconds)} mnt</b></div>
-      <div class="what">${hi ? 'Belum disapa' : late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
+      <div class="what">${late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
       <div class="time">duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</div></article>`;
   });
   const servedCards = served.map(t => {

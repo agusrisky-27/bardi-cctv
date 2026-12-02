@@ -412,7 +412,6 @@ class RestaurantAnalytics:
                 "box": [round(float(v) / d, 3) for v, d in zip(box, (self.w, self.h, self.w, self.h))],
                 "guests": sum(1 for st in seen if st.sitting and z.name in st.zones),
                 "seated_seconds": round(self._now - sess["seated_at"]) if sess else 0,
-                "greeted": bool(sess and (sess.get("greeted") or sess["food_done"])),  # food served = greeted
                 "food_wait_seconds": round(sess["food_wait"]) if sess and sess["food_done"] else None,
             })
         return out
@@ -521,13 +520,6 @@ class RestaurantAnalytics:
                     if len(sitters) > sess["party"]:  # party size = most people seated at once; saved as it grows
                         sess["party"] = len(sitters)
                         self._store("set_party_size", z.name, sess["seated_at"], sess["party"])
-                sess = self.table_sessions[z.name]
-                # R13: staff standing at the table >= TABLE_VISIT_SECONDS (not walking past) = greeted
-                if not sess.get("greeted") and any(
-                        st.is_staff and z.name in st.zones and t - st.zones[z.name] >= TABLE_VISIT_SECONDS
-                        for st in self.tracks.values()):
-                    sess["greeted"] = True
-                    self._store("set_table_greeted", z.name, sess["seated_at"], t)  # R24 service score
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
             elif sess is not None and t - sess["last_occupied"] > LIVE_EMPTY_SECONDS:

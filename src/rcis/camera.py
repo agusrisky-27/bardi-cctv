@@ -13,7 +13,7 @@ from typing import Optional
 
 from rcis.config.settings import DetectionConfig, ModelsConfig
 
-TABLE_FEATURES = {"R4", "R6", "R7", "R11", "R13", "R14", "R15", "R18", "R19"}  # need the restaurant detector (tables, food, waiters)
+TABLE_FEATURES = {"R4", "R6", "R7", "R11", "R14", "R15", "R18", "R19"}  # need the restaurant detector (tables, food, waiters)
 PLATE_FEATURES = {"D3", "D4"}  # kitchen pass plates: same detector (food class) or models/kitchen_detector.pt
 GENDER_FEATURES = {"R28"}  # gender + age group classifiers
 COCO_VEHICLES = [2, 3, 5, 7]  # car, motorcycle, bus, truck in YOLO bawaan (COCO)

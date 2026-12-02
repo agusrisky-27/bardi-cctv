@@ -220,11 +220,6 @@ class Storage:
             (_dt(arrived_at), round(wait_seconds, 2), self.camera_id, table_zone, _dt(seated_at)),
         )
 
-    def set_table_greeted(self, table_zone: str, seated_at: float, greeted_at: float) -> None:
-        """R13/R24: first time staff stood at the table. Only the first greeting counts."""
-        self._write("UPDATE table_sessions SET greeted_at = %s WHERE camera_id = %s AND table_zone = %s AND seated_at = %s"
-                    " AND greeted_at IS NULL", (_dt(greeted_at), self.camera_id, table_zone, _dt(seated_at)))
-
     def set_table_cleaned(self, table_zone: str, seated_at: float, cleaned_at: float, clean_seconds: float) -> None:
         """R14: leftover plates gone after the guests left."""
         self._write("UPDATE table_sessions SET cleaned_at = %s, clean_seconds = %s WHERE camera_id = %s AND table_zone = %s"

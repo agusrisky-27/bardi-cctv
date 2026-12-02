@@ -81,7 +81,7 @@ class StatsService
             : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
         $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds',
-            'clean_seconds', 'greeted_at', 'food_arrived_at']);
+            'clean_seconds', 'food_arrived_at']);
         $sessions = $allSessions->whereNotNull('party_size'); // the engine saves the party size as people sit down
         $avgOrNull = fn (Collection $rows, string $col) => ($v = $rows->whereNotNull($col)->avg($col)) === null ? null : round((float) $v, 1);
         $seated = fn ($s) => $s->left_at

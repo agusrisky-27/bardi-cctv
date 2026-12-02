@@ -45,10 +45,10 @@ CCTV (RTSP) / video demo
 | R18 | Telegram: ruang makan penuh (semua meja terisi ≥ 2 menit, per CCTV, nama CCTV) | Telegram | Siap | Test kode lulus; hanya menghitung meja yang terbaca model |
 | R19 | Telegram: tanpa pelayan ≥ 5 menit saat ada tamu duduk (per CCTV; barista bar tidak dihitung) | Telegram | Siap | Bergantung pengenalan pelayan (issue #3) |
 | R28 | Jenis kelamin + usia (anak/dewasa) | Laporan | Siap (dibuka agy 1 Des) | 150 orang: gender ditebak 36%, benar 84%; usia benar 88%, **anak 0/7**; dihitung per kunjungan (bisa dobel) (issue #2, #10) |
-| R13 | Tamu belum disapa | – | Sedang dikembangkan | Menunggu data |
 | R14 | Lama meja dibersihkan | – | Sedang dikembangkan | Menunggu data |
 | R15 | Bersih meja sesuai jadwal + foto bukti | – | Sedang dikembangkan | Belum ada rekaman bersih-bersih asli |
 | R24 | Skor layanan | – | **Dihapus 2 Des** | Diganti kartu "Pengunjung datang" (keputusan Risky) |
+| R13 | Tamu belum disapa | – | **Dihapus 2 Des** | Arti "disapa" ambigu dari kamera (keputusan Risky) |
 
 ### Dapur
 
@@ -57,7 +57,7 @@ CCTV (RTSP) / video demo
 | D1 | Pegawai di dapur sekarang | Siap | Benar 38/40 cuplikan (95%) di `uji_18` |
 | D2 | Dapur kosong di jam buka | Siap | Kosong terdeteksi 2/2 |
 | D3 | Lama piring menunggu diantar | Sedang dikembangkan | Butuh video meja saji + `kitchen_detector` (issue #7) |
-| D4 | Piring keluar per jam | Sedang dikembangkan | Sama dengan D3 |
+| D4 | Piring keluar per jam | Sedang dikembangkan | Sama dengan D3. Arti: jumlah piring yang diambil dari meja saji (pass) tiap jam = berapa masakan yang dikeluarkan dapur per jam; masih dipertimbangkan Risky |
 
 ### Parkiran
 
@@ -65,7 +65,7 @@ CCTV (RTSP) / video demo
 |---|---|---|---|
 | P8 | Kendaraan sekarang (motor/mobil/bus-truk) | Siap | Hanya demo video YouTube Jepang |
 | P1 | Masuk/keluar per jam lewat garis gerbang | Siap | Hanya demo; garis gerbang digambar per kamera |
-| P2 | Slot parkir terisi/kosong | Disembunyikan | Kotak slot membingungkan (keputusan 26 Nov) |
+| P2 | Slot parkir terisi/kosong | Disembunyikan | Kotak slot membingungkan (26 Nov); dengan sudut kamera seperti video demo sangat sulit, dipertimbangkan lagi saat ada kamera parkiran asli (2 Des) |
 | P3 | Peringatan parkir penuh | Disembunyikan | Ikut P2 |
 
 ### Umum
@@ -104,6 +104,7 @@ CCTV (RTSP) / video demo
 
 ## 5. Keputusan penting (ringkas, terbaru dulu)
 
+- 2026-12-02: R13 tamu belum disapa dihapus (ambigu); R14/R15 tetap menunggu data; P2/P3 dipertimbangkan ulang sesuai sudut kamera parkiran asli.
 - 2026-12-02: Skor layanan (R24) dihapus; diganti total pengunjung di Laporan. R1 kembali sebagai "Pengunjung hari ini" di Beranda (reset 00:00).
 - 2026-12-02: Label dari tebakan model wajib diaudit sebelum training; v6 dibatalkan karena objek yang tidak ditebak model jadi tanpa label (contoh negatif palsu).
 - 2026-12-02: Video demo/uji Social Monkey lewat Drive `deteksi` (privat), bukan git; data wajah tidak pernah ke repo public.

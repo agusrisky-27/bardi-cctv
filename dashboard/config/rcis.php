@@ -43,7 +43,6 @@ return [
             'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
             'R4' => ['label' => 'Status meja: kosong atau terisi', 'show' => 'beranda'],
             'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda'],
-            'R13' => ['label' => 'Tamu belum disapa pelayan (papan tugas + Telegram)', 'show' => 'beranda', 'ready' => false],
             'R18' => ['label' => 'Peringatan ruang makan penuh (per CCTV)', 'show' => 'telegram'],
             'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan (per CCTV)', 'show' => 'telegram'],
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],

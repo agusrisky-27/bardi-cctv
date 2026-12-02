@@ -89,7 +89,7 @@ File milik A:
 File milik B:
 
 - `src/rcis/kitchen.py`, `tests/unit/test_kitchen.py`
-- `src/rcis/parking.py`, `tests/unit/test_parking.py`, `configs/demo_parkiran.yaml`
+- `src/rcis/parking.py`, `tests/unit/test_parking.py`, `configs/demo_parkiran_mobil.yaml`
 - bagian dapur dan parkiran di Beranda (`dashboard.blade.php`) dan kode `D*` / `P*` di `dashboard/config/rcis.php`
 - `colab/train_kitchen_and_table_state*.ipynb` bagian `MODEL = "parkir"`
 

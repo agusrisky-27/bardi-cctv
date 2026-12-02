@@ -40,11 +40,6 @@ Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). U
 - D4 (piring keluar per jam): dipertahankan atau dihapus.
 - PR #11 (Ryan, branch `fitur/dapur-parkiran`): konflik, belum di-merge.
 - Tablet layar staf: perlu atau tidak (`RANCANGAN_DAPUR_POS.md` bagian 5).
-- Perapian (2 Des), menunggu persetujuan user sebelum dihapus:
-  - `data/upload_drive_deteksi/` (3 GB, salinan file yang sudah diunggah ke Drive)
-  - `models/backup/clip/` + `models/backup/yolov8s-worldv2.pt` (363 MB, YOLO-World tidak dipakai)
-  - `configs/demo_parkiran.yaml` (demo lama)
-  - `scripts/extract_frames.py` (digantikan `sample_frames.py`)
 
 ## Selesai kerja
 Commit kecil per perubahan, tanpa melewati hook. Push hanya bila user minta. Catat di `DOKUMENTATION.md`. Bila status besar berubah, perbarui `rancangan_ide/STATUS_PROJECT.md` dan file ini.

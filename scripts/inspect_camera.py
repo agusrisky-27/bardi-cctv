@@ -7,6 +7,8 @@ Probes local webcam device indices and tests network RTSP streams.
 from __future__ import annotations
 
 import argparse
+import os
+from pathlib import Path
 import logging
 import sys
 import cv2
@@ -94,9 +96,25 @@ def main() -> int:
         metavar="RTSP_URL",
         help="Test an RTSP camera stream URL",
     )
+    parser.add_argument(
+        "--camera",
+        type=int,
+        metavar="N",
+        help="Test CCTV N using RCIS_RTSP_URL / RCIS_RTSP_URL_N from .env (the password is never printed)",
+    )
     args = parser.parse_args()
+    if args.camera is not None:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+        from rcis.camera import rtsp_env
+        from rcis.config.settings import load_dotenv
+        load_dotenv(str(Path(__file__).resolve().parents[1] / ".env"))
+        key = rtsp_env(args.camera)
+        args.test_rtsp = os.environ.get(key, "")
+        if not args.test_rtsp:
+            print(f"{key} di .env masih KOSONG: isi alamat RTSP kamera itu di .env dulu.")
+            return 1
 
-    if args.list_webcams or (args.test_webcam is None and args.test_rtsp is None):
+    if args.list_webcams or (args.test_webcam is None and not args.test_rtsp):
         probe_webcams()
 
     if args.test_webcam is not None:

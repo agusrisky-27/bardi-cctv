@@ -133,6 +133,13 @@ Rekomendasi:
 
 Untuk restoran yang belum punya POS: tawarkan **POS kantor + RCIS sebagai satu paket**. Jangan membuat POS baru, karena POS butuh pembayaran, pajak, stok, dan printer, dan kantor sudah memilikinya.
 
+**Satu aplikasi POS, bukan dua versi.** RCIS dipasang sebagai **modul tambahan (add-on)** yang dinyalakan per restoran:
+- Pengaturan POS per restoran: `rcis_aktif` (ya/tidak), alamat server RCIS, dan `RCIS_API_KEY`.
+- Restoran A (hanya POS): modul mati, menu CCTV tidak muncul.
+- Restoran B (POS + RCIS): modul menyala, muncul status meja dan tombol "Laporan CCTV".
+- Perubahan di POS kecil: satu halaman pengaturan, satu menu, satu kartu status meja. POS tidak perlu dirombak.
+- Satu kode untuk semua restoran, sehingga perbaikan bug cukup dilakukan sekali. Harga dibedakan lewat lisensi/paket, bukan lewat aplikasi terpisah.
+
 Etika: fitur dapur dan staf mengukur **jumlah dan beban** (staf per jam, piring menunggu), bukan menilai satu orang "malas". Penilaian per orang termasuk pemantauan pekerja, yang berisiko privasi (UU PDP) dan kepercayaan staf.
 
 ---

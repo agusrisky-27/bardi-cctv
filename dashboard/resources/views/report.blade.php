@@ -127,6 +127,7 @@
   {{-- Only features judged 80-100% right are shown (ready in config rcis.features). Every number says how it is
        counted (hover) and how it compares with the same period before; the hour chart opens the tables behind it. --}}
   <section class="stats" aria-label="Ringkasan">
+    @if ($visitorsOn)<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pengunjung datang</div><div class="delta" id="d_visitors"></div></div>@endif
     @if ($on('R11'))
     <div><div class="v num" id="customers">-</div><div class="l" title="Orang yang duduk di meja (paling banyak orang duduk bersamaan per rombongan). Orang yang bolak-balik tanpa duduk lagi tidak dihitung dua kali.">Pelanggan duduk</div><div class="delta" id="d_customers"></div></div>
     <div><div class="v num" id="parties">-</div><div class="l" title="Satu kunjungan = satu kali meja diduduki, sendiri, berdua, atau rombongan (3 orang atau lebih).">Kunjungan meja</div><div class="delta" id="d_parties"></div></div>
@@ -134,9 +135,8 @@
     @endif
     @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>@endif
     <div><div class="v num" id="table_use">-</div><div class="l" title="Kunjungan meja dibagi jumlah meja yang terpakai pada rentang ini.">Tiap meja dipakai</div></div>
-    @if ($on('R1'))<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Tamu lewat pintu</div><div class="delta" id="d_visitors"></div></div>@endif
     @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
-    <div><div class="v num" id="score">-</div><div class="l" id="score_label">Skor layanan</div><div class="delta" id="d_score"></div></div>@endif
+@endif
     @if ($on('R14'))<div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>@endif
   </section>
 
@@ -569,9 +569,6 @@ async function loadStats() {
       put('food_avg', dur(s.avg_food_wait_seconds));
       put('food_fast', dur(s.food.fastest_seconds));
       put('food_slow', dur(s.food.slowest_seconds));
-      const sv = s.service, part = v => v == null ? '-' : v;  // R24
-      put('score', sv.score == null ? '-' : `${sv.score}<small>/100</small>`);
-      if ($('score_label')) $('score_label').title = `Tunggu makanan ${part(sv.food)} (40%), tamu disapa ${part(sv.greet)} (30%), meja dibersihkan ${part(sv.clean)} (30%)`;
       if ($('series_title')) $('series_title').textContent = `Tamu lewat pintu ${per}`;
       drawChart('c_series', labels, [['Masuk', s.series.in, '--basil'], ['Keluar', s.series.out, '--line-strong']],
         'Belum ada tamu lewat pintu pada rentang ini.');
@@ -617,7 +614,6 @@ async function loadStats() {
     delta('d_food_wait', s.avg_food_wait_seconds, p.avg_food_wait_seconds, p.label, {dur: true, better: 'down'});
     delta('d_seated', s.avg_seated_seconds, p.avg_seated_seconds, p.label, {dur: true});  // longer stay is neither good nor bad
     delta('d_cleaned', s.avg_clean_seconds, p.avg_clean_seconds, p.label, {dur: true, better: 'down'});
-    delta('d_score', s.service.score, p.score, p.label, {pts: true, better: 'up'});
     delta('d_plates', s.kitchen.plates, p.plates, p.label);
     const vehIn = Object.values(s.parking.in).reduce((a, b) => a + b, 0);
     const vehOut = Object.values(s.parking.out).reduce((a, b) => a + b, 0);

@@ -67,42 +67,6 @@ class ReportExtrasTest extends TestCase
         $this->assertSame([1, 1, 0], [$mix['gender']['male'][11], $mix['gender']['female'][11], $mix['gender']['male'][13]]);
     }
 
-    public function test_service_score_weighs_food_greeting_and_cleaning(): void
-    {
-        $now = CarbonImmutable::parse('2026-11-25 15:00:00');
-        DB::table('table_sessions')->insert([
-            // food 15 min (score 75), greeted after 2 min, cleaned in 5 min (100)
-            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-25 12:00:00', 'greeted_at' => '2026-11-25 12:02:00',
-                'food_arrived_at' => '2026-11-25 12:15:00', 'wait_seconds' => 900, 'left_at' => '2026-11-25 13:00:00', 'clean_seconds' => 300],
-            // never greeted, left: counts as not greeted. Food 15 min, nothing to clean
-            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-25 12:00:00', 'greeted_at' => null,
-                'food_arrived_at' => '2026-11-25 12:15:00', 'wait_seconds' => 900, 'left_at' => '2026-11-25 13:00:00', 'clean_seconds' => null],
-            // seated 1 min ago, not greeted yet: too early to judge
-            ['table_zone' => 'meja_3', 'seated_at' => '2026-11-25 14:59:00', 'greeted_at' => null,
-                'food_arrived_at' => null, 'wait_seconds' => null, 'left_at' => null, 'clean_seconds' => null],
-        ]);
-
-        $sv = app(StatsService::class)->stats('today', $now)['service'];
-
-        $this->assertSame(75, $sv['food']);
-        $this->assertSame(50, $sv['greet']);  // 1 of 2 judged tables greeted within 5 min
-        $this->assertSame(100, $sv['clean']);
-        $this->assertSame(75, $sv['score']);  // 0.4 * 75 + 0.3 * 50 + 0.3 * 100
-    }
-
-    public function test_service_score_skips_parts_without_data_and_food_counts_as_greeted(): void
-    {
-        $now = CarbonImmutable::parse('2026-11-25 15:00:00');
-        DB::table('table_sessions')->insert([  // food after 4 min, no greeting seen: the food itself was the greeting
-            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-25 12:00:00', 'food_arrived_at' => '2026-11-25 12:04:00', 'wait_seconds' => 240],
-        ]);
-
-        $sv = app(StatsService::class)->stats('today', $now)['service'];
-
-        $this->assertSame([100, 100, null, 100], [$sv['food'], $sv['greet'], $sv['clean'], $sv['score']]);
-        $this->assertNull(app(StatsService::class)->stats('yesterday', $now)['service']['score']);  // no tables at all
-    }
-
     public function test_food_summary_counts_served_tables_and_fastest_slowest_wait(): void
     {
         $now = CarbonImmutable::parse('2026-11-26 15:00:00');

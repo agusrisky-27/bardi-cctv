@@ -265,21 +265,8 @@ class TelegramBot
             .($this->on('R1') ? "Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\nJam tersibuk: $busiest\n" : '')
             ."Pelanggan duduk: {$s['customers']} orang ({$s['parties']} kunjungan meja)\n"
             .'Meja dipakai: '.collect($s['tables'])->sum('sessions')." kali\n"
-            .($this->on('R6') ? "Rata-rata tunggu makanan: $wait\n".$this->score($s['service'], $last['service']['score'], $day->translatedFormat('l')) : '')
+            .($this->on('R6') ? "Rata-rata tunggu makanan: $wait\n" : '')
             .'Meja paling sering: '.($top ? "{$top['table']} ({$top['sessions']} kali)" : '-');
-    }
-
-    /** R24: "Skor layanan: 78/100 (Rabu lalu: 82), terendah: tamu disapa" */
-    private function score(array $sv, ?int $last, string $weekday): string
-    {
-        if ($sv['score'] === null) {
-            return "Skor layanan: -\n";
-        }
-        $names = ['food' => 'tunggu makanan', 'greet' => 'tamu disapa', 'clean' => 'meja dibersihkan'];
-        $parts = array_filter(array_intersect_key($sv, $names), fn ($v) => $v !== null);
-        $weakest = $names[array_search(min($parts), $parts, true)];
-
-        return "Skor layanan: {$sv['score']}/100 ($weekday lalu: ".($last ?? '-')."), terendah: $weakest\n";
     }
 
     private function table(?string $arg, CarbonImmutable $now): string

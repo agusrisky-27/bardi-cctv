@@ -132,15 +132,15 @@ class TelegramBotTest extends TestCase
         $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 17:40:00')));
     }
 
-    public function test_daily_report_has_the_service_score_and_its_weakest_part(): void
+    public function test_daily_report_has_visitors_and_no_service_score(): void
     {
         DB::table('table_sessions')->insert(['table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00', 'greeted_at' => '2026-11-19 12:01:00',
             'food_arrived_at' => '2026-11-19 12:15:00', 'wait_seconds' => 900, 'left_at' => '2026-11-19 13:00:00']);
 
         $report = $this->bot()->report(CarbonImmutable::parse('2026-11-19 17:31:00'));
 
-        $this->assertStringContainsString('Skor layanan: 86/100', $report);  // (0.4 * 75 + 0.3 * 100) / 0.7 = 85.7
-        $this->assertStringContainsString('terendah: tunggu makanan', $report);
+        $this->assertStringNotContainsString('Skor layanan', $report);  // dropped 2026-12-02: visitors count instead
+        $this->assertStringContainsString('Pengunjung:', $report);
     }
 
     public function test_meja_command_lists_today_sessions(): void

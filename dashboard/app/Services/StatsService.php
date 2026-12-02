@@ -90,7 +90,6 @@ class StatsService
 
         $s = [
             'range' => $range, 'start' => $start, 'end' => $end, 'bucket' => $bucket, 'previous' => $previous,
-            'service' => $this->service($allSessions, min(CarbonImmutable::parse($end), $now ?? CarbonImmutable::now())),
             // R6: tables that got food vs not seen yet (still waiting, or plate not recognised), fastest / slowest wait
             'food' => ['served' => $allSessions->whereNotNull('wait_seconds')->count(), 'not_seen' => $allSessions->whereNull('wait_seconds')->count(),
                 'fastest_seconds' => ($v = $allSessions->whereNotNull('wait_seconds')->min('wait_seconds')) === null ? null : (float) $v,
@@ -243,36 +242,8 @@ class StatsService
             'visitors' => $p['visitors'], 'avg_food_wait_seconds' => $p['avg_food_wait_seconds'],
             'customers' => $p['customers'], 'parties' => $p['parties'], 'avg_party' => $p['avg_party'],
             'avg_seated_seconds' => $p['avg_seated_seconds'], 'avg_clean_seconds' => $p['avg_clean_seconds'],
-            'plates' => $p['kitchen']['plates'], 'vehicles_in' => array_sum($p['parking']['in']), 'score' => $p['service']['score'],
+            'plates' => $p['kitchen']['plates'], 'vehicles_in' => array_sum($p['parking']['in']),
         ];
-    }
-
-    /**
-     * R24 daily service score 0-100 = food wait 40% (<= 10 min = 100, >= 30 min = 0), greeted within 5 min 30%
-     * (share of tables; food arriving counts as greeted), table cleaned 30% (<= 5 min = 100, >= 20 min = 0).
-     * A part without data is left out and the others are weighed up. Agreed with the user 2026-11-25.
-     */
-    public function service(Collection $sessions, CarbonImmutable $now): array
-    {
-        $scale = fn (?float $v, int $best, int $worst) => $v === null ? null
-            : (int) round(100 * max(0, min(1, ($worst - $v) / ($worst - $best))));
-        $avg = fn (string $col) => ($v = $sessions->whereNotNull($col)->avg($col)) === null ? null : (float) $v;
-        $greetSecs = fn ($s) => collect([$s->greeted_at, $s->food_arrived_at])->filter()
-            ->map(fn ($at) => CarbonImmutable::parse($at)->diffInSeconds(CarbonImmutable::parse($s->seated_at), true))->min();
-        // judged: greeted (any time), or left / seated >= 5 min without greeting. Seated < 5 min, not greeted = too early
-        $judged = $sessions->filter(fn ($s) => $greetSecs($s) !== null || $s->left_at
-            || CarbonImmutable::parse($s->seated_at)->diffInSeconds($now, true) >= 300);
-        $parts = [
-            'food' => [$scale($avg('wait_seconds'), 600, 1800), 0.4],
-            'greet' => [$judged->isEmpty() ? null
-                : (int) round(100 * $judged->filter(fn ($s) => ($g = $greetSecs($s)) !== null && $g <= 300)->count() / $judged->count()), 0.3],
-            'clean' => [$scale($avg('clean_seconds'), 300, 1200), 0.3],
-        ];
-        $known = array_filter($parts, fn ($p) => $p[0] !== null);
-        $weight = array_sum(array_column($known, 1));
-
-        return array_map(fn ($p) => $p[0], $parts) + ['score' => $known
-            ? (int) round(array_sum(array_map(fn ($p) => $p[0] * $p[1], $known)) / $weight) : null];
     }
 
     private function peak(Collection $visits): int

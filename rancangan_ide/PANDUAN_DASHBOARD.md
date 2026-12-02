@@ -72,9 +72,9 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 
 Jam di Laporan dan denah: di kamera sungguhan = jam Mac saat gambar diterima. Di demo = jam rekaman DVR (dari nama klip, sama dengan jam di pojok video).
 
-Bagian yang muncul lagi setelah fiturnya siap: tamu lewat pintu (R1), makanan (R6), skor layanan (R24), meja dibersihkan (R14), pelanggan pria/wanita/anak/dewasa (R28).
+Bagian yang muncul lagi setelah fiturnya siap: makanan (R6), meja dibersihkan (R14), pelanggan pria/wanita/anak/dewasa (R28).
 
-**Skor layanan** = tunggu makanan 40% (≤ 10 mnt = 100, ≥ 30 mnt = 0) + tamu disapa ≤ 5 mnt 30% + meja dibersihkan 30% (≤ 5 mnt = 100, ≥ 20 mnt = 0). Bagian tanpa data dilewati.
+**Pengunjung datang** (kartu pertama ringkasan, bila R1 dicentang) = semua orang yang masuk pada rentang itu; "perkiraan" sampai garis pintu digambar. Skor layanan dihapus 2 Des.
 
 **Dapur:** piring keluar per jam (D4). **Parkiran:** kendaraan masuk dan keluar per jam per jenis (P1).
 
@@ -118,7 +118,7 @@ Cara mesin menilai: di antara jam Mulai dan Batas, orang yang berdiri di meja �
 |---|---|
 | `/status` | Kondisi sekarang: orang, meja terisi, menunggu makanan |
 | `/tugas` | Meja yang perlu ditangani (menunggu makanan, belum disapa) |
-| `/rekap` | Rekap hari ini + skor layanan |
+| `/rekap` | Rekap hari ini (pengunjung, pelanggan duduk, meja) |
 | `/meja N` | Riwayat meja N hari ini |
 | `/bersih` | Status jadwal bersih meja hari ini |
 | `/diam N` | Matikan peringatan otomatis N menit |
@@ -143,7 +143,6 @@ Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan reka
 | R28 | Jenis kelamin + usia (perkiraan) | Beranda (hari ini) + Laporan (total + per jam) |
 | R15 | Bersih meja sesuai jadwal | Disembunyikan sampai diuji dengan video |
 | R18, R19 | Ruang makan penuh (≥ 2 menit) dan tanpa pelayan (≥ 5 menit), per CCTV dengan nama CCTV | Telegram + menu Peringatan |
-| R24 | Skor layanan | Laporan + rekap Telegram |
 | U9 | Banding periode sebelumnya | Laporan (di bawah tiap angka) |
 | D1–D3 | Pegawai, dapur kosong, piring menunggu | Beranda tab dapur |
 | D4 | Piring keluar per jam | Laporan tab Dapur |

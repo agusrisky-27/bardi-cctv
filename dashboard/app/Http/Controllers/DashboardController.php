@@ -91,12 +91,15 @@ class DashboardController extends Controller
         $tabs = array_intersect_key(config('rcis.locations'), $cams->pluck('location')->flip()->all()) ?: ['ruang_makan' => 'Ruang makan'];
         $active = is_string($l = $request->query('lokasi')) && isset($tabs[$l]) ? $l : array_key_first($tabs);
         // Sections of this tab only when one of its CCTVs has that feature ticked
-        $ticked = self::reported($cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all());
+        $codes = $cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all();
+        $ticked = self::reported($codes);
+        // R1 total only (one summary card): its hourly door chart stays off the Laporan (user 2026-12-02)
+        $visitorsOn = $active === 'ruang_makan' && in_array('R1', self::ready($codes), true);
 
         $range = is_string($r = $request->query('range')) && isset(StatsService::RANGES[$r]) ? $r : array_key_first(StatsService::RANGES);  // kept when switching tabs
 
         $camOf = $cams->groupBy('location')->map(fn ($c) => $c->first()->id)->all();  // uji.sh demo: which engine to run
-        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'tabs' => $tabs, 'active' => $active, 'camOf' => $camOf]);
+        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'visitorsOn' => $visitorsOn, 'tabs' => $tabs, 'active' => $active, 'camOf' => $camOf]);
     }
 
     /** "Simpan PDF": the dining report as a tidy document (tables like a spreadsheet), printed by the browser. */

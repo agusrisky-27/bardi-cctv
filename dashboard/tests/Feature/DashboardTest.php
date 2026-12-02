@@ -427,7 +427,9 @@ class DashboardTest extends TestCase
         $this->actingAs($user)->get('/laporan')->assertOk()
             ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata makanan datang')->assertSee('Datang berapa orang')->assertSee('Meja dan riwayatnya')
             ->assertDontSee('Rata-rata meja dibersihkan')->assertDontSee('id="c_series"', false)
-            ->assertDontSee('Jenis kelamin pengunjung');
+            ->assertDontSee('Jenis kelamin pengunjung')
+            ->assertSee('Pengunjung datang')->assertSee('id="visitors"', false)  // R1 total in Laporan (user 2026-12-02), not its hourly door chart
+            ->assertDontSee('Skor layanan')->assertDontSee('id="score"', false);  // service score dropped (user 2026-12-02)
     }
 
     public function test_dining_report_shows_customers_with_evidence_and_plain_gender_numbers(): void

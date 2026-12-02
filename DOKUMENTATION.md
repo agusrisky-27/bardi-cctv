@@ -492,4 +492,7 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 ### Rabu, 2 Desember 2026
 
 - **Pengunjung hari ini (R1 dihidupkan lagi, permintaan user):** angka Beranda semua orang yang masuk sejak 00:00 termasuk yang tidak duduk, reset otomatis tengah malam (rentang `today` di `StatsService`). Hanya di Beranda (`DashboardController::reported()` membuangnya dari Laporan/PDF/Excel, karena grafik per jam tidak diperlukan). Tanpa garis pintu angkanya perkiraan dari `visits` (tercatat setelah orang keluar, ID berganti > 20 dtk bisa dobel); keterangan di bawah angka berganti otomatis ke "lewat garis pintu" bila `visitors_source = pintu`. Test 68 Laravel lulus.
+- **Skor layanan (R24) dihapus (keputusan user):** dari Laporan, rekap Telegram, dan `StatsService` (2 test ikut dihapus). Gantinya kartu pertama ringkasan Laporan "Pengunjung datang" (R1, total saja; grafik pintu per jam tetap tidak tampil; tooltip "perkiraan" tanpa garis pintu). Test 66 Laravel lulus.
+- **Data demo disimpan sampai presentasi Jumat:** cadangan `data/backups/rcis_demo_2026-12-02.sql`; `RCIS_DEMO_KEEP=1 bash scripts/uji.sh demo` tidak mengosongkan `rcis_demo`.
+- **Riwayat sebelum /compact:** hook PreCompact (`.claude/settings.local.json`) → `scripts/simpan_riwayat.py` → `data/riwayat/` (gitignored).
 

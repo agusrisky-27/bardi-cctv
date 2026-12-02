@@ -102,3 +102,5 @@ BUKTI/
 # Files for the team Drive folder "deteksi" (Risky uploads them by hand; faces in the dining clips)
 data/upload_drive_deteksi/
 data/unduhan_deteksi/
+# Chat history saved by the PreCompact hook (scripts/simpan_riwayat.py): may hold pasted secrets
+data/riwayat/

@@ -118,6 +118,23 @@ Jadi status untuk pelanggan = KDS (dimasak/siap) + RCIS (diantar). Tanpa POS, CC
 
 Keputusan user: membangun API (cara 1), halaman ringkas (cara 2), atau keduanya.
 
+### 3.5 Kalau sudah tertaut POS, laporan diunduh dari mana?
+
+| Tingkat tautan | Cara | Unduh laporan dari |
+|---|---|---|
+| 1. Tombol | Menu POS diberi tombol "Laporan CCTV" yang membuka web RCIS (login sama atau link bertanda tangan) | RCIS |
+| 2. Data | POS mengambil angka RCIS lewat API (status meja, rekap harian) dan menampilkannya di laporannya sendiri | POS (angka RCIS ikut di laporan POS) |
+| 3. Laporan gabungan | RCIS mengambil data POS (CSV tahap A atau API), lalu membuat laporan gabungan: tamu + omzet + waktu layanan | RCIS (PDF/Excel yang sudah ada) |
+
+Rekomendasi:
+- **Laporan tetap diunduh dari RCIS**, karena RCIS pemilik data kamera dan fitur PDF/Excel-nya sudah ada.
+- POS cukup menampilkan info kecil yang dipakai setiap saat (status meja) dan tombol ke laporan RCIS (tingkat 1 + 2).
+- Laporan gabungan (tingkat 3) dibuat setelah contoh data POS didapat.
+
+Untuk restoran yang belum punya POS: tawarkan **POS kantor + RCIS sebagai satu paket**. Jangan membuat POS baru, karena POS butuh pembayaran, pajak, stok, dan printer, dan kantor sudah memilikinya.
+
+Etika: fitur dapur dan staf mengukur **jumlah dan beban** (staf per jam, piring menunggu), bukan menilai satu orang "malas". Penilaian per orang termasuk pemantauan pekerja, yang berisiko privasi (UU PDP) dan kepercayaan staf.
+
 ---
 
 ## 4. Dapur (CCTV 2): apa yang dihitung, ditampilkan, dan tujuannya

@@ -17,6 +17,15 @@ Semua ini sudah ada di Roboflow `rcis/baba-bistro` (dan salinan di workspace pri
 
 Tambahan dari klip 11 Juli (A5 dan A16): 46 frame pelayan (versi 2) dan 104 frame piring/pelayan (versi 5).
 
+Sudah ada di Roboflow `rcis/social-monkey` (Private, tanpa label; izin pemilik: **sudah ada**). Diunggah 2 Desember 2026:
+
+| Batch / Folder di SSD | Kamera | Tanggal | Frame terunggah | Keterangan |
+|---|---|---|---|---|
+| `A1_07NOV` (`A1_A2_A14_07NOV`, `ch01`) | `Office` (bar + meja makan) | 7 November 2026 | 352 | Unassigned |
+| `A2_07NOV` (`A1_A2_A14_07NOV`, `ch02`) | `Floor2` (ruang makan lantai 2) | 7 November 2026 | 213 | Unassigned |
+| `A14_07NOV` (`A1_A2_A14_07NOV`, `ch14`) | `Entrance` (teras depan) | 7 November 2026 | 181 | Unassigned |
+| `A3_07NOV` (`ch03`) | `Hubud Kantin` (teras luar) | 7 November 2026 | 353 | Unassigned |
+
 Aturannya:
 
 - **Folder dan tanggal di tabel di atas: lewati seluruhnya.** Frame lain dari klip yang sama hampir kembar dengan yang sudah ada, jadi hanya menghabiskan kuota.
@@ -27,7 +36,7 @@ Aturannya:
 
 - Baba Bistro: tanggal atau kamera lain yang tidak ada di tabel di atas (misalnya A5 13, 14, 16, 17 Juli; A16 selain 11 Juli; kamera lain).
 - CCTV dapur (semua): belum ada sama sekali.
-- Social Monkey (Monkey Forest): belum ada sama sekali. Pastikan pemilik restoran sudah memberi izin sebelum diunggah.
+- Social Monkey (Monkey Forest): batch 7 November 2026 (`A1`, `A2`, `A3`, `A14`) sudah diunggah ke `rcis/social-monkey` (izin pemilik: sudah ada). Kamera atau tanggal lain belum diunggah.
 
 Nama file data baru bisa berbeda dari format DVR di atas. Ambil semua video (`.mp4`, `.avi`, `.mkv`, `.mov`) dan foto (`.jpg`, `.png`) di folder dan subfoldernya.
 
@@ -39,7 +48,7 @@ Workspace **`rcis`**. Semua project **Private** (wajah tamu terlihat). Jangan pe
 |---|---|---|
 | Ruang makan Baba Bistro | `baba-bistro` | sudah ada |
 | CCTV dapur | `dapur-cctv` | buat: Object Detection, Private |
-| Social Monkey | `social-monkey` | buat: Object Detection, Private |
+| Social Monkey | `social-monkey` | sudah ada (`Private`) |
 
 Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-abcde`). Pakai nama persis dari URL.
 

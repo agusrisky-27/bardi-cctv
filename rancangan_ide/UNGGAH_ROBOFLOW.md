@@ -45,7 +45,7 @@ Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-ab
 
 ## 4. Cara unggah (untuk agy)
 
-1. Kunci API: `ROBOFLOW_API_KEY_TIM` di `.env` (minta ke Risky lewat chat pribadi). **Jangan menampilkan, menyalin ke file lain, atau meng-commit kunci ini.**
+1. Kunci API: `ROBOFLOW_API_KEY_TIM` di `.env` (kunci workspace grup `rcis`: Roboflow, workspace rcis, Settings, API Keys, Private API Key; bukan kunci pribadi Risky). **Jangan menampilkan, menyalin ke file lain, atau meng-commit kunci ini.**
 2. Pakai Python + `pip install roboflow` (atau REST API Roboflow).
 3. Dari video: ambil **1 frame setiap 5 detik**. Lewati frame yang hampir sama dengan frame sebelumnya (ruangan kosong, tidak ada yang bergerak).
 4. Foto: unggah apa adanya.

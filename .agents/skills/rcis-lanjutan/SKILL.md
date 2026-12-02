@@ -9,9 +9,9 @@ description: >-
 # Melanjutkan project RCIS
 
 ## Langkah pertama
-1. Baca `FABLE.md` (tugas berikutnya, urut prioritas) dan `rancangan_ide/STATUS_PROJECT.md`.
+1. Baca `AGY.md` (tugas berikutnya, urut prioritas) dan `rancangan_ide/STATUS_PROJECT.md`.
 2. `git log --oneline -10` dan `git status`, untuk melihat perubahan terakhir.
-3. Pilih tugas dari `FABLE.md`. Kalau user meminta hal lain, kerjakan permintaan user.
+3. Pilih tugas dari `AGY.md`. Kalau user meminta hal lain, kerjakan permintaan user.
 
 ## Peta dokumen
 | Pertanyaan user | Baca |

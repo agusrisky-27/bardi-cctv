@@ -84,6 +84,40 @@ Bagian yang bisa dibantu CCTV:
 
 Jadi status untuk pelanggan = KDS (dimasak/siap) + RCIS (diantar). Tanpa POS, CCTV hanya bisa memberi alert ke staf, tidak bisa memberi status per pesanan ke pelanggan.
 
+### 3.4 Status meja kosong/terisi untuk staf (diskusi 2 Des)
+
+**Kita tidak membuat POS.** POS sudah dimiliki kantor. Tugas RCIS adalah **menyediakan data** yang bisa ditampilkan oleh POS.
+
+**Apakah info "meja kosong" layak?** Layak, terutama bila ditampilkan di tempat staf sudah bekerja:
+- Penerima tamu langsung tahu meja yang bisa dipakai, tanpa berkeliling.
+- Di POS, meja dianggap "terisi" selama tagihan masih terbuka. Kamera bisa melihat hal yang tidak tercatat di POS:
+
+| POS | Kamera | Artinya |
+|---|---|---|
+| Tagihan terbuka | Meja kosong | Tamu sudah pergi tapi belum dibayar / belum ditutup kasir, atau meja perlu dibersihkan |
+| Tidak ada tagihan | Meja terisi > X menit | Tamu duduk tapi belum dilayani |
+
+**Data sudah ada:** mesin menulis status setiap meja ke `live_status.tables_json` setiap 5 detik (nama, kosong/terisi/menunggu, jumlah tamu). Dashboard sudah memakainya untuk denah R4 (`/live?cam=N`, butuh login).
+
+**Pilihan cara menampilkan:**
+
+| Cara | Isi | Usaha |
+|---|---|---|
+| 1. API status meja untuk POS | `GET /api/meja?cam=1` dengan header `Authorization: Bearer <RCIS_API_KEY>`, jawaban JSON `[{meja, status, tamu, sejak}]` tanpa video/foto. POS memanggilnya tiap ±5 detik dan mewarnai denah mejanya | RCIS: kecil (1 route + test). POS: tim kantor menambah pemanggilan |
+| 2. Halaman ringkas `/meja` di web RCIS | Denah warna saja, tanpa video, untuk tablet staf | Kecil |
+| 3. Telegram `/status` | Daftar meja kosong saat ditanya | Sudah ada sebagian |
+
+**Rekomendasi:** cara 1 (API) sebagai bentuk integrasi resmi. Untuk demo tanpa POS kantor, cara 2 bisa dipakai sebagai contoh "tampilan POS".
+
+**Syarat dan pengaman API:**
+- Kunci API disimpan di `.env` (`RCIS_API_KEY`), tidak pernah di git. Kunci hanya baca dan bisa diganti kapan saja.
+- Hanya jaringan lokal restoran. Kalau POS berjalan di cloud, perlu HTTPS dan IP yang diizinkan.
+- Isinya hanya angka dan status, tanpa video, foto, atau data per orang.
+- Nama meja RCIS (otomatis dari model) dipetakan sekali ke nomor meja POS oleh admin.
+- Akurasi status kosong/terisi belum diuji dengan ground truth. Uji dulu (skill `rcis-uji-akurasi`) sebelum ditawarkan ke kantor.
+
+Keputusan user: membangun API (cara 1), halaman ringkas (cara 2), atau keduanya.
+
 ---
 
 ## 4. Dapur (CCTV 2): apa yang dihitung, ditampilkan, dan tujuannya

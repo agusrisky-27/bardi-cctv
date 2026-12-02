@@ -1,4 +1,4 @@
-# FABLE.md: tugas berikutnya untuk agen (agy / Antigravity, Claude, Fable)
+# AGY.md: tugas berikutnya untuk agen (agy / Antigravity, Claude)
 
 Diperbarui 2 Des 2026. Sejak Desember, user lebih banyak memakai **agy (Antigravity)** karena kuota Claude habis. Isi file ini berlaku untuk agen apa pun yang dijalankan dari folder `~/Documents/cctv`.
 

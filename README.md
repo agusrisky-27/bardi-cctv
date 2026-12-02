@@ -4,7 +4,7 @@
 [![Ultralytics](https://img.shields.io/badge/YOLO-v11-yellow.svg)](https://github.com/ultralytics/ultralytics)
 [![Laravel](https://img.shields.io/badge/Laravel-13-red.svg)](https://laravel.com/)
 
-Panduan pribadi untuk memahami dan memakai project ini. File lain: `DOKUMENTATION.md` (catatan harian per minggu), `CLAUDE.md` (konteks untuk Claude), `FABLE.md` (tugas berikutnya untuk agen Fable).
+Panduan pribadi untuk memahami dan memakai project ini. File lain: `DOKUMENTATION.md` (catatan harian per minggu), `CLAUDE.md` (konteks untuk Claude), `AGY.md` (tugas berikutnya untuk agen agy/Claude).
 
 ---
 
@@ -89,7 +89,7 @@ Semua angka batas bisa diubah di `configs/detection.yaml`.
 ## 3. Rencana
 
 1. Training `colab/train_restaurant_detector.ipynb` di Google Colab (perkiraan 30–60 menit dengan GPU T4).
-2. Uji coba di satu ruangan dengan **data sementara**: jalankan prompt di `FABLE.md`, atau bilang ke Claude "mau mulai uji".
+2. Uji coba di satu ruangan dengan **data sementara**: ikuti `AGY.md`, atau bilang ke Claude "mau mulai uji".
 3. Gambar garis pintu, pasang auto-start, buka dashboard dari HP.
 4. Setel angka dari hasil uji, lalu pasang di restoran: `area_grid: [3, 3]` dan jam buka/tutup restoran.
 5. Opsional: kunci IP kamera di router, backup ke Google Drive, batasi akun MySQL ke database `rcis`, push ke GitHub.

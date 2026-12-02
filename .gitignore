@@ -104,3 +104,6 @@ data/upload_drive_deteksi/
 data/unduhan_deteksi/
 # Chat history saved by the PreCompact hook (scripts/simpan_riwayat.py): may hold pasted secrets
 data/riwayat/
+
+# catatan file yang sudah diunggah ke Roboflow (rancangan_ide/UNGGAH_ROBOFLOW.md)
+data/unggahan_roboflow/

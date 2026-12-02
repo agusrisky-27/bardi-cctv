@@ -5,6 +5,7 @@
 #   bash scripts/uji.sh video FILE.mp4 [--loop] video sekali putar, database `rcis_demo`
 #   bash scripts/uji.sh video FOLDER       folder klip DVR (ch16_YYYYMMDDhhmmss.mp4): urut nama, jam dari nama file, `rcis_demo`
 #   bash scripts/uji.sh demo [--loop]           3 CCTV dari video contoh (1 ruang makan, 2 dapur, 3 parkiran), `rcis_demo`
+#   RCIS_DEMO_KEEP=1 bash scripts/uji.sh demo  sama, tapi rcis_demo TIDAK dikosongkan (data hari sebelumnya tetap untuk Laporan 'Kemarin')
 #   RCIS_PREVIEW=D3,D4 bash scripts/uji.sh demo  sama, plus fitur yang belum teruji (piring dapur) ikut tampil untuk dilihat
 #
 # Video/demo TIDAK pernah menulis ke `rcis`: `rcis_demo` dikosongkan setiap mulai (akun login disalin dari `rcis`).
@@ -54,7 +55,9 @@ c.close()
 EOF
 fi
 (cd dashboard && php artisan migrate --force >/dev/null)  # skema terbaru (hanya menambah kolom/tabel)
-if [ -n "${RCIS_DEMO:-}" ]; then
+if [ -n "${RCIS_DEMO:-}" ] && [ -n "${RCIS_DEMO_KEEP:-}" ]; then
+  echo "Database rcis_demo TIDAK dikosongkan (RCIS_DEMO_KEEP): data demo sebelumnya tetap ada untuk Laporan kemarin"
+elif [ -n "${RCIS_DEMO:-}" ]; then
   .venv/bin/python - <<'EOF'
 import sys; sys.path.insert(0, "src")
 from rcis.config.settings import load_dotenv; load_dotenv()

@@ -47,12 +47,17 @@ Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-ab
 
 1. Kunci API: `ROBOFLOW_API_KEY_TIM` di `.env` (kunci workspace grup `rcis`: Roboflow, workspace rcis, Settings, API Keys, Private API Key; bukan kunci pribadi Risky). **Jangan menampilkan, menyalin ke file lain, atau meng-commit kunci ini.**
 2. Pakai Python + `pip install roboflow` (atau REST API Roboflow).
-3. Dari video: ambil **1 frame setiap 5 detik**. Lewati frame yang hampir sama dengan frame sebelumnya (ruangan kosong, tidak ada yang bergerak).
+3. Ambil frame dari video (target **±400–500 gambar per kamera/channel**):
+   - Klip pendek mode Event (≤ ±3 menit per klip): **2 frame per klip**, di 1/3 dan 2/3 durasi (frame awal klip DVR sering rusak).
+   - Klip panjang (> ±3 menit): **1 frame setiap 60 detik**.
+   - Lewati frame yang hampir sama dengan frame sebelumnya (ruangan kosong, tidak ada yang bergerak).
+   - Masih > 500 per channel: ambil 500 yang tersebar merata dari pagi sampai malam.
 4. Foto: unggah apa adanya.
-5. Nama batch di Roboflow = nama folder asal, misalnya `Floor_utama_A5_13`, `dapur_cctv1`.
+5. Satu batch per channel: `<folder>_<channel>`, misalnya `A1_A2_A14_07NOV_ch01`.
 6. **Jangan beri label.** Gambar dibiarkan tanpa label (Unassigned).
-7. Simpan daftar file yang sudah terunggah di `data/unggahan_roboflow/` (gitignored lewat `data/`). Kalau dijalankan lagi, hanya file baru yang dikirim.
-8. **Sebelum mengunggah, tampilkan dulu jumlah gambar per project dan per batch, lalu tunggu persetujuan.** Paket gratis punya kuota; batasi ±2.000 gambar per project dulu.
+7. Simpan daftar file yang sudah terunggah di `data/unggahan_roboflow/` (gitignored). Kalau dijalankan lagi, hanya file baru yang dikirim.
+8. **Sebelum mengunggah: ekstrak dulu ke `data/frames/`, tampilkan jumlah gambar per channel dan per project + 3 contoh gambar per channel, lalu tunggu persetujuan.** Paket gratis punya kuota; batasi ±2.000 gambar per project dulu.
+9. **Restoran, project, dan kamera dapur ditanyakan ke user, jangan ditebak.** Social Monkey hanya diunggah bila izin pemilik sudah ada.
 
 ## 5. Dilarang
 

@@ -69,6 +69,12 @@ class DashboardController extends Controller
         return response()->file($path, ['Content-Type' => 'video/mp4', 'Cache-Control' => 'private, max-age=3600']);
     }
 
+    /** Ready features shown in Laporan / PDF / Excel: R1 (visitors today) is a Beranda number only (user 2026-12-02). */
+    public static function reported(array $codes): array
+    {
+        return array_values(array_diff(self::ready($codes), ['R1']));
+    }
+
     /** Ticked features minus the ones hidden until tested (config rcis.features ready=false). */
     public static function ready(array $codes): array
     {
@@ -85,7 +91,7 @@ class DashboardController extends Controller
         $tabs = array_intersect_key(config('rcis.locations'), $cams->pluck('location')->flip()->all()) ?: ['ruang_makan' => 'Ruang makan'];
         $active = is_string($l = $request->query('lokasi')) && isset($tabs[$l]) ? $l : array_key_first($tabs);
         // Sections of this tab only when one of its CCTVs has that feature ticked
-        $ticked = self::ready($cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all());
+        $ticked = self::reported($cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all());
 
         $range = is_string($r = $request->query('range')) && isset(StatsService::RANGES[$r]) ? $r : array_key_first(StatsService::RANGES);  // kept when switching tabs
 
@@ -97,7 +103,7 @@ class DashboardController extends Controller
     public function reportPdf(Request $request, StatsService $service): View
     {
         $range = $this->range($request);
-        $ticked = self::ready(DB::table('cameras')->where('location', 'ruang_makan')->pluck('features')
+        $ticked = self::reported(DB::table('cameras')->where('location', 'ruang_makan')->pluck('features')
             ->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
 
         return view('report-pdf', ['s' => $service->stats($range), 'rangeLabel' => StatsService::RANGES[$range], 'ticked' => $ticked]);

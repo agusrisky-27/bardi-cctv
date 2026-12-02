@@ -364,11 +364,12 @@ class DashboardTest extends TestCase
     public function test_dining_room_tab_shows_staff_now_and_seated_customers_today_but_no_guest_mix(): void
     {
         $this->ready('R28', 'R19');
-        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R11', 'R28', 'R7']);  // R1 ticked before it was removed
+        $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R11', 'R28', 'R7']);
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
             ->assertSee('data-live="staff_now"', false)              // pelayan in the top strip (R2)
             ->assertSee('data-today="customers"', false)->assertSee('data-today="parties"', false)  // R11, from /stats?range=today
-            ->assertDontSee('data-today="visitors"', false)          // R1 removed 2026-12-01
+            ->assertSee('data-today="visitors"', false)->assertSee('Pengunjung hari ini')  // R1: everyone who came in today, resets at 00:00
+            ->assertSee('data-today-hint="visitors"', false)          // says "perkiraan" until a door line is drawn
             ->assertDontSee('data-today="female"', false)            // gender/age only on Laporan (user 2026-11-28)
             ->assertDontSee('Fitur lain di CCTV ini')                 // the rest lives in Laporan
             ->assertSee('class="planwrap"', false)->assertSee('data-live="tlist"', false);  // floor plan + status list below
@@ -384,9 +385,9 @@ class DashboardTest extends TestCase
 
     public function test_removed_feature_stays_hidden_on_cameras_that_ticked_it(): void
     {
-        // R1 (visitors through the door) was removed 2026-12-01: "pelanggan duduk per jam" already answers it
-        $this->assertNull(config('rcis.features.ruang_makan.R1'));
-        $this->assertSame(['R2'], DashboardController::ready(['R1', 'R2']));
+        // a code no longer in config/rcis.php (e.g. dropped later) must not show just because a camera still has it ticked
+        $this->assertSame(['R2'], DashboardController::ready(['R99', 'R2']));
+        $this->assertSame(['R1'], DashboardController::ready(['R1']));  // R1 back 2026-12-02: visitors today on Beranda
         $this->assertArrayHasKey('R18', config('rcis.features.ruang_makan'));
         $this->assertSame(['R18', 'R19'], DashboardController::ready(['R13', 'R18', 'R19']));  // R13 still ongoing
     }
@@ -422,7 +423,7 @@ class DashboardTest extends TestCase
         $this->actingAs($user)->get('/')->assertOk()
             ->assertSee('data-live="people_now"', false)->assertSee('class="planwrap"', false)
             ->assertSee('Pemberitahuan meja')->assertSee('data-live="tables_waiting_food"', false)
-            ->assertDontSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
+            ->assertSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
         $this->actingAs($user)->get('/laporan')->assertOk()
             ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata makanan datang')->assertSee('Datang berapa orang')->assertSee('Meja dan riwayatnya')
             ->assertDontSee('Rata-rata meja dibersihkan')->assertDontSee('id="c_series"', false)

@@ -258,7 +258,7 @@
         <div><div class="v num" data-today="parties">-</div><div class="l">Kunjungan meja hari ini</div><div class="hint">Total sesi meja (sendiri, berdua, rombongan).</div></div>
       @endif
       @if (in_array('R1', $today, true))
-        <div><div class="v num" data-today="visitors">-</div><div class="l">Tamu lewat pintu hari ini</div><div class="hint">Termasuk tamu tidak duduk; staf dikecualikan.</div></div>
+        <div><div class="v num" data-today="visitors">-</div><div class="l">Pengunjung hari ini</div><div class="hint" data-today-hint="visitors">Semua orang yang masuk sejak 00:00, termasuk yang tidak duduk; pelayan tidak dihitung.</div></div>
       @endif
     </section>
     @endif
@@ -454,6 +454,10 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
     document.querySelectorAll('[data-today-mix="out"]').forEach(el => el.textContent = mix(pk.out));
     const put = (k, v) => document.querySelectorAll(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
     put('visitors', s.visitors); put('customers', s.customers); put('parties', s.parties);
+    // no door line yet: counted from people's tracks after they leave, so an estimate (an ID switch can count twice)
+    document.querySelectorAll('[data-today-hint="visitors"]').forEach(el => el.textContent = s.visitors_source === 'pintu'
+      ? 'Lewat garis pintu sejak 00:00, termasuk yang tidak duduk; pelayan tidak dihitung.'
+      : 'Perkiraan dari jejak orang sejak 00:00 (garis pintu belum digambar); tercatat setelah orang keluar.');
   } catch (e) { /* keep the last numbers */ }
 }
 loadToday(); setInterval(loadToday, 60000);

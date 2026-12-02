@@ -63,6 +63,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 | Kode | Fitur | Status | Tampil di | Catatan |
 |---|---|---|---|---|
 | R2 | Orang di dalam sekarang | Jalan | Beranda | |
+| R1 | Pengunjung hari ini: semua orang yang masuk sejak 00:00, termasuk yang tidak duduk (2 Des) | Jalan, **perkiraan** | Beranda saja (bukan Laporan/PDF/Excel) | Tanpa garis pintu = dari jejak orang (`visits`), tercatat setelah orang keluar, ganti ID > 20 dtk bisa dobel; garis pintu (`draw_zones.py`) = hitungan pintu, langsung. Reset otomatis 00:00 |
 | R3 | Masuk dan keluar per pintu | Sebagian | Laporan | Garis pintu belum digambar (`scripts/draw_zones.py`) |
 | R4 | Denah meja: kosong atau terisi | Jalan | Beranda | Meja dikenali model, tidak digambar. Tombol admin "Kenali ulang meja" (27 Nov) setelah meja dipindah/disatukan. Status menunggu makanan dan sedang makan kembali setelah R6 siap. Meja yang sudah dapat makanan menampilkan "makanan datang setelah N mnt" (26 Nov) |
 | R5 | Papan tugas: meja menunggu makanan, merah setelah 20 menit | Dikembangkan | Beranda | 27 Nov: Ikut R6. |
@@ -155,7 +156,6 @@ Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna 
 
 ## 4. Tidak disediakan
 
-- R1 Pengunjung per jam lewat pintu: dihapus 1 Des (keputusan user); "Pelanggan duduk per jam" di Laporan sudah menjawabnya. Kode hitung pintu di mesin tetap ada.
 
 
 1. Baca plat nomor. Plat menunjuk ke pemilik kendaraan (data pribadi, UU PDP).

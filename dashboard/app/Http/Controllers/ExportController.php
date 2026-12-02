@@ -22,7 +22,7 @@ class ExportController extends Controller
         $range = $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))]])['range'] ?? 'today';
         $s = $service->stats($range);
         // same rule as Beranda/Laporan: only features ticked on a CCTV and judged ready (config rcis.features)
-        $ticked = DashboardController::ready(DB::table('cameras')->whereNotNull('location')->pluck('features')
+        $ticked = DashboardController::reported(DB::table('cameras')->whereNotNull('location')->pluck('features')
             ->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
         $on = fn (string $code) => in_array($code, $ticked, true);
         $visits = ! $on('R1') ? collect() : DB::table('visits')->where('role', 'customer')

@@ -47,6 +47,7 @@ return [
             'R18' => ['label' => 'Peringatan ruang makan penuh (per CCTV)', 'show' => 'telegram'],
             'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan (per CCTV)', 'show' => 'telegram'],
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
+            'R1' => ['label' => 'Pengunjung hari ini: semua orang yang masuk, termasuk yang tidak duduk (perkiraan sampai garis pintu digambar)', 'show' => 'beranda'],
             'R11' => ['label' => 'Ukuran rombongan per meja', 'show' => 'laporan'],
             'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan', 'ready' => false],
             'R28' => ['label' => 'Gender (laki-laki / perempuan) dan kelompok usia (anak-anak / dewasa)', 'show' => 'laporan'],

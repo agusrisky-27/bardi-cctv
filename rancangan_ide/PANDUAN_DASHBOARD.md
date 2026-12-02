@@ -136,6 +136,7 @@ Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan reka
 | R4 | Status meja | Beranda (denah + daftar meja) |
 | R6 | Waktu tunggu makanan + papan tugas | Beranda (papan tugas, angka) + Laporan (Makanan) |
 | R13 | Tamu belum disapa | Beranda (papan tugas) + Telegram |
+| R1 | Pengunjung hari ini (semua yang masuk, reset 00:00; "perkiraan" sampai garis pintu digambar) | Beranda |
 | R7 | Lama duduk | Laporan (angka) |
 | R11 | Ukuran kunjungan meja + pelanggan duduk | Beranda (hari ini) + Laporan |
 | R14 | Meja dibersihkan setelah tamu pergi | Laporan (angka, data masih lemah) |

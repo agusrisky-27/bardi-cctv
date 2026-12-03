@@ -24,15 +24,15 @@ Dokumen terkait (semua di folder `rancangan_ide/`, kecuali CLAUDE.md):
 ## 2. Lokasi kamera
 
 1. Ruang makan
-    - Kamera di pojok langit-langit, melihat pintu dan meja.
-    - Yang dianalisis: tamu, meja, makanan di meja, pelayan.
+   1. Kamera di pojok langit-langit, melihat pintu dan meja.
+   2. Yang dianalisis: tamu, meja, makanan di meja, pelayan.
 2. Dapur
-    - Kamera tepat di atas meja saji (pass), menghadap lurus ke bawah.
-    - Area masak sering tertutup badan pegawai, jadi tidak dianalisis.
-    - Yang dianalisis: piring siap diantar, jumlah pegawai di dapur.
+   1. Kamera tepat di atas meja saji (pass), menghadap lurus ke bawah.
+   2. Area masak sering tertutup badan pegawai, jadi tidak dianalisis.
+   3. Yang dianalisis: piring siap diantar, jumlah pegawai di dapur.
 3. Parkiran
-    - Kamera melihat jalan masuk dan slot parkir.
-    - Yang dianalisis: mobil, motor, bus, truk. Plat nomor tidak dibaca.
+   1. Kamera melihat jalan masuk dan slot parkir.
+   2. Yang dianalisis: mobil, motor, bus, truk. Plat nomor tidak dibaca.
 
 ---
 
@@ -78,19 +78,19 @@ Semua orang dan AI agent wajib mengikuti bagian ini. Perubahan hanya kalau semua
 
 1. Nama lokasi: `ruang_makan`, `dapur`, `parkiran`.
 2. Satu proses mesin per kamera:
-    - `python -m rcis.cli (--rtsp | --video PATH) --location <lokasi> --zones configs/zones_<lokasi>.yaml`
-    - Tanpa `--location` berarti `ruang_makan`, jadi perilaku sekarang tidak berubah.
+   1. `python -m rcis.cli (--rtsp | --video PATH) --location <lokasi> --zones configs/zones_<lokasi>.yaml`
+   2. Tanpa `--location` berarti `ruang_makan`, jadi perilaku sekarang tidak berubah.
 3. Alamat kamera di `.env`:
-    - `RCIS_RTSP_URL` untuk ruang makan.
-    - `RCIS_RTSP_URL_DAPUR` untuk dapur.
-    - `RCIS_RTSP_URL_PARKIRAN` untuk parkiran.
+   1. `RCIS_RTSP_URL` untuk ruang makan.
+   2. `RCIS_RTSP_URL_DAPUR` untuk dapur.
+   3. `RCIS_RTSP_URL_PARKIRAN` untuk parkiran.
 4. Port video mesin: 8000 ruang makan, 8001 dapur, 8002 parkiran.
 5. Database:
-    - `live_status` mendapat kolom `location` (unik), satu baris per lokasi.
-    - Tabel baru `features`: `code` (kunci utama), `enabled`.
-    - Tabel baru `kitchen_plates`: `id`, `appeared_at`, `picked_at`, `wait_seconds`.
-    - Tabel baru `vehicle_events`: `id`, `ts`, `kind` (mobil/motor/bus/truk), `direction` (masuk/keluar), `slot` (boleh kosong), `parked_seconds` (boleh kosong).
-    - Ubah skema selalu di 3 tempat: migrasi Laravel, `dashboard/database/rcis.sql`, `tests/memdb.py`.
+   1. `live_status` mendapat kolom `location` (unik), satu baris per lokasi.
+   2. Tabel baru `features`: `code` (kunci utama), `enabled`.
+   3. Tabel baru `kitchen_plates`: `id`, `appeared_at`, `picked_at`, `wait_seconds`.
+   4. Tabel baru `vehicle_events`: `id`, `ts`, `kind` (mobil/motor/bus/truk), `direction` (masuk/keluar), `slot` (boleh kosong), `parked_seconds` (boleh kosong).
+   5. Ubah skema selalu di 3 tempat: migrasi Laravel, `dashboard/database/rcis.sql`, `tests/memdb.py`.
 6. Fitur aktif: mesin membaca tabel `features` saat mulai. Web hanya menampilkan kode yang aktif.
 7. Tab web: tab lokasi tampil kalau lokasi itu punya minimal satu fitur aktif.
 8. Kendaraan dikenali dengan YOLO11s yang sudah dipakai: `target_classes` `[2, 3, 5, 7]` (kelas COCO).
@@ -115,10 +115,10 @@ Semua orang dan AI agent wajib mengikuti bagian ini. Perubahan hanya kalau semua
 1. Siapa yang memilih fitur: pemilik restoran lewat web, atau tim saat pemasangan?
 2. Apakah restoran klien punya kamera yang melihat parkiran dan meja saji, atau perlu dipasang baru?
 3. Batas waktu peringatan:
-    - tamu belum disapa: 5 menit?
-    - makanan belum datang: 20 menit (sekarang)?
-    - meja belum dibersihkan: 10 menit?
-    - piring menunggu di meja saji: berapa menit?
+   1. tamu belum disapa: 5 menit?
+   2. makanan belum datang: 20 menit (sekarang)?
+   3. meja belum dibersihkan: 10 menit?
+   4. piring menunggu di meja saji: berapa menit?
 4. Penerima Telegram: pemilik, manajer, atau grup pelayan?
 
 ---
@@ -171,9 +171,9 @@ Soal training per restoran:
 3. Supaya usia lebih akurat, bisa ditambah satu kamera di pintu masuk setinggi wajah. Yang disimpan tetap hanya label (usia, jenis kelamin), bukan foto.
 4. **Rombongan** dihitung per meja: jumlah orang, jenis kelamin, dan ada anak atau tidak.
 5. Label yang dipakai berdasarkan **susunan**, bukan hubungan:
-    - sendiri, berdua, 3–4 orang, 5+ orang;
-    - "rombongan dengan anak" (paling mungkin keluarga);
-    - campuran laki-laki dan perempuan, atau sejenis.
+   1. sendiri, berdua, 3–4 orang, 5+ orang;
+   2. "rombongan dengan anak" (paling mungkin keluarga);
+   3. campuran laki-laki dan perempuan, atau sejenis.
 6. Label "keluarga", "pasangan", atau "teman" tidak dipakai. Dua orang laki-laki dan perempuan bisa pasangan, saudara, atau rekan kerja. Kamera tidak bisa membedakannya, dan label yang salah membuat keputusan menu ikut salah.
 7. Untuk keputusan menu (misalnya banyak lansia, kurangi manis), datanya perlu dicocokkan dengan menu yang dipesan dari kasir/POS (R31). Tanpa itu, restoran mendapat komposisi tamu per jam dan per hari.
 
@@ -188,13 +188,13 @@ Daftar kamera, mini PC, harga, dan perkiraan biaya ada di `ALAT_DAN_BAHAN.md`.
 ## 14. Jaringan dan akses dari luar
 
 1. **Mini PC sebaiknya di restoran, bukan di kantor.**
-    - Kalau di kantor, video kamera harus dikirim terus lewat internet. Satu kamera 4MP butuh sekitar 2–4 Mbps upload terus-menerus, padahal upload internet restoran biasanya kecil.
-    - Kalau internet putus, analisis ikut berhenti dan data hilang.
-    - Video yang macet lewat jaringan sudah kita alami sendiri dengan kamera BARDI.
+   1. Kalau di kantor, video kamera harus dikirim terus lewat internet. Satu kamera 4MP butuh sekitar 2–4 Mbps upload terus-menerus, padahal upload internet restoran biasanya kecil.
+   2. Kalau internet putus, analisis ikut berhenti dan data hilang.
+   3. Video yang macet lewat jaringan sudah kita alami sendiri dengan kamera BARDI.
 2. **Kamera bisa diakses dari jaringan lain** lewat VPN (misalnya Tailscale atau WireGuard). Cukup untuk sesekali melihat video, tidak untuk analisis terus-menerus.
 3. **Dashboard dibuka dari mana saja:**
-    - lewat Tailscale (terenkripsi, tanpa membuka port router); atau
-    - lewat Cloudflare Tunnel dengan alamat HTTPS.
+   1. lewat Tailscale (terenkripsi, tanpa membuka port router); atau
+   2. lewat Cloudflare Tunnel dengan alamat HTTPS.
 4. Jangan membuka port kamera di router ke internet. Kamera yang terbuka mudah dibobol.
 5. Kalau nanti satu kantor memantau banyak restoran: tiap mini PC mengirim angka ke server pusat, lalu satu dashboard menampilkan semua restoran.
 

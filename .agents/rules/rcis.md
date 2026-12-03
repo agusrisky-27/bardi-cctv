@@ -12,3 +12,5 @@ Wajib (ringkas dari `CLAUDE.md`):
 7. Kamera: hanya kamera milik restoran/kantor yang diizinkan. Jangan menebak atau mencoba-coba password (kamera Hikvision/EZVIZ mengunci login ±30 menit); password diisi user sendiri ke `.env`.
 
 Mulai sesi dengan skill `rcis-lanjutan`. Pilih skill project sesuai tugas: `rcis-kamera-cctv`, `rcis-data-training`, `rcis-riset`, `rcis-uji-akurasi`, `rcis-jalankan-dan-test`, dan selalu `rcis-jawaban-jelas` untuk cara menulis jawaban.
+
+File `.md` untuk dibaca manusia (user, mentor, tim) ditulis seperti `rancangan_ide/TELEGRAM.md`: judul bagian bernomor, daftar bernomor 1, 2, 3, kalimat sederhana, tanpa tabel (keputusan user 3 Des). File untuk agent (CLAUDE.md, AGY.md, `.agents/`, `UNGGAH_ROBOFLOW.md`) boleh bertabel.

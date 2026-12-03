@@ -20,31 +20,35 @@ CCTV (RTSP / rekaman)  →  mesin analitik Python (Mac)  →  MySQL rcis  →  d
 Di bagian atas ada **tab CCTV 1, 2, 3**. Tiap tab menampilkan hanya fitur yang dicentang untuk CCTV itu.
 
 **Sejak 27 November hanya fitur yang diperkirakan 80–100% benar yang tampil.** Untuk ruang makan:
-- R2 orang di dalam,
-- R4 meja kosong/terisi,
-- R7 lama duduk,
-- R11 ukuran kunjungan meja (sendiri / berdua / rombongan 3+).
+1. R2 orang di dalam,
+2. R4 meja kosong/terisi,
+3. R7 lama duduk,
+4. R11 ukuran kunjungan meja (sendiri / berdua / rombongan 3+).
 
-Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di tabel bawah tetap dicatat, dan muncul lagi setelah fiturnya lolos uji.
+Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di daftar bawah tetap dicatat, dan muncul lagi setelah fiturnya lolos uji.
 
-| Bagian | Isi | Fitur |
-|---|---|---|
-| Perlu ditangani sekarang (sedang dikembangkan) | Kartu meja yang menunggu makanan. Merah = lewat 20 menit | R6 |
-| Angka sekarang | Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran) | R2, R4, R6, D1–D3, P2, P8 |
-| Hari ini (ruang makan) | **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **kunjungan meja hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan | R11 (R1) |
-| Kamera | Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu** | – |
-| Denah meja | Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi. Kotak meja yang terisi menulis jumlah orang yang sedang duduk (misalnya "8 / 2 org"), kartu status menulis "Terisi · 2 org · 5 mnt". Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja** | R4 |
-| Parkiran | Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan | P8, P1 |
+1. **Perlu ditangani sekarang (sedang dikembangkan)**: Kartu meja yang menunggu makanan. Merah = lewat 20 menit
+   1. Fitur: R6
+2. **Angka sekarang**: Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, piring menunggu (dapur); motor, mobil, slot terisi (parkiran)
+   1. Fitur: R2, R4, R6, D1–D3, P2, P8
+3. **Hari ini (ruang makan)**: **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **kunjungan meja hari ini**. Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan
+   1. Fitur: R11 (R1)
+4. **Kamera**: Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu**
+   1. Fitur: –
+5. **Denah meja**: Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi. Kotak meja yang terisi menulis jumlah orang yang sedang duduk (misalnya "8 / 2 org"), kartu status menulis "Terisi · 2 org · 5 mnt". Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja**
+   1. Fitur: R4
+6. **Parkiran**: Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan
+   1. Fitur: P8, P1
 
 Angka di Beranda diperbarui otomatis tiap beberapa detik. Kalau mesin mati, ada banner "Kamera belum aktif" dan denah jadi abu-abu.
 
 ### Kenali ulang meja (kalibrasi cepat)
 
 Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipindah atau disatukan tamu, admin bisa menekan **Kenali ulang meja** di panel denah. Mesin membangun daftar meja dari beberapa detik berikutnya.
-- Meja yang hanya bergeser sedikit tetap memakai nomornya.
-- Meja yang pindah jauh mendapat nomor baru.
-- Dua meja yang disatukan bisa terbaca 1 meja besar atau tetap 2 meja. Kalau terbaca 2 meja, rombongannya masih terhitung 2 kali; aturannya belum dibuat karena belum ada video untuk mengujinya.
-- Mesin CCTV itu harus menyala.
+1. Meja yang hanya bergeser sedikit tetap memakai nomornya.
+2. Meja yang pindah jauh mendapat nomor baru.
+3. Dua meja yang disatukan bisa terbaca 1 meja besar atau tetap 2 meja. Kalau terbaca 2 meja, rombongannya masih terhitung 2 kali; aturannya belum dibuat karena belum ada video untuk mengujinya.
+4. Mesin CCTV itu harus menyala.
 
 ## 3. Laporan (rekap)
 
@@ -61,14 +65,12 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 
 **Pelanggan = orang yang duduk di meja** (duduk ≥ 20 detik, bukan pelayan). Ini sama dengan cara restoran mencatat (jumlah orang per pesanan), jadi bisa dibandingkan. Orang yang keluar lalu kembali tanpa duduk lagi tidak dihitung lagi. Yang tidak terhitung: pesan bawa pulang dan yang hanya berdiri di bar.
 
-| Bagian | Artinya |
-|---|---|
-| Ringkasan | **Pelanggan duduk**, **kunjungan meja**, **orang per meja**: masing-masing dengan perbandingan angka asli, misalnya "▲ 6 dari minggu lalu (31)". Lalu **rata-rata lama duduk** dan **tiap meja dipakai** (rombongan dibagi meja yang terpakai). Arahkan kursor ke judul angka untuk cara hitungnya |
-| Yang perlu diketahui | Kalimat otomatis dari angka di halaman: jam paling ramai (+ tombol "Lihat mejanya"), naik/turun pelanggan dibanding minggu lalu, ukuran rombongan terbanyak, meja paling sering dipakai. Kalau rombongan < 5, ada peringatan "data masih sedikit" |
-| Pelanggan duduk per jam | Batang biru = orang, abu-abu = kunjungan meja. **Klik batang** → daftar meja di jam itu (meja, jam duduk, jam pergi, jumlah orang, lama). Ini bukti di balik setiap angka |
-| Datang berapa orang | Angka biasa: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja), dengan persennya. "Kunjungan meja" = setiap kali meja diduduki, apa pun ukurannya |
-| Pelanggan (sedang dikembangkan) | Angka biasa: pria, wanita, anak, dewasa, tidak terbaca. Muncul setelah lolos cek akurasi |
-| Meja dan riwayatnya | Daftar meja (berapa kali dipakai, rata-rata lama duduk). Klik meja → jam duduk dan jam pergi |
+1. **Ringkasan**: **Pelanggan duduk**, **kunjungan meja**, **orang per meja**: masing-masing dengan perbandingan angka asli, misalnya "▲ 6 dari minggu lalu (31)". Lalu **rata-rata lama duduk** dan **tiap meja dipakai** (rombongan dibagi meja yang terpakai). Arahkan kursor ke judul angka untuk cara hitungnya
+2. **Yang perlu diketahui**: Kalimat otomatis dari angka di halaman: jam paling ramai (+ tombol "Lihat mejanya"), naik/turun pelanggan dibanding minggu lalu, ukuran rombongan terbanyak, meja paling sering dipakai. Kalau rombongan < 5, ada peringatan "data masih sedikit"
+3. **Pelanggan duduk per jam**: Batang biru = orang, abu-abu = kunjungan meja. **Klik batang** → daftar meja di jam itu (meja, jam duduk, jam pergi, jumlah orang, lama). Ini bukti di balik setiap angka
+4. **Datang berapa orang**: Angka biasa: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja), dengan persennya. "Kunjungan meja" = setiap kali meja diduduki, apa pun ukurannya
+5. **Pelanggan (sedang dikembangkan)**: Angka biasa: pria, wanita, anak, dewasa, tidak terbaca. Muncul setelah lolos cek akurasi
+6. **Meja dan riwayatnya**: Daftar meja (berapa kali dipakai, rata-rata lama duduk). Klik meja → jam duduk dan jam pergi
 
 Jam di Laporan dan denah: di kamera sungguhan = jam Mac saat gambar diterima. Di demo = jam rekaman DVR (dari nama klip, sama dengan jam di pojok video).
 
@@ -99,63 +101,73 @@ Di tab CCTV yang belum diatur muncul form **Atur CCTV N**. Untuk CCTV yang sudah
 
 Untuk restoran yang punya jadwal bersih meja (misalnya sebelum buka dan setelah makan siang). Bisa diisi sampai 3 jadwal.
 
-| Kolom | Arti |
-|---|---|
-| Nama | Nama jadwal, misalnya "Bersih pagi" |
-| Mulai | Jam mulai memantau |
-| Batas | Jam paling lambat harus selesai. Contoh: Mulai 07:00, Batas 08:00. Kalau jadwalnya lewat tengah malam (Mulai 23:00, Batas 01:00), 01:00 dibaca sebagai jam 1 dini hari berikutnya |
-| Min. meja (%) | Persen meja yang harus terlihat dibersihkan, misalnya 80 |
+1. **Nama**: Nama jadwal, misalnya "Bersih pagi"
+2. **Mulai**: Jam mulai memantau
+3. **Batas**: Jam paling lambat harus selesai. Contoh: Mulai 07:00, Batas 08:00. Kalau jadwalnya lewat tengah malam (Mulai 23:00, Batas 01:00), 01:00 dibaca sebagai jam 1 dini hari berikutnya
+4. **Min. meja (%)**: Persen meja yang harus terlihat dibersihkan, misalnya 80
 
 Cara mesin menilai: di antara jam Mulai dan Batas, orang yang berdiri di meja ≥ 20 detik dan tangannya bergerak menyapu meja ≥ 10 detik dihitung "membersihkan meja itu". Foto bukti disimpan dengan kepala diburamkan.
 
-- Kalau persen meja tercapai → Telegram: "bersih meja selesai" (sekali).
-- Kalau sampai jam Batas belum tercapai → Telegram: "belum terdeteksi", plus catatan kalau kamera mati lebih dari 20% waktu jadwal.
-- Status hari ini bisa dicek kapan saja dengan perintah `/bersih` di Telegram.
+1. Kalau persen meja tercapai → Telegram: "bersih meja selesai" (sekali).
+2. Kalau sampai jam Batas belum tercapai → Telegram: "belum terdeteksi", plus catatan kalau kamera mati lebih dari 20% waktu jadwal.
+3. Status hari ini bisa dicek kapan saja dengan perintah `/bersih` di Telegram.
 
 ## 5. Telegram
 
-| Perintah | Isi |
-|---|---|
-| `/status` | Kondisi sekarang: orang, meja terisi, menunggu makanan |
-| `/tugas` | Meja yang perlu ditangani (menunggu makanan) |
-| `/rekap` | Rekap hari ini (pengunjung, pelanggan duduk, meja) |
-| `/meja N` | Riwayat meja N hari ini |
-| `/bersih` | Status jadwal bersih meja hari ini |
-| `/diam N` | Matikan peringatan otomatis N menit |
-| `/bantuan` | Daftar perintah |
+1. **`/status`**: Kondisi sekarang: orang, meja terisi, menunggu makanan
+2. **`/tugas`**: Meja yang perlu ditangani (menunggu makanan)
+3. **`/rekap`**: Rekap hari ini (pengunjung, pelanggan duduk, meja)
+4. **`/meja N`**: Riwayat meja N hari ini
+5. **`/bersih`**: Status jadwal bersih meja hari ini
+6. **`/diam N`**: Matikan peringatan otomatis N menit
+7. **`/bantuan`**: Daftar perintah
 
-Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan rekap harian jam 17:30 (meja dipakai, meja paling sering). Pesan makanan > 20 mnt (R6), restoran penuh (R18), tanpa pelayan (R19), serta pengunjung di rekap **tidak dikirim selama fiturnya sedang dikembangkan**. `/status` dan `/tugas` juga melewati bagian itu. Setiap pesan otomatis yang terkirim juga tercatat di menu **Peringatan** (rekap harian tidak).
+Pesan otomatis (sekali per kejadian): mesin offline > 5 mnt di jam buka dan rekap harian jam 22:30 (meja dipakai, meja paling sering). Pesan makanan > 20 mnt (R6), restoran penuh (R18), tanpa pelayan (R19), serta pengunjung di rekap **tidak dikirim selama fiturnya sedang dikembangkan**. `/status` dan `/tugas` juga melewati bagian itu. Setiap pesan otomatis yang terkirim juga tercatat di menu **Peringatan** (rekap harian tidak).
 
 ## 6. Fitur dan tempat tampilnya
 
 "Tampil di" berlaku setelah fiturnya siap. Ruang makan yang tampil sekarang hanya R2, R4 (kosong/terisi), R7, R11; status lengkap ada di `FITUR.md`.
 
-| Kode | Fitur | Tampil di |
-|---|---|---|
-| R2 | Orang di dalam sekarang | Beranda (angka) |
-| R4 | Status meja | Beranda (denah + daftar meja) |
-| R6 | Waktu tunggu makanan + papan tugas | Beranda (papan tugas, angka) + Laporan (Makanan) |
-| R1 | Pengunjung hari ini (semua yang masuk, reset 00:00; "perkiraan" sampai garis pintu digambar) | Beranda |
-| R7 | Lama duduk | Laporan (angka) |
-| R11 | Ukuran kunjungan meja + pelanggan duduk | Beranda (hari ini) + Laporan |
-| R14 | Meja dibersihkan setelah tamu pergi | Laporan (angka, data masih lemah) |
-| R28 | Jenis kelamin + usia (perkiraan) | Beranda (hari ini) + Laporan (total + per jam) |
-| R15 | Bersih meja sesuai jadwal | Disembunyikan sampai diuji dengan video |
-| R18, R19 | Ruang makan penuh (≥ 2 menit) dan tanpa pelayan (≥ 5 menit), per CCTV dengan nama CCTV | Telegram + menu Peringatan |
-| U9 | Banding periode sebelumnya | Laporan (di bawah tiap angka) |
-| D1–D3 | Pegawai, dapur kosong, piring menunggu | Beranda tab dapur |
-| D4 | Piring keluar per jam | Laporan tab Dapur |
-| P8 | Kendaraan sekarang | Beranda tab parkiran |
-| P2, P3 | Slot, parkir penuh | Disembunyikan (cukup hitung kendaraan) |
-| P1 | Kendaraan masuk/keluar per jam | Beranda (hari ini) + Laporan tab Parkiran |
+1. **R2**: Orang di dalam sekarang
+   1. Tampil di: Beranda (angka)
+2. **R4**: Status meja
+   1. Tampil di: Beranda (denah + daftar meja)
+3. **R6**: Waktu tunggu makanan + papan tugas
+   1. Tampil di: Beranda (papan tugas, angka) + Laporan (Makanan)
+4. **R1**: Pengunjung hari ini (semua yang masuk, reset 00:00; "perkiraan" sampai garis pintu digambar)
+   1. Tampil di: Beranda
+5. **R7**: Lama duduk
+   1. Tampil di: Laporan (angka)
+6. **R11**: Ukuran kunjungan meja + pelanggan duduk
+   1. Tampil di: Beranda (hari ini) + Laporan
+7. **R14**: Meja dibersihkan setelah tamu pergi
+   1. Tampil di: Laporan (angka, data masih lemah)
+8. **R28**: Jenis kelamin + usia (perkiraan)
+   1. Tampil di: Beranda (hari ini) + Laporan (total + per jam)
+9. **R15**: Bersih meja sesuai jadwal
+   1. Tampil di: Disembunyikan sampai diuji dengan video
+10. **R18, R19**: Ruang makan penuh (≥ 2 menit) dan tanpa pelayan (≥ 5 menit), per CCTV dengan nama CCTV
+   1. Tampil di: Telegram + menu Peringatan
+11. **U9**: Banding periode sebelumnya
+   1. Tampil di: Laporan (di bawah tiap angka)
+12. **D1–D3**: Pegawai, dapur kosong, piring menunggu
+   1. Tampil di: Beranda tab dapur
+13. **D4**: Piring keluar per jam
+   1. Tampil di: Laporan tab Dapur
+14. **P8**: Kendaraan sekarang
+   1. Tampil di: Beranda tab parkiran
+15. **P2, P3**: Slot, parkir penuh
+   1. Tampil di: Disembunyikan (cukup hitung kendaraan)
+16. **P1**: Kendaraan masuk/keluar per jam
+   1. Tampil di: Beranda (hari ini) + Laporan tab Parkiran
 
 ## 7. Batasan yang perlu disampaikan
 
-- Pelayan dikenali dari seragam (model hasil training). Tamu berbaju mirip seragam (gaun panjang, kaos putih) kadang masih dikira pelayan. Diuji 27 Nov di 20 klip 12 Juli: tamu bergaun dikira pelayan ±74% waktunya, karena model memberinya skor 0,9 dan detektor orang menggabungkan dia dengan pelayan di depannya. Mengubah aturan tidak cukup; perbaikannya lewat contoh negatif di training berikutnya (`NOTULEN.md`).
-- Piring yang sedang dibawa pelayan hampir tidak terdeteksi; waktu makanan dihitung saat piring sudah diam di meja ≥ 3 detik.
-- Tamu yang hanya minum tetap berstatus "menunggu makanan", karena sistem tidak tahu pesanannya.
-- Usia dan jenis kelamin adalah tebakan kasar dari bentuk badan, terutama di cahaya malam.
-- Dapur dan parkiran di demo memakai rekaman CCTV publik dari YouTube, sampai rekaman asli dari restoran tersedia.
+1. Pelayan dikenali dari seragam (model hasil training). Tamu berbaju mirip seragam (gaun panjang, kaos putih) kadang masih dikira pelayan. Diuji 27 Nov di 20 klip 12 Juli: tamu bergaun dikira pelayan ±74% waktunya, karena model memberinya skor 0,9 dan detektor orang menggabungkan dia dengan pelayan di depannya. Mengubah aturan tidak cukup; perbaikannya lewat contoh negatif di training berikutnya (`NOTULEN.md`).
+2. Piring yang sedang dibawa pelayan hampir tidak terdeteksi; waktu makanan dihitung saat piring sudah diam di meja ≥ 3 detik.
+3. Tamu yang hanya minum tetap berstatus "menunggu makanan", karena sistem tidak tahu pesanannya.
+4. Usia dan jenis kelamin adalah tebakan kasar dari bentuk badan, terutama di cahaya malam.
+5. Dapur dan parkiran di demo memakai rekaman CCTV publik dari YouTube, sampai rekaman asli dari restoran tersedia.
 
 ## 8. Demo hemat panas
 

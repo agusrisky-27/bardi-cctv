@@ -2,11 +2,12 @@
 
 Pembagian kerja RCIS. Diperbarui 24 November 2026. Masing-masing boleh memakai AI agent; agent hanya mengerjakan bagian pemiliknya.
 
-| Kode | Orang | Bagian |
-|---|---|---|
-| A | **Risky** | **Ruang makan** + fondasi bersama (mesin, database, pengaturan CCTV, dashboard umum) + **model & data makanan** (deteksi piring, termasuk model piring dapur) |
-| B | **Ryan** | **Dapur** (logika & fitur yang tampil di dashboard; sekarang baru hitung orang) + **parkiran** |
-| C | **Fajar** | **Data**: mencari video, foto, dan label. Tidak menulis kode |
+1. **A**: **Risky**
+   1. Bagian: **Ruang makan** + fondasi bersama (mesin, database, pengaturan CCTV, dashboard umum) + **model & data makanan** (deteksi piring, termasuk model piring dapur)
+2. **B**: **Ryan**
+   1. Bagian: **Dapur** (logika & fitur yang tampil di dashboard; sekarang baru hitung orang) + **parkiran**
+3. **C**: **Fajar**
+   1. Bagian: **Data**: mencari video, foto, dan label. Tidak menulis kode
 
 **Laptop baru / belum bisa menjalankan project:** ikuti `MULAI_DI_LAPTOP_BARU.md` dulu (clone, database, `.env`, model, video uji, demo).
 
@@ -18,13 +19,13 @@ Pembagian kerja RCIS. Diperbarui 24 November 2026. Masing-masing boleh memakai A
 
 1. Semua aturan `CLAUDE.md` berlaku: tidak ada training di Mac (training lewat notebook `colab/` di Colab/Kaggle), privasi, isi `.env` rahasia, logika baru wajib test dulu (TDD), ubah skema di 3 tempat, commit tanpa `Co-Authored-By` dan tanpa `--no-verify`.
 2. Repo: GitHub `agusrisky-27/bardi-cctv`.
-    - **A (Risky) bekerja di `main`.** `main` = versi yang sudah diperiksa.
-    - **B (Ryan) bekerja di branch `fitur/dapur-parkiran`**, dibuat dari `main` terbaru (`git switch main && git pull && git switch -c fitur/dapur-parkiran`, atau `git merge main` ke branch sebelum mulai tugas baru).
-    - Jangan push ke `main`, jangan `--force`, jangan push `.env`, video, frame, atau model (`*.pt`).
+   1. **A (Risky) bekerja di `main`.** `main` = versi yang sudah diperiksa.
+   2. **B (Ryan) bekerja di branch `fitur/dapur-parkiran`**, dibuat dari `main` terbaru (`git switch main && git pull && git switch -c fitur/dapur-parkiran`, atau `git merge main` ke branch sebelum mulai tugas baru).
+   3. Jangan push ke `main`, jangan `--force`, jangan push `.env`, video, frame, atau model (`*.pt`).
 3. **Alur review (B → A):**
-    1. B selesai satu tugas → semua test lulus → commit kecil per tugas → push branch → buka Pull Request ke `main` (atau kabari Risky nama branch-nya).
-    2. Di deskripsi PR tulis: tugas apa (kode di bagian 5), file yang diubah, hasil test (angka lulus), dan cara mengujinya (video apa, hasilnya apa).
-    3. Agent A memeriksa: sesuai tugas, hanya file milik B, ada test yang gagal dulu lalu lulus, test lama tetap lulus, tidak ada rahasia/data pribadi. **Sesuai → di-merge ke `main`. Tidak sesuai → A menulis daftar perbaikan di PR**, B memperbaiki di branch yang sama.
+   1. B selesai satu tugas → semua test lulus → commit kecil per tugas → push branch → buka Pull Request ke `main` (atau kabari Risky nama branch-nya).
+   2. Di deskripsi PR tulis: tugas apa (kode di bagian 5), file yang diubah, hasil test (angka lulus), dan cara mengujinya (video apa, hasilnya apa).
+   3. Agent A memeriksa: sesuai tugas, hanya file milik B, ada test yang gagal dulu lalu lulus, test lama tetap lulus, tidak ada rahasia/data pribadi. **Sesuai → di-merge ke `main`. Tidak sesuai → A menulis daftar perbaikan di PR**, B memperbaiki di branch yang sama.
 4. Ubah hanya file milik sendiri (bagian 4 dan 5). Perlu mengubah file orang lain (misalnya `analytics.py`, `storage.py`, skema database)? Tulis permintaannya di PR atau ke pemiliknya; jangan diubah sendiri.
 5. Test otomatis tidak boleh memakai database `rcis` asli: pakai `tests/memdb.py` atau MariaDB sementara (`CLAUDE.md` bagian Perintah). Demo/video memakai `rcis_demo` otomatis lewat `bash scripts/uji.sh demo|video`.
 6. Data dari C diserahkan lewat Google Drive atau Roboflow workspace tim **RCIS** (project **Baba Bistro**, private), bukan lewat git.
@@ -61,12 +62,12 @@ Bug di bagian ini dilaporkan ke A, tidak ditulis ulang.
 
 File milik A:
 
-- `src/rcis/analytics.py`, `camera.py`, `cli.py`, `pipeline.py`, `storage.py`, `gender.py`, `restaurant.py`, `cleaning.py`, `video/`
-- `configs/detection.yaml` (bagian umum dan ruang makan)
-- `tests/unit/` selain `test_kitchen.py` dan `test_parking.py`; `tests/memdb.py`
-- migrasi baru, `dashboard/database/rcis.sql`, Beranda bagian ruang makan, Laporan, `dashboard/config/rcis.php` (kode `R*` dan `U*`)
-- `colab/train_restaurant_detector*.ipynb`, model makanan dapur (`MODEL = "dapur"` di `colab/train_kitchen_and_table_state*.ipynb`)
-- `scripts/` (kecuali yang khusus dapur/parkiran)
+1. `src/rcis/analytics.py`, `camera.py`, `cli.py`, `pipeline.py`, `storage.py`, `gender.py`, `restaurant.py`, `cleaning.py`, `video/`
+2. `configs/detection.yaml` (bagian umum dan ruang makan)
+3. `tests/unit/` selain `test_kitchen.py` dan `test_parking.py`; `tests/memdb.py`
+4. migrasi baru, `dashboard/database/rcis.sql`, Beranda bagian ruang makan, Laporan, `dashboard/config/rcis.php` (kode `R*` dan `U*`)
+5. `colab/train_restaurant_detector*.ipynb`, model makanan dapur (`MODEL = "dapur"` di `colab/train_kitchen_and_table_state*.ipynb`)
+6. `scripts/` (kecuali yang khusus dapur/parkiran)
 
 ### 4.1 Dikerjakan sekarang
 
@@ -88,10 +89,10 @@ File milik A:
 
 File milik B:
 
-- `src/rcis/kitchen.py`, `tests/unit/test_kitchen.py`
-- `src/rcis/parking.py`, `tests/unit/test_parking.py`, `configs/demo_parkiran_mobil.yaml`
-- bagian dapur dan parkiran di Beranda (`dashboard.blade.php`) dan kode `D*` / `P*` di `dashboard/config/rcis.php`
-- `colab/train_kitchen_and_table_state*.ipynb` bagian `MODEL = "parkir"`
+1. `src/rcis/kitchen.py`, `tests/unit/test_kitchen.py`
+2. `src/rcis/parking.py`, `tests/unit/test_parking.py`, `configs/demo_parkiran_mobil.yaml`
+3. bagian dapur dan parkiran di Beranda (`dashboard.blade.php`) dan kode `D*` / `P*` di `dashboard/config/rcis.php`
+4. `colab/train_kitchen_and_table_state*.ipynb` bagian `MODEL = "parkir"`
 
 Titik awal: CCTV dapur/parkiran jalan lewat `--camera N` dan menulis `live_status` baris N. Demo: `bash scripts/uji.sh demo` (CCTV 2 dapur, CCTV 3 parkiran). Model kendaraan sendiri: `models/vehicle_detector.pt` (motor, mobil, truk), aktif lewat `parking_model_path` di `configs/detection.yaml` (sekarang kosong = YOLO bawaan).
 
@@ -133,7 +134,7 @@ Cara menyerahkan: video lewat Google Drive (catat sumber dan izin), label lewat 
 
 1. Test baru ditulis dulu dan sempat gagal, lalu lulus.
 2. Semua test lama tetap lulus:
-    - `PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q`
-    - `cd dashboard && php artisan test`
+   1. `PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q`
+   2. `cd dashboard && php artisan test`
 3. Diuji dengan video yang ada, dan hasilnya dicocokkan dengan isi video (tulis angkanya di PR).
 4. Status fitur di `FITUR.md` diperbarui, dan hasilnya dicatat di `DOKUMENTATION.md`.

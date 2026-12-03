@@ -13,14 +13,14 @@ Daftar dataset lama (meja, piring, api) ada di `NOTULEN.md` bagian 8. File ini m
 Hasil: `age_classifier.pt`, kelas `anak`, `dewasa`, `lansia`. Model melihat potongan badan orang, bukan wajah.
 
 1. PA-100K lengkap, Kaggle [yuulind/pa-100k](https://www.kaggle.com/datasets/yuulind/pa-100k)
-    - 100 ribu potongan orang dari 598 CCTV luar ruangan, 457 MB.
-    - Label usia: `AgeLess18`, `Age18-60`, `AgeOver60`.
-    - Lisensi: CC BY 4.0 menurut pengunggah Kaggle. Halaman lomba UPAR menyebut "hanya untuk riset". **Cek ulang sebelum produk dijual.**
-    - Dewasa ±97% data, jadi notebook membatasi dewasa 8000 gambar train.
+   1. 100 ribu potongan orang dari 598 CCTV luar ruangan, 457 MB.
+   2. Label usia: `AgeLess18`, `Age18-60`, `AgeOver60`.
+   3. Lisensi: CC BY 4.0 menurut pengunggah Kaggle. Halaman lomba UPAR menyebut "hanya untuk riset". **Cek ulang sebelum produk dijual.**
+   4. Dewasa ±97% data, jadi notebook membatasi dewasa 8000 gambar train.
 2. children-detector, Roboflow [cctv-hy5xv/children-detector](https://universe.roboflow.com/cctv-hy5xv/children-detector)
-    - 973 gambar CCTV halaman TK, CC BY 4.0.
-    - `child` 9747, `adult` 2076, `elderly` 19.
-    - Menambah contoh anak dari sudut CCTV. Kotak orang dipotong otomatis di notebook.
+   1. 973 gambar CCTV halaman TK, CC BY 4.0.
+   2. `child` 9747, `adult` 2076, `elderly` 19.
+   3. Menambah contoh anak dari sudut CCTV. Kotak orang dipotong otomatis di notebook.
 
 Batas: data publik tidak membedakan "muda" dan "dewasa" (keduanya 18–60 tahun). Kelas "muda" perlu label sendiri dari video restoran.
 
@@ -35,14 +35,14 @@ Hasil: `vehicle_detector.pt`, kelas `motor`, `mobil`, `truk`.
 Kenapa perlu training: YOLO bawaan diuji di 6 gambar CCTV (20 Nov). Motor yang parkir rapat hanya 0–1 dari 3–5 yang terdeteksi. Motor yang lewat juga terlewat, dan mobil dilihat dari atas dibaca "truck".
 
 1. motorcycle_parking_lot, Roboflow [universitas-gadjah-mada-uiyyk/motorcycle_parking_lot](https://universe.roboflow.com/universitas-gadjah-mada-uiyyk/motorcycle_parking_lot)
-    - 742 gambar CCTV parkiran motor di Indonesia, CC BY 4.0.
-    - `motorcycle` 9155.
+   1. 742 gambar CCTV parkiran motor di Indonesia, CC BY 4.0.
+   2. `motorcycle` 9155.
 2. cctv-kendaraan, Roboflow [elfdoc/cctv-kendaraan](https://universe.roboflow.com/elfdoc/cctv-kendaraan)
-    - 760 gambar CCTV jalan Dishub (Indonesia), CC BY 4.0.
-    - `motor` 2293, `mobil` 1028, `truk` 324, `pemadam` 267, `ambulance` 164. Ambulans dihitung mobil, pemadam dihitung truk.
+   1. 760 gambar CCTV jalan Dishub (Indonesia), CC BY 4.0.
+   2. `motor` 2293, `mobil` 1028, `truk` 324, `pemadam` 267, `ambulance` 164. Ambulans dihitung mobil, pemadam dihitung truk.
 3. roadside-parking, Roboflow [sibiproject/roadside-parking-o82b1](https://universe.roboflow.com/sibiproject/roadside-parking-o82b1)
-    - 1657 gambar CCTV slot parkir dari atas, CC BY 4.0.
-    - `car` 2343, `motorcycle` 604.
+   1. 1657 gambar CCTV slot parkir dari atas, CC BY 4.0.
+   2. `car` 2343, `motorcycle` 604.
 
 Catatan: tiap dataset berisi frame dari sedikit kamera, jadi angka validasi akan terlihat lebih bagus dari aslinya. Ukur ulang di video parkiran sungguhan.
 
@@ -89,13 +89,13 @@ Catatan: dataset 1 dari satu kamera, jadi skor validasi terlalu bagus. Ukur ulan
 ### 2.1 Kandidat bagus, belum masuk notebook
 
 1. AI Smart Restaurant Surveillance, Roboflow [visionspace-adnsg/ai-smart-restaurant-surveillance-veh3i](https://universe.roboflow.com/visionspace-adnsg/ai-smart-restaurant-surveillance-veh3i)
-    - 3000 gambar CCTV restoran asli dari atas, CC BY 4.0, 6 versi.
-    - `customer` 42631, `food` 14065, `person` 5788, `waiter` 4643, `menu_card` 4091, `staff` 2492, `takeaway_bag` 1086, `finished_food` 889, `cleaning_item` 209.
-    - Kelemahan: semua frame dari satu kamera ("Camera 01"), dan meja tidak dilabeli. Kalau langsung digabung ke model restoran, kelas `table` rusak (alasan yang sama dataset Ramada ditolak).
-    - Cara pakai: fork ke workspace kita, tambah label meja (meja tidak berpindah, jadi cukup sebagian frame), baru gabungkan. `finished_food` berguna untuk R14 (meja belum dibersihkan).
-    - Versi yang bisa diunduh: 1, 2, 7, 8, 9, 10. Versi terbaru (10) berisi 5244 gambar (sudah termasuk augmentasi). Unduh di notebook dengan `("visionspace-adnsg", "ai-smart-restaurant-surveillance-veh3i", None)` di `DATASETS`.
-    - Tidak ada model terlatih (`best.pt`) di versi mana pun (dicek lewat API 20 Nov). Harus di-training sendiri.
-    - Bisa juga dipakai untuk: pelayan vs pegawai (`waiter`, `staff`), tamu (`customer`), bungkus dibawa pulang (`takeaway_bag`).
+   1. 3000 gambar CCTV restoran asli dari atas, CC BY 4.0, 6 versi.
+   2. `customer` 42631, `food` 14065, `person` 5788, `waiter` 4643, `menu_card` 4091, `staff` 2492, `takeaway_bag` 1086, `finished_food` 889, `cleaning_item` 209.
+   3. Kelemahan: semua frame dari satu kamera ("Camera 01"), dan meja tidak dilabeli. Kalau langsung digabung ke model restoran, kelas `table` rusak (alasan yang sama dataset Ramada ditolak).
+   4. Cara pakai: fork ke workspace kita, tambah label meja (meja tidak berpindah, jadi cukup sebagian frame), baru gabungkan. `finished_food` berguna untuk R14 (meja belum dibersihkan).
+   5. Versi yang bisa diunduh: 1, 2, 7, 8, 9, 10. Versi terbaru (10) berisi 5244 gambar (sudah termasuk augmentasi). Unduh di notebook dengan `("visionspace-adnsg", "ai-smart-restaurant-surveillance-veh3i", None)` di `DATASETS`.
+   6. Tidak ada model terlatih (`best.pt`) di versi mana pun (dicek lewat API 20 Nov). Harus di-training sendiri.
+   7. Bisa juga dipakai untuk: pelayan vs pegawai (`waiter`, `staff`), tamu (`customer`), bungkus dibawa pulang (`takeaway_bag`).
 
 ### 2.2 Data berbayar
 
@@ -112,24 +112,24 @@ Semua di bawah ini rekaman CCTV mentah: tidak ada kotak deteksi atau tracking. Y
 ### 3.1 Ruang makan
 
 1. [Jane at the Marketplace, FULL RAW](https://www.youtube.com/watch?v=FsKal7K2zJY), 9 menit 54 detik
-    - CCTV dari atas, restoran ramai, banyak meja. Paling cocok untuk menguji hitung pengunjung, meja, lama duduk.
-    - Ada logo stasiun TV kecil di pojok kiri bawah dan tulisan "ENTRANCE".
+   1. CCTV dari atas, restoran ramai, banyak meja. Paling cocok untuk menguji hitung pengunjung, meja, lama duduk.
+   2. Ada logo stasiun TV kecil di pojok kiri bawah dan tulisan "ENTRANCE".
 2. [IP Dome CCTV (Restaurant View)](https://www.youtube.com/watch?v=DBl7MmHlQK0), 49 detik
-    - Dari atas: counter, etalase, dan sebagian meja.
+   1. Dari atas: counter, etalase, dan sebagian meja.
 3. [CCTV footage of Bar Entrance](https://www.youtube.com/watch?v=IEhYtbHmX8Y), 1 menit 4 detik
-    - Pintu masuk bar. Untuk menguji hitung masuk/keluar pintu.
+   1. Pintu masuk bar. Untuk menguji hitung masuk/keluar pintu.
 
 ### 3.2 Dapur
 
 1. [IP Bullet CCTV (Kitchen View)](https://www.youtube.com/watch?v=nQht56i2Xkg), 1 menit 53 detik
-    - Dapur restoran asli, 2–3 pegawai, kompor dan panci. Untuk D1 (pegawai di dapur) dan D2 (dapur kosong).
+   1. Dapur restoran asli, 2–3 pegawai, kompor dan panci. Untuk D1 (pegawai di dapur) dan D2 (dapur kosong).
 2. [Hikvision 2MP di kafe](https://www.youtube.com/watch?v=la4knfQAVQQ), 35 detik
-    - Counter/bar kafe, 2 pegawai. Ada logo toko di pojok kanan atas.
+   1. Counter/bar kafe, 2 pegawai. Ada logo toko di pojok kanan atas.
 
 ### 3.3 Parkiran
 
 1. [4MP IP Camera Sample](https://www.youtube.com/watch?v=juF37YxR7kg), 1 menit 16 detik
-    - Halaman parkir kantor, truk dan mobil bergerak. **Tidak ada motor.** Cadangan saja.
+   1. Halaman parkir kantor, truk dan mobil bergerak. **Tidak ada motor.** Cadangan saja.
 
 Video parkir motor mentah belum ketemu: semua hasil pencarian adalah berita (ada penyiar, teks, lingkaran merah). Saran: rekam sendiri 30 menit pakai HP di tripod dari tempat tinggi, di parkiran motor minimarket atau kampus. Gratis dan paling mirip kondisi asli.
 

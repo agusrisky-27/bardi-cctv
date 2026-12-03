@@ -5,38 +5,128 @@ Dokumen ini dipakai untuk menyusun laporan magang (Bab Landasan Teori, Metode, d
 Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 
 **Tanda sumber:**
-- ✓ = judul, penulis, jurnal, dan DOI sudah dicocokkan di sumber online pada 2 Des 2026 (penerbit, arXiv, atau repositori universitas).
-- ○ = referensi standar yang belum dibuka pada sesi ini. Buka DOI-nya sekali sebelum dikutip di laporan.
+1. ✓ = judul, penulis, jurnal, dan DOI sudah dicocokkan di sumber online pada 2 Des 2026 (penerbit, arXiv, atau repositori universitas).
+2. ○ = referensi standar yang belum dibuka pada sesi ini. Buka DOI-nya sekali sebelum dikutip di laporan.
 
 ---
 
 ## 1. Ringkasan: teori, penerapan, dan bukti
 
-| Bidang (mata kuliah) | Teori / metode | Penemu (tahun) | Dipakai di RCIS untuk | File kode | Bukti |
-|---|---|---|---|---|---|
-| Metodologi penelitian | Design Science Research | Hevner dkk. (2004) ✓ | Kerangka kerja: bangun artefak (sistem) lalu evaluasi | seluruh repo | riwayat `DOKUMENTATION.md` |
-| Computer vision / AI | YOLO (deteksi objek satu kali lihat) | Redmon dkk. (2016) ✓ | Deteksi orang, meja, piring, pelayan, kendaraan | `src/rcis/detection/`, `src/rcis/restaurant.py` | mAP50 0,944 (model restoran v4) |
-| Computer vision / AI | YOLO11 (implementasi Ultralytics) | Jocher & Qiu (2024) ✓ | Model yang benar-benar dipakai (`yolo11s`, detektor restoran, `yolo11n-pose`) | `models/`, `colab/*.ipynb` | lihat bagian 5 |
-| Computer vision / AI | Dataset COCO (bobot awal) | Lin dkk. (2014) ✓ | Model awal sebelum dilatih ulang dengan data restoran | `colab/train_restaurant_detector*.ipynb` | – |
-| Machine learning | Transfer learning | Yosinski dkk. (2014) ○ | Melatih ulang model COCO dengan frame Baba Bistro + Social Monkey | notebook `colab/` | v3–v7 dataset |
-| Machine learning | Augmentasi data | Shorten & Khoshgoftaar (2019) ○ | Flip horizontal + kecerahan ±20% di Roboflow | dataset Roboflow | 3 gambar per frame |
-| Pelacakan objek | Tracking-by-detection (SORT) | Bewley dkk. (2016) ✓ | Pola dasar: deteksi tiap frame lalu sambungkan jadi lintasan | `src/rcis/tracking/byte_tracker.py` | – |
-| Aljabar linear / kontrol | Kalman filter | Kalman (1960) ✓ | Memperkirakan posisi orang di frame berikutnya | dalam `BYTETracker` Ultralytics | – |
-| Riset operasi | Masalah penugasan (assignment) | Kuhn (1955) ○; Jonker & Volgenant (1987) ○ | Mencocokkan kotak baru dengan orang lama | dalam `BYTETracker` (`lap.lapjv`) | – |
-| Pelacakan objek | ByteTrack | Zhang dkk. (2022) ✓ | Kotak skor rendah tetap dipakai untuk menyambung orang | `byte_tracker.py` (`track_low_thresh` 0,1) | kotak hilang-muncul −52% |
-| Geometri | IoU (indeks Jaccard) | Jaccard (1912) ○ | Pengelompokan meja, piring dapur, pelayan vs tamu | `analytics.py`, `kitchen.py` | – |
-| Geometri | Titik di dalam poligon, sisi garis | geometri analitik | Zona meja/dapur/parkir, garis pintu dan gerbang | `kitchen.py`, `parking.py`, `analytics.py` (`sv.LineZone`) | – |
-| Evaluasi model | Precision, recall, mAP | Everingham dkk. (2010) ✓; Lin dkk. (2014) ✓ | Menilai model hasil training | output notebook Kaggle | P 0,944, R 0,906 |
-| Statistika | Proporsi + interval Wilson 95% | Wilson (1927) ✓; Brown dkk. (2001) ✓ | Rentang akurasi uji dengan sampel kecil | `DOKUMENTATION.md` | D1 95% (83–99%) |
-| Statistika | Voting mayoritas per orang | – (konsep dasar statistika) | Tebakan gender/usia dari banyak frame | `src/rcis/gender.py` (`aggregate_votes`) | – |
-| Kalkulus | Turunan, gradient descent, backpropagation | Rumelhart dkk. (1986) ○ | Proses training di Kaggle (dijalankan PyTorch/Ultralytics) | notebook `colab/` | grafik loss Kaggle |
-| Manajemen restoran | Restaurant Revenue Management (lama duduk) | Kimes dkk. (1998) ✓ | Alasan mengukur lama duduk dan pemakaian meja | `StatsService.php`, `analytics.py` | – |
-| Manajemen restoran | Komposisi meja vs ukuran rombongan | Kimes & Thompson (2004) ✓ | Alasan mengukur ukuran rombongan (sendiri/berdua/3+) | `analytics.py` (`party_size`) | – |
-| Manajemen layanan | Waktu tunggu ↔ kepuasan pelanggan | Davis & Vollmann (1990) ✓ | Alasan mengukur waktu tunggu makanan dan piring dapur | `analytics.py`, `kitchen.py` | – |
-| Jaringan komputer | RTSP | Schulzrinne dkk. (1998) ○ | Ambil video CCTV, cari kamera dengan `DESCRIBE` | `src/rcis/video/`, `scripts/cari_kamera.py` | 3 test lulus |
-| Keamanan informasi | HMAC | Krawczyk dkk. (1997) ○ | Link video dashboard bertanda tangan | `src/rcis/web/` (`sign`) | – |
-| Hukum / etika | UU Pelindungan Data Pribadi | UU No. 27 Tahun 2022 ✓ | Tanpa pengenalan wajah, foto diburamkan, data wajah privat | `security.py` (`blur_faces`) | – |
-| Rekayasa perangkat lunak | Test-Driven Development | Beck (2003) ○ | Test dulu, lalu kode | `tests/`, `dashboard/tests/` | 160 test Python + 65 test Laravel lulus |
+1. **Metodologi penelitian**: Design Science Research
+   1. Penemu (tahun): Hevner dkk. (2004) ✓
+   2. Dipakai di RCIS untuk: Kerangka kerja: bangun artefak (sistem) lalu evaluasi
+   3. File kode: seluruh repo
+   4. Bukti: riwayat `DOKUMENTATION.md`
+2. **Computer vision / AI**: YOLO (deteksi objek satu kali lihat)
+   1. Penemu (tahun): Redmon dkk. (2016) ✓
+   2. Dipakai di RCIS untuk: Deteksi orang, meja, piring, pelayan, kendaraan
+   3. File kode: `src/rcis/detection/`, `src/rcis/restaurant.py`
+   4. Bukti: mAP50 0,944 (model restoran v4)
+3. **Computer vision / AI**: YOLO11 (implementasi Ultralytics)
+   1. Penemu (tahun): Jocher & Qiu (2024) ✓
+   2. Dipakai di RCIS untuk: Model yang benar-benar dipakai (`yolo11s`, detektor restoran, `yolo11n-pose`)
+   3. File kode: `models/`, `colab/*.ipynb`
+   4. Bukti: lihat bagian 5
+4. **Computer vision / AI**: Dataset COCO (bobot awal)
+   1. Penemu (tahun): Lin dkk. (2014) ✓
+   2. Dipakai di RCIS untuk: Model awal sebelum dilatih ulang dengan data restoran
+   3. File kode: `colab/train_restaurant_detector*.ipynb`
+   4. Bukti: –
+5. **Machine learning**: Transfer learning
+   1. Penemu (tahun): Yosinski dkk. (2014) ○
+   2. Dipakai di RCIS untuk: Melatih ulang model COCO dengan frame Baba Bistro + Social Monkey
+   3. File kode: notebook `colab/`
+   4. Bukti: v3–v7 dataset
+6. **Machine learning**: Augmentasi data
+   1. Penemu (tahun): Shorten & Khoshgoftaar (2019) ○
+   2. Dipakai di RCIS untuk: Flip horizontal + kecerahan ±20% di Roboflow
+   3. File kode: dataset Roboflow
+   4. Bukti: 3 gambar per frame
+7. **Pelacakan objek**: Tracking-by-detection (SORT)
+   1. Penemu (tahun): Bewley dkk. (2016) ✓
+   2. Dipakai di RCIS untuk: Pola dasar: deteksi tiap frame lalu sambungkan jadi lintasan
+   3. File kode: `src/rcis/tracking/byte_tracker.py`
+   4. Bukti: –
+8. **Aljabar linear / kontrol**: Kalman filter
+   1. Penemu (tahun): Kalman (1960) ✓
+   2. Dipakai di RCIS untuk: Memperkirakan posisi orang di frame berikutnya
+   3. File kode: dalam `BYTETracker` Ultralytics
+   4. Bukti: –
+9. **Riset operasi**: Masalah penugasan (assignment)
+   1. Penemu (tahun): Kuhn (1955) ○; Jonker & Volgenant (1987) ○
+   2. Dipakai di RCIS untuk: Mencocokkan kotak baru dengan orang lama
+   3. File kode: dalam `BYTETracker` (`lap.lapjv`)
+   4. Bukti: –
+10. **Pelacakan objek**: ByteTrack
+   1. Penemu (tahun): Zhang dkk. (2022) ✓
+   2. Dipakai di RCIS untuk: Kotak skor rendah tetap dipakai untuk menyambung orang
+   3. File kode: `byte_tracker.py` (`track_low_thresh` 0,1)
+   4. Bukti: kotak hilang-muncul −52%
+11. **Geometri**: IoU (indeks Jaccard)
+   1. Penemu (tahun): Jaccard (1912) ○
+   2. Dipakai di RCIS untuk: Pengelompokan meja, piring dapur, pelayan vs tamu
+   3. File kode: `analytics.py`, `kitchen.py`
+   4. Bukti: –
+12. **Geometri**: Titik di dalam poligon, sisi garis
+   1. Penemu (tahun): geometri analitik
+   2. Dipakai di RCIS untuk: Zona meja/dapur/parkir, garis pintu dan gerbang
+   3. File kode: `kitchen.py`, `parking.py`, `analytics.py` (`sv.LineZone`)
+   4. Bukti: –
+13. **Evaluasi model**: Precision, recall, mAP
+   1. Penemu (tahun): Everingham dkk. (2010) ✓; Lin dkk. (2014) ✓
+   2. Dipakai di RCIS untuk: Menilai model hasil training
+   3. File kode: output notebook Kaggle
+   4. Bukti: P 0,944, R 0,906
+14. **Statistika**: Proporsi + interval Wilson 95%
+   1. Penemu (tahun): Wilson (1927) ✓; Brown dkk. (2001) ✓
+   2. Dipakai di RCIS untuk: Rentang akurasi uji dengan sampel kecil
+   3. File kode: `DOKUMENTATION.md`
+   4. Bukti: D1 95% (83–99%)
+15. **Statistika**: Voting mayoritas per orang
+   1. Penemu (tahun): – (konsep dasar statistika)
+   2. Dipakai di RCIS untuk: Tebakan gender/usia dari banyak frame
+   3. File kode: `src/rcis/gender.py` (`aggregate_votes`)
+   4. Bukti: –
+16. **Kalkulus**: Turunan, gradient descent, backpropagation
+   1. Penemu (tahun): Rumelhart dkk. (1986) ○
+   2. Dipakai di RCIS untuk: Proses training di Kaggle (dijalankan PyTorch/Ultralytics)
+   3. File kode: notebook `colab/`
+   4. Bukti: grafik loss Kaggle
+17. **Manajemen restoran**: Restaurant Revenue Management (lama duduk)
+   1. Penemu (tahun): Kimes dkk. (1998) ✓
+   2. Dipakai di RCIS untuk: Alasan mengukur lama duduk dan pemakaian meja
+   3. File kode: `StatsService.php`, `analytics.py`
+   4. Bukti: –
+18. **Manajemen restoran**: Komposisi meja vs ukuran rombongan
+   1. Penemu (tahun): Kimes & Thompson (2004) ✓
+   2. Dipakai di RCIS untuk: Alasan mengukur ukuran rombongan (sendiri/berdua/3+)
+   3. File kode: `analytics.py` (`party_size`)
+   4. Bukti: –
+19. **Manajemen layanan**: Waktu tunggu ↔ kepuasan pelanggan
+   1. Penemu (tahun): Davis & Vollmann (1990) ✓
+   2. Dipakai di RCIS untuk: Alasan mengukur waktu tunggu makanan dan piring dapur
+   3. File kode: `analytics.py`, `kitchen.py`
+   4. Bukti: –
+20. **Jaringan komputer**: RTSP
+   1. Penemu (tahun): Schulzrinne dkk. (1998) ○
+   2. Dipakai di RCIS untuk: Ambil video CCTV, cari kamera dengan `DESCRIBE`
+   3. File kode: `src/rcis/video/`, `scripts/cari_kamera.py`
+   4. Bukti: 3 test lulus
+21. **Keamanan informasi**: HMAC
+   1. Penemu (tahun): Krawczyk dkk. (1997) ○
+   2. Dipakai di RCIS untuk: Link video dashboard bertanda tangan
+   3. File kode: `src/rcis/web/` (`sign`)
+   4. Bukti: –
+22. **Hukum / etika**: UU Pelindungan Data Pribadi
+   1. Penemu (tahun): UU No. 27 Tahun 2022 ✓
+   2. Dipakai di RCIS untuk: Tanpa pengenalan wajah, foto diburamkan, data wajah privat
+   3. File kode: `security.py` (`blur_faces`)
+   4. Bukti: –
+23. **Rekayasa perangkat lunak**: Test-Driven Development
+   1. Penemu (tahun): Beck (2003) ○
+   2. Dipakai di RCIS untuk: Test dulu, lalu kode
+   3. File kode: `tests/`, `dashboard/tests/`
+   4. Bukti: 160 test Python + 65 test Laravel lulus
 
 ---
 
@@ -53,33 +143,35 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 
 **Penerapan di RCIS:**
 
-| Tahap DSR | Yang kami kerjakan | Bukti |
-|---|---|---|
-| Identifikasi masalah | Manajer restoran tidak tahu jumlah tamu, lama tunggu makanan, meja kosong/terisi | `rancangan_ide/RANCANGAN.md`, `FITUR.md` |
-| Tujuan solusi | Fitur per lokasi (ruang makan R, dapur D, parkiran P), hanya yang benar 80–100% boleh tampil | `dashboard/config/rcis.php` (`ready`) |
-| Desain dan pembuatan | Mesin Python + model YOLO + dashboard Laravel + bot Telegram | `src/rcis/`, `dashboard/` |
-| Demonstrasi | Demo 4 CCTV dari rekaman asli | `scripts/uji.sh demo` |
-| Evaluasi | Uji akurasi dengan ground truth manual, metrik model | bagian 5 dokumen ini |
-| Perbaikan berulang | Model v1 → v4, dataset v3 → v7, aturan pelayan diubah setelah uji | `DOKUMENTATION.md` |
+1. **Identifikasi masalah**: Manajer restoran tidak tahu jumlah tamu, lama tunggu makanan, meja kosong/terisi
+   1. Bukti: `rancangan_ide/RANCANGAN.md`, `FITUR.md`
+2. **Tujuan solusi**: Fitur per lokasi (ruang makan R, dapur D, parkiran P), hanya yang benar 80–100% boleh tampil
+   1. Bukti: `dashboard/config/rcis.php` (`ready`)
+3. **Desain dan pembuatan**: Mesin Python + model YOLO + dashboard Laravel + bot Telegram
+   1. Bukti: `src/rcis/`, `dashboard/`
+4. **Demonstrasi**: Demo 4 CCTV dari rekaman asli
+   1. Bukti: `scripts/uji.sh demo`
+5. **Evaluasi**: Uji akurasi dengan ground truth manual, metrik model
+   1. Bukti: bagian 5 dokumen ini
+6. **Perbaikan berulang**: Model v1 → v4, dataset v3 → v7, aturan pelayan diubah setelah uji
+   1. Bukti: `DOKUMENTATION.md`
 
 ### 2.2 Pengumpulan data
 
-- **Jenis data:** data sekunder berupa rekaman CCTV asli restoran, dengan izin pemilik. Data ini bukan video internet.
-  - Baba Bistro: DVR Hikvision 1080p, kamera A5 dan A16, Juli 2026. Izin pemilik tercatat.
-  - Social Monkey (Monkey Forest, Ubud): 4 kamera, 7 Nov 2026. **Izin pemilik belum tercatat.** Catat izin ini sebelum laporan.
-- **Pengambilan frame:** frame diambil dari klip (`scripts/sample_frames.py`). Frame yang mirip berurutan dilewati supaya data tidak dobel.
-- **Pelabelan:** model memberi label awal, lalu manusia memeriksa. Peta meja digambar sekali per kamera karena kamera diam.
-  - Pelajaran 2 Des: label yang hanya diambil dari tebakan model **melewatkan objek yang tidak pernah ditebak model**. Karena itu setiap dataset diaudit sampel acak sebelum dipakai (v6 ditolak, v7 dipakai).
+1. **Jenis data:** data sekunder berupa rekaman CCTV asli restoran, dengan izin pemilik. Data ini bukan video internet.
+   1. Baba Bistro: DVR Hikvision 1080p, kamera A5 dan A16, Juli 2026. Izin pemilik tercatat.
+   2. Social Monkey (Monkey Forest, Ubud): 4 kamera, 7 Nov 2026. **Izin pemilik belum tercatat.** Catat izin ini sebelum laporan.
+2. **Pengambilan frame:** frame diambil dari klip (`scripts/sample_frames.py`). Frame yang mirip berurutan dilewati supaya data tidak dobel.
+3. **Pelabelan:** model memberi label awal, lalu manusia memeriksa. Peta meja digambar sekali per kamera karena kamera diam.
+   1. Pelajaran 2 Des: label yang hanya diambil dari tebakan model **melewatkan objek yang tidak pernah ditebak model**. Karena itu setiap dataset diaudit sampel acak sebelum dipakai (v6 ditolak, v7 dipakai).
 
 ### 2.3 Pembagian data (mencegah kebocoran)
 
 Data dibagi **berdasarkan tanggal**, tidak acak per frame. Frame berurutan dari hari yang sama hampir identik. Kalau dibagi acak, frame yang mirip bisa masuk ke data latih dan data uji sekaligus, sehingga nilai uji terlihat terlalu bagus.
 
-| Bagian | Data |
-|---|---|
-| Latih | Baba Bistro 4, 5, 11, 18 Jul + Social Monkey 7 Nov |
-| Validasi | Baba Bistro A5 15 Jul |
-| Uji / demo | Baba Bistro 12 Jul (**tidak pernah dipakai training**) |
+1. **Latih**: Baba Bistro 4, 5, 11, 18 Jul + Social Monkey 7 Nov
+2. **Validasi**: Baba Bistro A5 15 Jul
+3. **Uji / demo**: Baba Bistro 12 Jul (**tidak pernah dipakai training**)
 
 ### 2.4 Evaluasi
 
@@ -104,21 +196,27 @@ Data dibagi **berdasarkan tanggal**, tidak acak per frame. Frame berurutan dari 
 **Penemu:** Joseph Redmon, Santosh Divvala, Ross Girshick, Ali Farhadi (University of Washington, Allen Institute for AI, Facebook AI Research). Dipublikasikan di CVPR 2016, halaman 779–788 ✓.
 
 **Isi teori:**
-- Metode lama (misalnya R-CNN) mencari kandidat lokasi objek dulu, lalu mengklasifikasi setiap kandidat. Cara ini akurat tetapi lambat.
-- YOLO menganggap deteksi sebagai **satu soal regresi**. Gambar dibagi menjadi grid. Dalam **satu kali proses jaringan**, setiap sel grid langsung memprediksi kotak (x, y, lebar, tinggi), skor keyakinan, dan peluang tiap kelas.
-- Hasilnya cepat: model dasar 45 FPS di makalah aslinya. Karena itu YOLO cocok untuk video CCTV waktu nyata.
-- Kotak yang tumpang tindih untuk objek yang sama disaring dengan *Non-Maximum Suppression* (NMS), memakai ukuran IoU (bagian 3.6).
+1. Metode lama (misalnya R-CNN) mencari kandidat lokasi objek dulu, lalu mengklasifikasi setiap kandidat. Cara ini akurat tetapi lambat.
+2. YOLO menganggap deteksi sebagai **satu soal regresi**. Gambar dibagi menjadi grid. Dalam **satu kali proses jaringan**, setiap sel grid langsung memprediksi kotak (x, y, lebar, tinggi), skor keyakinan, dan peluang tiap kelas.
+3. Hasilnya cepat: model dasar 45 FPS di makalah aslinya. Karena itu YOLO cocok untuk video CCTV waktu nyata.
+4. Kotak yang tumpang tindih untuk objek yang sama disaring dengan *Non-Maximum Suppression* (NMS), memakai ukuran IoU (bagian 3.6).
 
 **Versi yang dipakai: YOLO11** (Ultralytics, Glenn Jocher & Jing Qiu, rilis September 2024) ✓. YOLO11 tidak punya makalah ilmiah. Sitasi resminya adalah perangkat lunak (GitHub Ultralytics, versi 11.0.0). Lisensinya **AGPL-3.0**: kalau sistem ini dijual, perlu lisensi Enterprise.
 
 **Penerapan di RCIS:**
 
-| Model | Kelas | Fungsi | File |
-|---|---|---|---|
-| `yolo11s` (bawaan COCO) | orang, kendaraan | Hitung orang, kendaraan parkiran | `models/yolo11s.mlpackage` |
-| Detektor restoran (YOLO11 dilatih ulang) | `table`, `plate_food`, `waiter` | Meja otomatis, makanan datang, pelayan vs tamu | `models/restaurant_detector.mlpackage` |
-| `yolo11n-pose` | 17 titik tubuh (COCO keypoints) | R15: gerakan tangan saat membersihkan meja | `models/yolo11n-pose.pt` |
-| Klasifikasi gender dan usia | pria/wanita; anak/dewasa/lansia | R28 | `models/gender_classifier.mlpackage`, `age_classifier.mlpackage` |
+1. **`yolo11s` (bawaan COCO)**: orang, kendaraan
+   1. Fungsi: Hitung orang, kendaraan parkiran
+   2. File: `models/yolo11s.mlpackage`
+2. **Detektor restoran (YOLO11 dilatih ulang)**: `table`, `plate_food`, `waiter`
+   1. Fungsi: Meja otomatis, makanan datang, pelayan vs tamu
+   2. File: `models/restaurant_detector.mlpackage`
+3. **`yolo11n-pose`**: 17 titik tubuh (COCO keypoints)
+   1. Fungsi: R15: gerakan tangan saat membersihkan meja
+   2. File: `models/yolo11n-pose.pt`
+4. **Klasifikasi gender dan usia**: pria/wanita; anak/dewasa/lansia
+   1. Fungsi: R28
+   2. File: `models/gender_classifier.mlpackage`, `age_classifier.mlpackage`
 
 Pengaturan yang dipakai (`configs/detection.yaml`): ukuran input 960 piksel, batas keyakinan orang 0,10 untuk menyambung dan 0,35 untuk orang baru, piring 0,20, pelayan 0,5.
 
@@ -149,10 +247,10 @@ Pengaturan yang dipakai (`configs/detection.yaml`): ukuran input 960 piksel, bat
 4. **ByteTrack**, dari Yifu Zhang dkk., ECCV 2022 ✓. Ide utamanya: kotak berskor **rendah** tidak langsung dibuang. Kotak itu dipakai untuk menyambung orang yang sudah dilacak, misalnya orang yang tertutup sebagian. Di benchmark MOT17, ByteTrack mencapai 80,3 MOTA.
 
 **Penerapan di RCIS** (`src/rcis/tracking/byte_tracker.py`, memakai `BYTETracker` Ultralytics):
-- `track_activation_threshold` 0,35: orang baru hanya dibuat dari kotak yakin.
-- `track_low_thresh` / `confidence_threshold` 0,10: kotak lemah hanya menyambung orang lama. Ini persis ide ByteTrack.
-- **Bukti (uji 21 Nov, video `uji_12`):** kotak hilang-muncul turun 52%, dan orang terlacak per frame naik dari 2,0 menjadi 3,1.
-- Tambahan buatan sendiri: *relink*. ID baru yang muncul dekat ID yang baru hilang (≤ 3 detik, ukuran kotak mirip) dianggap orang yang sama. Bukti: kunjungan < 30 detik turun dari 34 menjadi 23, rata-rata kunjungan naik dari 29 menjadi 40 detik (5 menit `uji_12`).
+1. `track_activation_threshold` 0,35: orang baru hanya dibuat dari kotak yakin.
+2. `track_low_thresh` / `confidence_threshold` 0,10: kotak lemah hanya menyambung orang lama. Ini persis ide ByteTrack.
+3. **Bukti (uji 21 Nov, video `uji_12`):** kotak hilang-muncul turun 52%, dan orang terlacak per frame naik dari 2,0 menjadi 3,1.
+4. Tambahan buatan sendiri: *relink*. ID baru yang muncul dekat ID yang baru hilang (≤ 3 detik, ukuran kotak mirip) dianggap orang yang sama. Bukti: kunjungan < 30 detik turun dari 34 menjadi 23, rata-rata kunjungan naik dari 29 menjadi 40 detik (5 menit `uji_12`).
 
 ### 3.6 Geometri: IoU, titik dalam poligon, sisi garis
 
@@ -160,13 +258,16 @@ Pengaturan yang dipakai (`configs/detection.yaml`): ukuran input 960 piksel, bat
 
 Dipakai di RCIS:
 
-| Pemakaian | Batas IoU | File |
-|---|---|---|
-| Kotak meja dari banyak putaran dikelompokkan jadi satu meja | ≥ 0,5 | `analytics.py` (`_refresh_tables`) |
-| Nama meja lama dipertahankan | ≥ 0,3 | `analytics.py` |
-| Piring dapur sama dengan piring sebelumnya | ≥ 0,3 | `kitchen.py` |
-| Orang bertumpuk (tidak dipakai untuk kunci pelayan) | ≥ 0,3 | `analytics.py` (`CROWD_IOU`) |
-| Tamu tertutup di kursinya tetap orang yang sama | ≥ 0,5 | `analytics.py` (`SAME_SPOT_IOU`) |
+1. **Kotak meja dari banyak putaran dikelompokkan jadi satu meja**: ≥ 0,5
+   1. File: `analytics.py` (`_refresh_tables`)
+2. **Nama meja lama dipertahankan**: ≥ 0,3
+   1. File: `analytics.py`
+3. **Piring dapur sama dengan piring sebelumnya**: ≥ 0,3
+   1. File: `kitchen.py`
+4. **Orang bertumpuk (tidak dipakai untuk kunci pelayan)**: ≥ 0,3
+   1. File: `analytics.py` (`CROWD_IOU`)
+5. **Tamu tertutup di kursinya tetap orang yang sama**: ≥ 0,5
+   1. File: `analytics.py` (`SAME_SPOT_IOU`)
 
 **Titik dalam poligon** (`cv2.pointPolygonTest`) dipakai untuk menentukan apakah titik tengah piring ada di meja saji dapur (`kitchen.py`) dan apakah kendaraan ada di slot parkir (`parking.py`).
 
@@ -179,10 +280,10 @@ Dipakai di RCIS:
 **Sumber:** PASCAL VOC, Everingham dkk. (2010) ✓, untuk mAP50. COCO, Lin dkk. (2014) ✓, untuk mAP50-95.
 
 **Rumus:**
-- Precision = TP ÷ (TP + FP): dari semua tebakan, berapa yang benar.
-- Recall = TP ÷ (TP + FN): dari semua objek asli, berapa yang ketemu.
-- Tebakan dianggap benar (TP) bila IoU dengan label ≥ 0,5.
-- AP = luas di bawah kurva precision–recall untuk satu kelas. mAP = rata-rata AP semua kelas. mAP50 memakai IoU 0,5. mAP50-95 adalah rata-rata untuk IoU 0,5 sampai 0,95.
+1. Precision = TP ÷ (TP + FP): dari semua tebakan, berapa yang benar.
+2. Recall = TP ÷ (TP + FN): dari semua objek asli, berapa yang ketemu.
+3. Tebakan dianggap benar (TP) bila IoU dengan label ≥ 0,5.
+4. AP = luas di bawah kurva precision–recall untuk satu kelas. mAP = rata-rata AP semua kelas. mAP50 memakai IoU 0,5. mAP50-95 adalah rata-rata untuk IoU 0,5 sampai 0,95.
 
 **Di RCIS:** Model restoran v4 mencapai P 0,944, R 0,906, mAP50 0,944 di validasi Baba Bistro A5 15 Jul (validasi gabungan semua kelas).
 
@@ -208,9 +309,9 @@ interval = tengah ± lebar
 **Sumber:** Rumelhart, Hinton, & Williams (1986), *Nature* ○, tentang backpropagation.
 
 **Isi teori:**
-- Model punya jutaan bobot. *Loss* mengukur seberapa salah tebakan model.
-- **Turunan parsial** (kalkulus, aturan rantai) menunjukkan arah perubahan bobot yang menurunkan loss. Perhitungannya mundur dari lapisan akhir ke lapisan awal (*backpropagation*).
-- **Gradient descent:** bobot diubah sedikit demi sedikit ke arah loss turun, satu kali per batch, selama beberapa epoch.
+1. Model punya jutaan bobot. *Loss* mengukur seberapa salah tebakan model.
+2. **Turunan parsial** (kalkulus, aturan rantai) menunjukkan arah perubahan bobot yang menurunkan loss. Perhitungannya mundur dari lapisan akhir ke lapisan awal (*backpropagation*).
+3. **Gradient descent:** bobot diubah sedikit demi sedikit ke arah loss turun, satu kali per batch, selama beberapa epoch.
 
 **Di RCIS (jujur):** Rumus ini tidak kami tulis sendiri. Prosesnya dijalankan PyTorch/Ultralytics di notebook Kaggle (`epochs=60, imgsz=960, batch=8, patience=15`). Yang kami kerjakan adalah memilih data, label, dan pengaturan training, lalu membaca hasilnya. Aljabar matriks juga dipakai di Kalman filter (bagian 3.5).
 
@@ -218,37 +319,41 @@ interval = tengah ± lebar
 
 Teori bagian ini **membenarkan pilihan fitur**. Teori ini tidak membuktikan bahwa sistem kita akurat.
 
-| Teori | Sumber | Isi singkat | Fitur RCIS |
-|---|---|---|---|
-| Restaurant Revenue Management | Kimes, Chase, Choi, Lee, & Ngonzi (1998) ✓ | Pendapatan restoran naik bila lama pemakaian meja (*duration*) dikelola, seperti yield management di hotel/maskapai. Ukurannya antara lain RevPASH (pendapatan per kursi per jam). | Lama duduk, meja terisi/kosong, tiap meja dipakai berapa kali |
-| Komposisi meja vs rombongan | Kimes & Thompson (2004) ✓ | Di Chevys, susunan meja yang sesuai ukuran rombongan bisa menampung ±30% pelanggan lebih banyak tanpa antrean bertambah. | R11 ukuran rombongan (sendiri / berdua / 3+) |
-| Waktu tunggu dan kepuasan | Davis & Vollmann (1990) ✓ | Semakin lama menunggu, kepuasan turun. Waktu tunggu harus diimbangi dengan jumlah sumber daya (staf). | R6 waktu tunggu makanan, R19 tanpa pelayan, D3/D4 piring menunggu di dapur |
+1. **Restaurant Revenue Management**: Kimes, Chase, Choi, Lee, & Ngonzi (1998) ✓
+   1. Isi singkat: Pendapatan restoran naik bila lama pemakaian meja (*duration*) dikelola, seperti yield management di hotel/maskapai. Ukurannya antara lain RevPASH (pendapatan per kursi per jam).
+   2. Fitur RCIS: Lama duduk, meja terisi/kosong, tiap meja dipakai berapa kali
+2. **Komposisi meja vs rombongan**: Kimes & Thompson (2004) ✓
+   1. Isi singkat: Di Chevys, susunan meja yang sesuai ukuran rombongan bisa menampung ±30% pelanggan lebih banyak tanpa antrean bertambah.
+   2. Fitur RCIS: R11 ukuran rombongan (sendiri / berdua / 3+)
+3. **Waktu tunggu dan kepuasan**: Davis & Vollmann (1990) ✓
+   1. Isi singkat: Semakin lama menunggu, kepuasan turun. Waktu tunggu harus diimbangi dengan jumlah sumber daya (staf).
+   2. Fitur RCIS: R6 waktu tunggu makanan, R19 tanpa pelayan, D3/D4 piring menunggu di dapur
 
 ### 3.11 Jaringan komputer: RTSP
 
 **Sumber:** RFC 2326, *Real Time Streaming Protocol* (Schulzrinne, Rao, & Lanphier, 1998) ○. Versi 2.0: RFC 7826 (2016) ○.
 
 **Di RCIS:**
-- Video kamera BARDI/EZVIZ dibaca lewat RTSP (`src/rcis/video/`).
-- `scripts/cari_kamera.py` mengirim permintaan `DESCRIBE` tanpa password ke port 554/8554 di subnet yang sama.
-  - Jawaban `401 Unauthorized` dengan realm 12 karakter menunjukkan Hikvision/EZVIZ.
-  - Jawaban `200 OK` di port 8554 menunjukkan kamera tanpa password (sering BARDI).
-- Sub-stream 640×360 dipakai karena stream 1080p macet lewat Wi-Fi (diukur 19 Nov: 7 FPS dan putus, sub-stream 20 FPS stabil).
+1. Video kamera BARDI/EZVIZ dibaca lewat RTSP (`src/rcis/video/`).
+2. `scripts/cari_kamera.py` mengirim permintaan `DESCRIBE` tanpa password ke port 554/8554 di subnet yang sama.
+   1. Jawaban `401 Unauthorized` dengan realm 12 karakter menunjukkan Hikvision/EZVIZ.
+   2. Jawaban `200 OK` di port 8554 menunjukkan kamera tanpa password (sering BARDI).
+3. Sub-stream 640×360 dipakai karena stream 1080p macet lewat Wi-Fi (diukur 19 Nov: 7 FPS dan putus, sub-stream 20 FPS stabil).
 
 ### 3.12 Keamanan dan privasi
 
-- **HMAC** (RFC 2104, Krawczyk, Bellare, & Canetti, 1997 ○): link video dari dashboard ditandatangani dengan kunci rahasia dan berbatas waktu (`src/rcis/web/`, fungsi `sign`).
-- **UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi** ✓:
-  - Pasal 4 ayat (2) huruf b memasukkan **data biometrik** ke data pribadi yang bersifat spesifik, yang perlindungannya lebih ketat.
-  - Karena itu RCIS **tidak memakai pengenalan wajah** dan tidak menyimpan potongan gambar orang.
-  - Foto alert diburamkan (`blur_faces`).
-  - Rekaman berwajah hanya disimpan lokal atau di Roboflow/Drive privat, tidak di repo publik.
-  - Gender dan kelompok usia disimpan per kunjungan tanpa identitas, atas keputusan user dan mentor pada 20 Nov.
+1. **HMAC** (RFC 2104, Krawczyk, Bellare, & Canetti, 1997 ○): link video dari dashboard ditandatangani dengan kunci rahasia dan berbatas waktu (`src/rcis/web/`, fungsi `sign`).
+2. **UU No. 27 Tahun 2022 tentang Pelindungan Data Pribadi** ✓:
+   1. Pasal 4 ayat (2) huruf b memasukkan **data biometrik** ke data pribadi yang bersifat spesifik, yang perlindungannya lebih ketat.
+   2. Karena itu RCIS **tidak memakai pengenalan wajah** dan tidak menyimpan potongan gambar orang.
+   3. Foto alert diburamkan (`blur_faces`).
+   4. Rekaman berwajah hanya disimpan lokal atau di Roboflow/Drive privat, tidak di repo publik.
+   5. Gender dan kelompok usia disimpan per kunjungan tanpa identitas, atas keputusan user dan mentor pada 20 Nov.
 
 ### 3.13 Rekayasa perangkat lunak
 
-- **Test-Driven Development** (Beck, 2003 ○): logika baru ditulis test-nya dulu. Status 2 Des: 160 test Python lulus (`pytest`) dan 65 test Laravel lulus.
-- **Basis data relasional** (Codd, 1970 ○): MySQL, satu tabel per jenis kejadian (`visits`, `table_sessions`, `kitchen_plates`, `vehicle_crossings`, dan lain-lain), semua dengan `camera_id`.
+1. **Test-Driven Development** (Beck, 2003 ○): logika baru ditulis test-nya dulu. Status 2 Des: 160 test Python lulus (`pytest`) dan 65 test Laravel lulus.
+2. **Basis data relasional** (Codd, 1970 ○): MySQL, satu tabel per jenis kejadian (`visits`, `table_sessions`, `kitchen_plates`, `vehicle_crossings`, dan lain-lain), semua dengan `camera_id`.
 
 ---
 
@@ -270,24 +375,52 @@ Bot Telegram      <-- baca MySQL --> peringatan + rekap harian
 
 Semua uji fitur memakai data **12 Juli** yang tidak pernah dipakai training. Ground truth dihitung manusia tanpa melihat tebakan mesin.
 
-| Yang diuji | Sampel | Hasil | Interval Wilson 95% | Sumber |
-|---|---|---|---|---|
-| Model restoran v4 (validasi) | Baba Bistro A5 15 Jul | P 0,944, R 0,906, mAP50 0,944 | – | `rancangan_ide/STATUS_PROJECT.md` |
-| D1 jumlah orang di dapur | 40 cuplikan, tiap 25 detik | 38/40 = 95% | 83,5–98,6% | `DOKUMENTATION.md` |
-| Piring terdeteksi (`food_conf` 0,20) | 89 piring, A5 15 Jul | 63/89 = 71%, 35 tebakan salah | 60,6–79,2% | `CLAUDE.md`, skill `rcis-uji-akurasi` |
-| Jenis kelamin: yang bisa ditebak | 118 orang jelas | 43/118 = 36% | – | `DOKUMENTATION.md` (28 Nov) |
-| Jenis kelamin: tebakan benar | 43 | 36/43 = 84% | 70,0–91,9% | sama |
-| Usia: tebakan benar | 67 | 59/67 = 88% | 78,2–93,8% | sama |
-| Usia: anak dikenali | 7 anak | 0/7 = 0% | 0–35,4% | sama |
-| Pelacakan (ByteTrack + skor rendah) | 5 menit `uji_12` | kotak hilang-muncul −52% | – | `CLAUDE.md` bagian Logika |
-| Model makanan terpisah vs `plate_food` | 164 frame A5 15 Jul | mAP50 0,738 vs 0,756 (tidak lebih baik, tidak dipakai) | – | `CLAUDE.md` |
-| Audit dataset v7 (Social Monkey) | 24 frame acak | pelayan ±85%, piring ±55–60% berlabel | – | `STATUS_PROJECT.md` |
+1. **Model restoran v4 (validasi)**: Baba Bistro A5 15 Jul
+   1. Hasil: P 0,944, R 0,906, mAP50 0,944
+   2. Interval Wilson 95%: –
+   3. Sumber: `rancangan_ide/STATUS_PROJECT.md`
+2. **D1 jumlah orang di dapur**: 40 cuplikan, tiap 25 detik
+   1. Hasil: 38/40 = 95%
+   2. Interval Wilson 95%: 83,5–98,6%
+   3. Sumber: `DOKUMENTATION.md`
+3. **Piring terdeteksi (`food_conf` 0,20)**: 89 piring, A5 15 Jul
+   1. Hasil: 63/89 = 71%, 35 tebakan salah
+   2. Interval Wilson 95%: 60,6–79,2%
+   3. Sumber: `CLAUDE.md`, skill `rcis-uji-akurasi`
+4. **Jenis kelamin: yang bisa ditebak**: 118 orang jelas
+   1. Hasil: 43/118 = 36%
+   2. Interval Wilson 95%: –
+   3. Sumber: `DOKUMENTATION.md` (28 Nov)
+5. **Jenis kelamin: tebakan benar**: 43
+   1. Hasil: 36/43 = 84%
+   2. Interval Wilson 95%: 70,0–91,9%
+   3. Sumber: sama
+6. **Usia: tebakan benar**: 67
+   1. Hasil: 59/67 = 88%
+   2. Interval Wilson 95%: 78,2–93,8%
+   3. Sumber: sama
+7. **Usia: anak dikenali**: 7 anak
+   1. Hasil: 0/7 = 0%
+   2. Interval Wilson 95%: 0–35,4%
+   3. Sumber: sama
+8. **Pelacakan (ByteTrack + skor rendah)**: 5 menit `uji_12`
+   1. Hasil: kotak hilang-muncul −52%
+   2. Interval Wilson 95%: –
+   3. Sumber: `CLAUDE.md` bagian Logika
+9. **Model makanan terpisah vs `plate_food`**: 164 frame A5 15 Jul
+   1. Hasil: mAP50 0,738 vs 0,756 (tidak lebih baik, tidak dipakai)
+   2. Interval Wilson 95%: –
+   3. Sumber: `CLAUDE.md`
+10. **Audit dataset v7 (Social Monkey)**: 24 frame acak
+   1. Hasil: pelayan ±85%, piring ±55–60% berlabel
+   2. Interval Wilson 95%: –
+   3. Sumber: `STATUS_PROJECT.md`
 
 **Kesimpulan jujur dari angka:**
-- Hitung orang di dapur (D1) sudah layak.
-- Jenis kelamin benar 84%, tetapi hanya 36% orang yang bisa ditebak, karena orang kecil atau jauh di gambar.
-- Anak belum dikenali sama sekali (0/7). Angka usia 88% terlihat tinggi hanya karena hampir semua tamu dewasa.
-- Piring masih banyak terlewat (71%).
+1. Hitung orang di dapur (D1) sudah layak.
+2. Jenis kelamin benar 84%, tetapi hanya 36% orang yang bisa ditebak, karena orang kecil atau jauh di gambar.
+3. Anak belum dikenali sama sekali (0/7). Angka usia 88% terlihat tinggi hanya karena hampir semua tamu dewasa.
+4. Piring masih banyak terlewat (71%).
 
 ---
 

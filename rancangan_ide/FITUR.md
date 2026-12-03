@@ -36,7 +36,7 @@ Cara kerja teknis:
     - model jenis kelamin dan usia hanya kalau R28 dicentang;
     - CCTV dapur/parkiran hanya menulis angka live, peringatan, piring dapur, dan kendaraan; bukan kunjungan atau sesi meja;
     - CCTV yang belum diatur: semua aktif.
-- Demo 3 CCTV: `bash scripts/uji.sh demo` (1 ruang makan, 2 dapur, 3 parkiran).
+- Demo 4 CCTV: `bash scripts/uji.sh demo` (1 ruang makan Baba Bistro, 2 ruang makan Social Monkey, 3 dapur, 4 parkiran; sejak 3 Des). D3, D4, P2, P3 tampil sebagai "uji coba".
 
 Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 

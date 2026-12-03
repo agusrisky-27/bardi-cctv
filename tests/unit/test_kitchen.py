@@ -87,3 +87,16 @@ def test_waiting_plates_are_drawn_with_their_minutes():
     blank = np.zeros((200, 200, 3), np.uint8)
     Kitchen(AnalyticsConfig()).draw(blank)
     assert not blank.any()  # nothing on the pass: nothing drawn
+
+
+def test_staff_count_stored_once_per_minute():
+    """D1/D2 Laporan: one row per finished minute with the average and most people seen in the kitchen."""
+    s = memory_storage()
+    k = Kitchen(AnalyticsConfig(plate_late_minutes=0), [], s)
+    run(k, 0, 30, NONE, people=2)
+    run(k, 30, 60, NONE, people=4)  # minute 0: avg 3, max 4
+    run(k, 60, 120, NONE, people=0)  # minute 1: empty
+    run(k, 120, 121, NONE, people=1)  # minute 2 still running: not stored yet
+    rows = s.conn.execute("SELECT minute_at, people_avg, people_max FROM kitchen_staff ORDER BY minute_at").fetchall()
+    assert [(r[1], r[2]) for r in rows] == [(3.0, 4), (0.0, 0)]
+    assert rows[0][0].endswith(":00:00") or rows[0][0].endswith(":00")

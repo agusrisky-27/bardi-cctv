@@ -102,9 +102,9 @@
     </div>
     <div class="tools">
       @if (count($tabs) > 1)
-      <div class="seg" role="group" aria-label="Lokasi">
+      <div class="seg" role="group" aria-label="CCTV">
         @foreach ($tabs as $key => $label)
-          <button data-lokasi="{{ $key }}" aria-pressed="{{ $key === $active ? 'true' : 'false' }}">{{ $label }}</button>
+          <button data-cam="{{ $key }}" aria-pressed="{{ $key === $cam ? 'true' : 'false' }}">{{ $label }}</button>
         @endforeach
       </div>
       @endif
@@ -113,9 +113,9 @@
           <button data-range="{{ $key }}" aria-pressed="{{ $key === $range ? 'true' : 'false' }}">{{ $label }}</button>
         @endforeach
       </div>
-      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range]) }}" title="File CSV, terbuka di Excel">@include('icon', ['n' => 'download']) Unduh Excel</a>
+      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range, 'cam' => $cam]) }}" title="File CSV, terbuka di Excel">@include('icon', ['n' => 'download']) Unduh Excel</a>
       @if ($active === 'ruang_makan')
-      <a class="btn" id="pdf_link" href="{{ route('report.pdf', ['range' => $range]) }}" target="_blank" rel="noopener" title="Laporan rapi berbentuk tabel; dialog cetak terbuka, pilih Simpan sebagai PDF">Simpan PDF</a>
+      <a class="btn" id="pdf_link" href="{{ route('report.pdf', ['range' => $range, 'cam' => $cam]) }}" target="_blank" rel="noopener" title="Laporan rapi berbentuk tabel; dialog cetak terbuka, pilih Simpan sebagai PDF">Simpan PDF</a>
       @endif
     </div>
   </div>
@@ -123,6 +123,8 @@
   <p class="alert err" id="error" hidden></p>
 
   @php($on = fn ($code) => in_array($code, $ticked, true))
+  {{-- 'uji coba' features (config rcis.features trial): shown, numbers not proven yet --}}
+  @php($uji = fn ($code) => in_array($code, $trial, true) ? ' <span class="tag trial">uji coba</span>' : '')
   @if ($active === 'ruang_makan')
   {{-- Only features judged 80-100% right are shown (ready in config rcis.features). Every number says how it is
        counted (hover) and how it compares with the same period before; the hour chart opens the tables behind it. --}}
@@ -302,17 +304,35 @@
 
   @endif
 
-  @if ($active === 'dapur' && ! array_intersect(['D3', 'D4'], $ticked))
-  <div class="empty">Laporan dapur tampil setelah D4 (piring keluar per jam) dicentang di CCTV dapur.</div>
+  @if ($active === 'dapur' && ! array_intersect(['D1', 'D2', 'D3', 'D4'], $ticked))
+  <div class="empty">Laporan dapur tampil setelah fitur dapur (D1–D4) dicentang di CCTV ini.</div>
   @elseif ($active === 'dapur')
   <section class="stats" aria-label="Ringkasan dapur">
-    <div><div class="v num" id="plates">-</div><div class="l">Piring keluar</div><div class="delta" id="d_plates"></div></div>
-    <div><div class="v num" id="plate_wait">-</div><div class="l">Rata-rata menunggu diantar</div></div>
+    @if ($on('D1'))
+    <div><div class="v num" id="staff_avg">-</div><div class="l">Rata-rata pegawai di dapur</div><div class="hint" id="staff_max">-</div></div>
+    @endif
+    @if ($on('D2'))
+    <div><div class="v num" id="kitchen_empty">-</div><div class="l" title="Menit tanpa satu orang pun terlihat di dapur.">Dapur kosong</div></div>
+    @endif
+    @if ($on('D4'))
+    <div><div class="v num" id="plates">-</div><div class="l">Piring keluar{!! $uji('D4') !!}</div><div class="delta" id="d_plates"></div></div>
+    @endif
+    @if ($on('D3'))
+    <div><div class="v num" id="plate_wait">-</div><div class="l">Rata-rata menunggu diantar{!! $uji('D3') !!}</div></div>
+    @endif
   </section>
+  @if ($on('D1'))
   <section class="panel">
-    <div class="panelhead"><div><h2 id="kitchen_title">Piring keluar dari dapur per jam</h2></div></div>
+    <div class="panelhead"><div><h2 id="kitchen_staff_title">Rata-rata pegawai di dapur per jam</h2></div></div>
+    <div class="chart"><canvas id="c_kitchen_staff" aria-label="Grafik rata-rata pegawai di dapur"></canvas></div>
+  </section>
+  @endif
+  @if ($on('D4'))
+  <section class="panel">
+    <div class="panelhead"><div><h2><span id="kitchen_title">Piring keluar dari dapur per jam</span>{!! $uji('D4') !!}</h2></div></div>
     <div class="chart"><canvas id="c_kitchen" aria-label="Grafik piring keluar dari dapur"></canvas></div>
   </section>
+  @endif
   @endif
 
   @if ($active === 'parkiran' && ! in_array('P1', $ticked, true))
@@ -322,6 +342,7 @@
     <div><div class="v num" id="veh_in_total">-</div><div class="l">Kendaraan masuk</div><div class="delta" id="d_vehicles"></div></div>
     <div><div class="v num" id="veh_out_total">-</div><div class="l">Kendaraan keluar</div></div>
     <div><div class="v num" id="veh_types_count">-</div><div class="l">Rincian jenis</div><div class="hint" id="parking_types">-</div></div>
+    @if ($on('P3'))<div><div class="v num" id="parking_full">-</div><div class="l">Parkir penuh (kali){!! $uji('P3') !!}</div></div>@endif
   </section>
   <section class="panel">
     <div class="panelhead"><div><h2 id="parking_title">Kendaraan masuk dan keluar per jam</h2></div></div>
@@ -333,6 +354,7 @@
 @push('scripts')
 <script>
 const TITLES = @json($ranges);
+const CAM = @json($cam);  // this tab's CCTV: every number below is that CCTV's only
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const tableName = n => esc(String(n).replace(/^meja_/, 'Meja '));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -545,11 +567,11 @@ function showBucket(i) {
 async function loadStats() {
   const err = document.getElementById('error');
   try {
-    const s = await getJSON(`{{ route('stats') }}?range=${range}`);
+    const s = await getJSON(`{{ route('stats') }}?range=${range}&cam=${CAM}`);
     err.hidden = true;
     const hourly = s.bucket === 'hour';
     const label = l => hourly ? `${l}:00` : l.slice(5).split('-').reverse().join('/');
-    document.getElementById('range_note').textContent = `Rekap ${@json(strtolower($tabs[$active]))}, ${TITLES[range].toLowerCase()}.`;
+    document.getElementById('range_note').textContent = `Rekap ${@json($tabs[$cam])}, ${TITLES[range].toLowerCase()}.`;
     const labels = s.series.labels.map(label), per = hourly ? 'per jam' : 'per hari';
     const $ = id => document.getElementById(id);
     const put = (id, html) => { const el = $(id); if (el) countUp(el, html); };  // missing = feature not shown
@@ -599,13 +621,24 @@ async function loadStats() {
       hourLog(s, hourly);
     }
     drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
+    drawChart('c_kitchen_staff', labels, [['Rata-rata pegawai', s.kitchen.staff_series, '--blue']], 'Belum ada data pegawai dapur pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],
       'Belum ada kendaraan lewat gerbang pada rentang ini.');
     const setHTML = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     setHTML('kitchen_title', `Piring keluar dari dapur ${per}`);
     setHTML('parking_title', `Kendaraan masuk dan keluar ${per}`);
     const plates = document.getElementById('plates');
-    if (plates) { countUp(plates, esc(s.kitchen.plates)); countUp(document.getElementById('plate_wait'), dur(s.kitchen.avg_wait_seconds)); }
+    if (plates) countUp(plates, esc(s.kitchen.plates));
+    const plateWait = document.getElementById('plate_wait'); if (plateWait) countUp(plateWait, dur(s.kitchen.avg_wait_seconds));
+    setHTML('kitchen_staff_title', `Rata-rata pegawai di dapur ${per}`);
+    const staffAvg = document.getElementById('staff_avg');
+    if (staffAvg) {
+      countUp(staffAvg, s.kitchen.staff_avg == null ? '-' : `${esc(s.kitchen.staff_avg)}<small>orang</small>`);
+      setHTML('staff_max', s.kitchen.staff_max == null ? 'Belum ada data' : `Paling banyak ${esc(s.kitchen.staff_max)} orang sekaligus`);
+    }
+    const empty = document.getElementById('kitchen_empty');
+    if (empty) countUp(empty, `${esc(s.kitchen.empty_minutes)}<small>menit</small>`);
+    const full = document.getElementById('parking_full'); if (full) countUp(full, esc(s.parking.full_alerts));
     const p = s.previous;
     delta('d_visitors', s.visitors, p.visitors, p.label, {abs: true, better: 'up'});
     delta('d_customers', s.customers, p.customers, p.label, {abs: true, better: 'up'});
@@ -654,7 +687,7 @@ async function loadHistory(table, quiet = false) {
   row.insertAdjacentHTML('afterend', '<tr class="detail"><td colspan="4"><div class="history"><div class="empty">Memuat riwayat…</div></div></td></tr>');
   const box = row.nextElementSibling.querySelector('.history');
   try {
-    const h = await getJSON(`{{ url('meja') }}/${encodeURIComponent(table)}?range=${range}`);
+    const h = await getJSON(`{{ url('meja') }}/${encodeURIComponent(table)}?range=${range}&cam=${CAM}`);
     box.innerHTML = h.sessions.map(v => {
       const seated = v.left_at ? (new Date(v.left_at.replace(' ', 'T')) - new Date(v.seated_at.replace(' ', 'T'))) / 1000 : null;
       return `<div class="visit">
@@ -681,23 +714,22 @@ document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click
   range = b.dataset.range;
   shownBucket = null;  // other range = other hours/days
   const hs = document.getElementById('hour_sessions'); if (hs) hs.innerHTML = '';
-  document.getElementById('export_link').href = `{{ route('export') }}?range=${range}`;
-  const pdf = document.getElementById('pdf_link'); if (pdf) pdf.href = `{{ route('report.pdf') }}?range=${range}`;
+  document.getElementById('export_link').href = `{{ route('export') }}?range=${range}&cam=${CAM}`;
+  const pdf = document.getElementById('pdf_link'); if (pdf) pdf.href = `{{ route('report.pdf') }}?range=${range}&cam=${CAM}`;
   document.querySelectorAll('[data-range]').forEach(x => x.setAttribute('aria-pressed', x === b));
   entrance = !calm;
   loadStats();
 }));
-// uji.sh demo: the location's CCTV runs, the others are paused (fanless Mac); real cameras: plain navigation
-const DEMO_CAM = @json(config('rcis.demo') ? $camOf : (object) []);
-async function demoWatch(loc) {
-  if (!DEMO_CAM[loc]) return;
+// uji.sh demo: the CCTV of this tab runs, the others are paused (fanless Mac); real cameras: plain navigation
+async function demoWatch(n) {
+  if (!@json((bool) config('rcis.demo'))) return;
   try { await fetch(@json(route('demo.active')), {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json',
-    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: JSON.stringify({cam: DEMO_CAM[loc]})}); } catch (e) {}
+    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content}, body: JSON.stringify({cam: n})}); } catch (e) {}
 }
-demoWatch(@json($active));
-document.querySelectorAll('[data-lokasi]').forEach(b => b.addEventListener('click', async () => {
-  await demoWatch(b.dataset.lokasi);
-  location.href = `{{ route('report') }}?lokasi=${b.dataset.lokasi}&range=${range}`;
+demoWatch(CAM);
+document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', async () => {
+  await demoWatch(+b.dataset.cam);
+  location.href = `{{ route('report') }}?cam=${b.dataset.cam}&range=${range}`;
 }));
 // chart colors are read from CSS when drawn: redraw without animation
 addEventListener('themechange', () => { Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k]; loadStats(); });

@@ -104,6 +104,7 @@ CCTV (RTSP) / video demo
 
 ## 5. Keputusan penting (ringkas, terbaru dulu)
 
+- 2026-12-03: Demo 4 CCTV (1 Baba Bistro, 2 Social Monkey ch14, 3 dapur, 4 parkiran); Laporan per CCTV; D3/D4/P2/P3 tampil sebagai "uji coba"; Laporan dapur D1/D2 dari tabel `kitchen_staff`. Drive tim tidak punya kamera dapur.
 - 2026-12-02: R13 tamu belum disapa dihapus (ambigu); R14/R15 tetap menunggu data; P2/P3 dipertimbangkan ulang sesuai sudut kamera parkiran asli.
 - 2026-12-02: Skor layanan (R24) dihapus; diganti total pengunjung di Laporan. R1 kembali sebagai "Pengunjung hari ini" di Beranda (reset 00:00).
 - 2026-12-02: Label dari tebakan model wajib diaudit sebelum training; v6 dibatalkan karena objek yang tidak ditebak model jadi tanpa label (contoh negatif palsu).
@@ -121,7 +122,7 @@ CCTV (RTSP) / video demo
 
 ```bash
 cd /Users/agusrisky/Documents/cctv
-RCIS_DEMO_KEEP=1 bash scripts/uji.sh demo   # demo 3 CCTV, data rcis_demo dipertahankan (sampai 4 Des)
+RCIS_DEMO_KEEP=1 bash scripts/uji.sh demo   # demo 4 CCTV, data rcis_demo dipertahankan (sampai 4 Des)
 bash scripts/uji.sh                         # kamera asli, database rcis ASLI
 bash scripts/bersihkan.sh                   # matikan sisa proses RCIS (mematikan demo yang sedang jalan!)
 PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q

@@ -139,6 +139,7 @@
   .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line-strong); }
   .tag { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 500; padding: 0 7px; border-radius: 4px;
          background: var(--surface-2); color: var(--ink-3); border: 1px solid var(--line); white-space: nowrap; line-height: 18px; }
+  .tag.trial { background: var(--saffron-soft, #fff4e0); color: var(--saffron, #b7791f); }
   .btn { font: inherit; font-weight: 600; font-size: 13.5px; border: 1px solid transparent; border-radius: 7px; padding: 7px 14px; background: var(--ink);
          color: var(--surface); cursor: pointer; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; transition: opacity .15s; }
   .btn:hover { opacity: .86; }

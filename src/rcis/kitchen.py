@@ -42,6 +42,8 @@ class Kitchen:
         self._now = 0.0
         self._empty_since: Optional[float] = None
         self._empty_alerted = False
+        self._minute: Optional[int] = None  # D1/D2: people seen in the current minute, stored when it ends
+        self._people: List[int] = []
 
     def _on_pass(self, box: np.ndarray) -> bool:
         if not self.pass_zones:
@@ -70,6 +72,12 @@ class Kitchen:
         """plates = plate boxes (xyxy) when the detector ran this frame, else None. Returns alerts to send."""
         self._now = t
         alerts: List[Alert] = []
+        minute = int(t // 60)
+        if minute != self._minute:
+            if self._people and self.storage is not None:
+                self.storage.add_kitchen_staff(self._minute * 60, sum(self._people) / len(self._people), max(self._people))
+            self._minute, self._people = minute, []
+        self._people.append(people)
         if plates is not None:
             self._match(np.array([b for b in plates if self._on_pass(b)]).reshape(-1, 4), t)
         for p in list(self.plates):

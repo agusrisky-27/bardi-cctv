@@ -19,16 +19,19 @@ class ExportController extends Controller
 
     public function __invoke(Request $request, StatsService $service): StreamedResponse
     {
-        $range = $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))]])['range'] ?? 'today';
-        $s = $service->stats($range);
+        $in = $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))],
+            'cam' => ['nullable', 'integer', 'between:1,'.CameraController::MAX]]);
+        $range = $in['range'] ?? 'today';
+        $cam = $in['cam'] ?? null;  // Laporan tab of one CCTV; none = all CCTVs together
+        $s = $service->stats($range, null, null, $cam);
         // same rule as Beranda/Laporan: only features ticked on a CCTV and judged ready (config rcis.features)
-        $ticked = DashboardController::reported(DB::table('cameras')->whereNotNull('location')->pluck('features')
+        $ticked = DashboardController::reported(DB::table('cameras')->whereNotNull('location')->when($cam, fn ($q) => $q->where('id', $cam))->pluck('features')
             ->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
         $on = fn (string $code) => in_array($code, $ticked, true);
-        $visits = ! $on('R1') ? collect() : DB::table('visits')->where('role', 'customer')
+        $visits = ! $on('R1') ? collect() : DB::table('visits')->where('role', 'customer')->when($cam, fn ($q) => $q->where('camera_id', $cam))
             ->where('entered_at', '>=', $s['start'])->where('entered_at', '<', $s['end'])
             ->orderBy('entered_at')->get(['entered_at', 'exited_at', 'total_seconds', 'entry_side', 'gender_est', 'age_est']);
-        $name = sprintf('rekap-cctv-%s-%s.csv', $range, substr($s['start'], 0, 10));
+        $name = sprintf('rekap-cctv%s-%s-%s.csv', $cam ?? '', $range, substr($s['start'], 0, 10));
 
         return response()->streamDownload(function () use ($s, $visits, $range, $on) {
             $out = fopen('php://output', 'w');

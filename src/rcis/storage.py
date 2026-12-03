@@ -22,10 +22,10 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger("rcis.storage")
 
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
-                    "kitchen_plates", "vehicle_crossings", "cleaning_events")
+                    "kitchen_plates", "kitchen_staff", "vehicle_crossings", "cleaning_events")
 # kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
 LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT INTO kitchen_plates",
-                    "INSERT INTO vehicle_crossings")
+                    "INSERT INTO kitchen_staff", "INSERT INTO vehicle_crossings")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 # can't connect / server gone / connection lost: retry later. Any other error = MySQL rejects that row.
@@ -34,7 +34,7 @@ DEMO_DATABASE = "rcis_demo"  # scripts/uji.sh demo|video, emptied on every start
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
-                "table_sessions": "seated_at", "kitchen_plates": "ready_at", "vehicle_crossings": "crossed_at",
+                "table_sessions": "seated_at", "kitchen_plates": "ready_at", "kitchen_staff": "minute_at", "vehicle_crossings": "crossed_at",
                 "cleaning_events": "started_at"}
 VISIT_TABLES = {"visits": "entered_at"}
 
@@ -158,6 +158,11 @@ class Storage:
         """One plate taken from the kitchen pass (D3 wait, D4 plates per hour)."""
         return self._write("INSERT INTO kitchen_plates (camera_id, ready_at, picked_at, wait_seconds) VALUES (%s, %s, %s, %s)",
                            (self.camera_id, _dt(ready_at), _dt(picked_at), round(picked_at - ready_at, 2)))
+
+    def add_kitchen_staff(self, minute_at: float, people_avg: float, people_max: int) -> Optional[int]:
+        """People in the kitchen during one minute (D1 per hour, D2 minutes empty)."""
+        return self._write("INSERT INTO kitchen_staff (camera_id, minute_at, people_avg, people_max) VALUES (%s, %s, %s, %s)",
+                           (self.camera_id, _dt(minute_at), round(people_avg, 2), people_max))
 
     def add_vehicle_crossing(self, vehicle: str, direction: str, gate: str, crossed_at: float) -> Optional[int]:
         """One vehicle over a parking gate line (P1)."""

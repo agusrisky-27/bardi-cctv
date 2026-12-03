@@ -375,12 +375,12 @@ class DashboardTest extends TestCase
             ->assertSee('class="planwrap"', false)->assertSee('data-live="tlist"', false);  // floor plan + status list below
     }
 
-    public function test_parking_shows_counts_only_even_if_slots_were_ticked_before(): void
+    public function test_parking_shows_slots_and_full_banner_as_trial(): void
     {
-        $this->camera(1, 'parkiran', ['P8', 'P1', 'P2', 'P3']);  // P2/P3 saved before they were hidden
+        $this->camera(1, 'parkiran', ['P8', 'P1', 'P2', 'P3']);  // P2/P3 'uji coba' since 2026-12-03
         $this->actingAs(User::factory()->create())->get('/?cam=1')->assertOk()
             ->assertSee('data-live="veh_mobil"', false)->assertSee('data-today="veh_in"', false)
-            ->assertDontSee('Slot parkir')->assertDontSee('data-live="full_banner"', false);
+            ->assertSee('data-live="slot_used"', false)->assertSee('data-live="full_banner"', false)->assertSee('uji coba');
     }
 
     public function test_removed_feature_stays_hidden_on_cameras_that_ticked_it(): void
@@ -615,58 +615,92 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $this->camera(1, 'dapur', ['D1', 'D2', 'D3', 'D4']);
         $this->camera(2, 'parkiran', ['P1', 'P2', 'P3', 'P8']);
-        // 29 Nov: no pass counter in the demo kitchen video, plates untested = locked; staff count + empty kitchen stay
-        $this->actingAs($user)->get('/?cam=1')->assertSee('data-live="kitchen_empty"', false)->assertDontSee('data-live="plates_waiting"', false);
-        config(['rcis.preview' => ['D3']]);  // RCIS_PREVIEW=D3 (user 29 Nov: see the whole kitchen while it is still untested)
-        $this->actingAs($user)->get('/?cam=1')->assertSee('data-live="plates_waiting"', false);
-        config(['rcis.preview' => []]);
-        $this->ready('D3', 'D4');
+        // 2026-12-03: plates on the pass (D3) shown as 'uji coba' (no pass counter in the demo kitchen video yet)
         $this->actingAs($user)->get('/?cam=1')->assertOk()
-            ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)
-            ->assertSee('data-today="veh_in"', false)  // parking (P2/P3 hidden): vehicles in/out today
+            ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)->assertSee('uji coba')
+            ->assertSee('data-today="veh_in"', false)
             ->assertDontSee('Belum dihitung mesin');
         foreach (config('rcis.features') as $features) {
             foreach ($features as $code => $f) {
                 $this->assertNotSame('segera', $f['show'], $code);
             }
         }
-        $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()->assertSee('id="c_kitchen"', false)->assertDontSee('id="n_male"', false);
-        $this->actingAs($user)->get('/laporan?lokasi=parkiran')->assertOk()->assertSee('id="c_parking"', false);
+        $this->actingAs($user)->get('/laporan?cam=1')->assertOk()->assertSee('id="c_kitchen"', false)->assertDontSee('id="n_male"', false);
+        $this->actingAs($user)->get('/laporan?cam=2')->assertOk()->assertSee('id="c_parking"', false);
         DB::table('live_status')->insert(['id' => 1, 'updated_at' => now(),
             'counts_json' => json_encode(['plates_waiting' => 2, 'plate_wait_max' => 400, 'empty_seconds' => null])]);
         $this->actingAs($user)->getJson('/live?cam=1')->assertJson(['counts' => ['plates_waiting' => 2, 'plate_wait_max' => 400]]);
     }
 
-    public function test_report_has_one_tab_per_camera_location_and_shows_only_that_location(): void
+    public function test_report_has_one_tab_per_cctv_and_shows_only_that_cctv(): void
     {
         $user = User::factory()->create();
-        $this->ready('R1', 'R28', 'D4');
+        $this->ready('R1', 'R28');
         $this->camera(1, 'ruang_makan', ['R1', 'R28']);
-        $this->camera(2, 'dapur', ['D4']);
-        $this->camera(3, 'parkiran', ['P1']);
-        $this->actingAs($user)->get('/laporan')->assertOk()  // first location by default
-            ->assertSee('data-lokasi="ruang_makan"', false)->assertSee('data-lokasi="dapur"', false)->assertSee('data-lokasi="parkiran"', false)
+        $this->camera(2, 'ruang_makan', ['R11']);
+        $this->camera(3, 'dapur', ['D1', 'D2', 'D4']);
+        $this->camera(4, 'parkiran', ['P1']);
+        $this->actingAs($user)->get('/laporan')->assertOk()  // CCTV 1 by default
+            ->assertSee('data-cam="1"', false)->assertSee('data-cam="2"', false)->assertSee('data-cam="3"', false)->assertSee('data-cam="4"', false)
+            ->assertSee('CCTV 2 · Ruang makan')->assertSee('CCTV 3 · Dapur')
             ->assertSee('Meja dan riwayatnya')->assertSee('id="n_male"', false)
             ->assertDontSee('id="c_kitchen"', false)->assertDontSee('id="c_parking"', false);
-        $this->actingAs($user)->get('/laporan?lokasi=dapur')->assertOk()
-            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_parking"', false);
-        $this->actingAs($user)->get('/laporan?lokasi=entah')->assertOk()->assertSee('Meja dan riwayatnya');  // unknown = first tab
+        $this->actingAs($user)->get('/laporan?cam=2')->assertOk()  // second dining CCTV: its own ticks only (no R28)
+            ->assertSee('Meja dan riwayatnya')->assertDontSee('id="n_male"', false);
+        $this->actingAs($user)->get('/laporan?cam=3')->assertOk()  // kitchen: staff per hour (D1), empty minutes (D2), plates (D4, uji coba)
+            ->assertSee('id="c_kitchen_staff"', false)->assertSee('id="kitchen_empty"', false)->assertSee('id="c_kitchen"', false)
+            ->assertSee('uji coba')->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_parking"', false);
+        $this->actingAs($user)->get('/laporan?cam=9')->assertOk()->assertSee('id="n_male"', false);  // unknown = first CCTV
     }
 
     public function test_report_without_dining_camera_opens_on_kitchen_and_hides_dining_sections(): void
     {
         $user = User::factory()->create();
-        $this->ready('D4');
-        $this->camera(1, 'dapur', ['D4']);
+        $this->camera(1, 'dapur', ['D1']);
         $this->actingAs($user)->get('/laporan')->assertOk()
-            ->assertSee('id="c_kitchen"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('data-lokasi="ruang_makan"', false);
+            ->assertSee('id="c_kitchen_staff"', false)->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_kitchen"', false);
     }
 
-    public function test_report_features_of_another_location_do_not_leak_into_the_tab(): void
+    public function test_stats_are_per_cctv_and_kitchen_staff_per_hour(): void
     {
-        $user = User::factory()->create();
-        $this->camera(1, 'ruang_makan', ['R1']);
-        $this->camera(2, 'dapur', ['D4', 'R28']);  // stale code from an older location: only dining cameras count for the dining tab
-        $this->actingAs($user)->get('/laporan')->assertOk()->assertDontSee('id="n_male"', false);
+        $now = CarbonImmutable::parse('2026-11-21 15:00:00');
+        DB::table('table_sessions')->insert([
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-21 12:00:00', 'party_size' => 2],
+            ['camera_id' => 2, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-21 12:30:00', 'party_size' => 3],
+        ]);
+        DB::table('kitchen_staff')->insert([
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 12:00:00', 'people_avg' => 2, 'people_max' => 3],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 12:01:00', 'people_avg' => 4, 'people_max' => 4],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 13:00:00', 'people_avg' => 0, 'people_max' => 0],
+            ['camera_id' => 5, 'minute_at' => '2026-11-21 13:01:00', 'people_avg' => 0, 'people_max' => 0],  // other kitchen
+        ]);
+        DB::table('alerts')->insert([
+            ['camera_id' => 4, 'type' => 'parking_full', 'created_at' => '2026-11-21 11:00:00'],
+            ['camera_id' => 4, 'type' => 'parking_full', 'created_at' => '2026-11-21 13:00:00'],
+        ]);
+        $svc = app(StatsService::class);
+        $this->assertSame(5, $svc->stats('today', $now)['customers']);           // no CCTV given = all
+        $this->assertSame(3, $svc->stats('today', $now, null, 2)['customers']);  // CCTV 2 only
+        $this->assertSame(['meja_1'], array_column($svc->stats('today', $now, null, 1)['tables']->all(), 'table'));
+        $k = $svc->stats('today', $now, null, 3)['kitchen'];
+        $this->assertEqualsWithDelta(3.0, $k['staff_series'][12], 0.01);  // average people in the 12:00 hour
+        $this->assertSame(0.0, (float) $k['staff_series'][13]);
+        $this->assertNull($k['staff_series'][9]);                          // no minutes recorded = no number
+        $this->assertSame(4, $k['staff_max']);
+        $this->assertSame(1, $k['empty_minutes']);                          // CCTV 5's empty minute not counted
+        $this->assertSame(2, $svc->stats('today', $now, null, 4)['parking']['full_alerts']);
+        $this->assertSame(0, $svc->stats('today', $now, null, 3)['parking']['full_alerts']);
+        $this->actingAs(User::factory()->create())->getJson('/stats?range=today&cam=2')->assertOk();
+        $this->actingAs(User::factory()->create())->getJson('/stats?cam=abc')->assertStatus(422);
+    }
+
+    public function test_table_history_is_per_cctv(): void
+    {
+        DB::table('table_sessions')->insert([
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => now()->startOfDay()->addHours(9), 'party_size' => 2],
+            ['camera_id' => 2, 'table_zone' => 'meja_1', 'seated_at' => now()->startOfDay()->addHours(10), 'party_size' => 4],
+        ]);
+        $this->actingAs(User::factory()->create())->getJson('/meja/meja_1?cam=2')->assertOk()
+            ->assertJsonCount(1, 'sessions')->assertJsonPath('sessions.0.party_size', 4);
     }
 }

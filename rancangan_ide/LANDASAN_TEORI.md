@@ -58,7 +58,7 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 | Identifikasi masalah | Manajer restoran tidak tahu jumlah tamu, lama tunggu makanan, meja kosong/terisi | `rancangan_ide/RANCANGAN.md`, `FITUR.md` |
 | Tujuan solusi | Fitur per lokasi (ruang makan R, dapur D, parkiran P), hanya yang benar 80–100% boleh tampil | `dashboard/config/rcis.php` (`ready`) |
 | Desain dan pembuatan | Mesin Python + model YOLO + dashboard Laravel + bot Telegram | `src/rcis/`, `dashboard/` |
-| Demonstrasi | Demo 3 CCTV dari rekaman asli | `scripts/uji.sh demo` |
+| Demonstrasi | Demo 4 CCTV dari rekaman asli | `scripts/uji.sh demo` |
 | Evaluasi | Uji akurasi dengan ground truth manual, metrik model | bagian 5 dokumen ini |
 | Perbaikan berulang | Model v1 → v4, dataset v3 → v7, aturan pelayan diubah setelah uji | `DOKUMENTATION.md` |
 

@@ -1,4 +1,4 @@
-"""Demo 3 CCTV from video, for Windows, macOS and Linux: same result as `bash scripts/uji.sh demo` on Risky's Mac.
+"""Demo 4 CCTV from video, for Windows, macOS and Linux: same result as `bash scripts/uji.sh demo` on Risky's Mac.
 
     python scripts/demo.py            (Windows: .venv\\Scripts\\python scripts\\demo.py)
     python scripts/demo.py --loop     videos repeat (the same people are counted again each round)
@@ -21,10 +21,27 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "data" / "run"
 # Same videos and zones as scripts/uji.sh demo (rancangan_ide/MULAI_DI_LAPTOP_BARU.md, Drive folder 'deteksi')
-VIDEOS = [ROOT / "data/videos/bababistro/Floor_utama_A5_12", ROOT / "data/videos/uji_18_dapur_guangzhou.mp4",
-          ROOT / "data/videos/uji_16_parkir_mobil_jepang.mp4"]
-CAMERAS = ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R18", "R19", "R28"]),
-           (2, "dapur", ["D1", "D2"]), (3, "parkiran", ["P1", "P2", "P3", "P8"]))
+# 4 CCTVs (user 2026-12-03): 1 dining Baba Bistro (12 Jul test day), 2 dining Social Monkey (ch14 entrance, 7 Nov;
+# downloaded by hand from the team Drive, skipped until it is there), 3 kitchen, 4 parking. scripts/uji.sh reads these too.
+VIDEOS = [ROOT / "data/videos/bababistro/Floor_utama_A5_12", ROOT / "data/videos/socialmonkey_ch14",
+          ROOT / "data/videos/uji_18_dapur_guangzhou.mp4", ROOT / "data/videos/uji_16_parkir_mobil_jepang.mp4"]
+OPTIONAL = {2}  # demo still starts without the Social Monkey clips
+DINING = ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R18", "R19", "R28"]
+CAMERAS = ((1, "ruang_makan", DINING), (2, "ruang_makan", DINING),
+           (3, "dapur", ["D1", "D2", "D3", "D4"]), (4, "parkiran", ["P1", "P2", "P3", "P8"]))
+
+
+def apply_layout(cur, ph: str = "%s") -> None:
+    """Demo CCTVs 1-4 get their demo location. Ticks chosen in the web stay while the location is the same;
+    a CCTV whose location changed (old 3-CCTV demo: 2 = kitchen) gets the demo ticks of its new location."""
+    for cam, loc, feats in CAMERAS:
+        cur.execute(f"SELECT location FROM cameras WHERE id = {ph}", (cam,))
+        row = cur.fetchone()
+        if row is None:
+            cur.execute(f"INSERT INTO cameras (id, location, features, updated_at) VALUES ({ph}, {ph}, {ph}, CURRENT_TIMESTAMP)",
+                        (cam, loc, json.dumps(feats)))
+        elif row[0] != loc:
+            cur.execute(f"UPDATE cameras SET location = {ph}, features = {ph} WHERE id = {ph}", (loc, json.dumps(feats), cam))
 
 
 def zones_without_tables(src: Path, dst: Path) -> Path:
@@ -37,10 +54,12 @@ def zones_without_tables(src: Path, dst: Path) -> Path:
 
 
 def engine_commands(python: str, dining_zones: Path, empty_zones: Path, loop: bool) -> list:
-    """CCTV 1 dining room, 2 kitchen (whole image), 3 parking (slots + gate); --stride 3 = lighter for 2 and 3."""
-    zones = [dining_zones, empty_zones, ROOT / "configs/demo_parkiran_mobil.yaml"]
+    """CCTV 1+2 dining rooms, 3 kitchen (whole image), 4 parking (slots + gate); --stride 3 = lighter for 2-4."""
+    zones = [dining_zones, empty_zones, empty_zones, ROOT / "configs/demo_parkiran_mobil.yaml"]
     cmds = []
     for n, video in enumerate(VIDEOS, start=1):
+        if n in OPTIONAL and not video.exists():
+            continue
         cmd = [python, "-m", "rcis.cli", "--camera", str(n), "--video", str(video), "--realtime", "--web",
                "--zones", str(zones[n - 1])]
         cmds.append(cmd + (["--stride", "3"] if n > 1 else []) + (["--loop"] if loop else []))
@@ -64,9 +83,7 @@ def _prepare_database() -> None:
     for t in ANALYTICS_TABLES:
         cur.execute(f"DELETE FROM {t}")
     cur.execute("INSERT IGNORE INTO users SELECT * FROM rcis.users")  # same login as your own dashboard
-    for cam, loc, feats in CAMERAS:  # only CCTVs not set yet: choices made in the web stay
-        cur.execute("INSERT IGNORE INTO cameras (id, location, features, updated_at) VALUES (%s, %s, %s, NOW())",
-                    (cam, loc, json.dumps(feats)))
+    apply_layout(cur)
     c.commit()
     c.close()
     print("Database rcis_demo siap (data asli di rcis tidak disentuh)")
@@ -75,12 +92,12 @@ def _prepare_database() -> None:
 def main() -> int:
     os.chdir(ROOT)
     loop = "--loop" in sys.argv
-    missing = [str(v.relative_to(ROOT)) for v in VIDEOS if not v.exists()]
+    missing = [str(v.relative_to(ROOT)) for n, v in enumerate(VIDEOS, 1) if not v.exists() and n not in OPTIONAL]
     if missing:
         print("Video demo belum ada:", ", ".join(missing), "\nJalankan dulu: python scripts/ambil_data.py")
         return 1
     # demo database for everything started from here; real env vars win over .env in both Python and Laravel
-    os.environ.update(RCIS_MYSQL_DATABASE="rcis_demo", DB_DATABASE="rcis_demo", RCIS_DEMO="1", RCIS_CAMERAS="3",
+    os.environ.update(RCIS_MYSQL_DATABASE="rcis_demo", DB_DATABASE="rcis_demo", RCIS_DEMO="1", RCIS_CAMERAS="4",
                       PYTHONPATH=str(ROOT / "src"))
     sys.path.insert(0, str(ROOT / "src"))
     from rcis.config.settings import load_dotenv
@@ -99,10 +116,12 @@ def main() -> int:
 
     start(["php", "artisan", "serve", "--no-reload", "--host=0.0.0.0", "--port=8080"], "dashboard.log", ROOT / "dashboard")
     start(["php", "artisan", "rcis:bot"], "bot.log", ROOT / "dashboard")
-    engines = [start(cmd, f"cctv{n}.log") for n, cmd in enumerate(engine_commands(sys.executable, dining, empty, loop), 1)]
+    if not VIDEOS[1].exists():
+        print(f"CCTV 2 (Social Monkey) dilewati: folder {VIDEOS[1].relative_to(ROOT)} belum ada (unduh klip ch14 dari Drive tim)")
+    engines = [start(cmd, f"cctv{cmd[cmd.index('--camera') + 1]}.log") for cmd in engine_commands(sys.executable, dining, empty, loop)]
     print("=" * 60)
     print(" Dashboard : http://localhost:8080 (login = akun admin di dashboard/.env)")
-    print(" Log       : data/run/ (dashboard.log, bot.log, cctv1.log, cctv2.log, cctv3.log)")
+    print(" Log       : data/run/ (dashboard.log, bot.log, cctv1.log … cctv4.log)")
     print(" Berhenti  : Ctrl+C")
     print("=" * 60)
     try:

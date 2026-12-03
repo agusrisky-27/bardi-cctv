@@ -128,6 +128,19 @@ CREATE TABLE IF NOT EXISTS `kitchen_plates` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `kitchen_staff` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `minute_at` datetime NOT NULL,
+  `people_avg` double NOT NULL,
+  `people_max` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `kitchen_staff_camera_id_index` (`camera_id`),
+  KEY `kitchen_staff_minute_at_index` (`minute_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `line_crossings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
@@ -285,4 +298,4 @@ CREATE TABLE IF NOT EXISTS `zone_events` (
 
 
 -- Tandai migration sudah jalan, supaya `php artisan migrate` tidak membuat ulang tabel.
-INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1),(7,'2026_11_20_000000_cameras_table',1),(8,'2026_11_20_000001_live_vehicle_counts',1),(9,'2026_11_21_000000_kitchen_parking_age',1),(10,'2026_11_23_000000_camera_id_and_cleaning',1),(11,'2026_11_23_000001_line_crossing_role',1),(12,'2026_11_25_000000_table_greeted_at',1);
+INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1),(7,'2026_11_20_000000_cameras_table',1),(8,'2026_11_20_000001_live_vehicle_counts',1),(9,'2026_11_21_000000_kitchen_parking_age',1),(10,'2026_11_23_000000_camera_id_and_cleaning',1),(11,'2026_11_23_000001_line_crossing_role',1),(12,'2026_11_25_000000_table_greeted_at',1),(13,'2026_12_03_000000_kitchen_staff',1);

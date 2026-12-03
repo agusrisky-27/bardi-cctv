@@ -185,8 +185,10 @@
     $f = $c['features'];
     $loc = $c['location'];
     // numbers in the "now" strip per ticked feature
-    $cols = array_sum(array_intersect_key(['R2' => $staff ? 2 : 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P8' => 3], array_flip($f)));
+    $cols = array_sum(array_intersect_key(['R2' => $staff ? 2 : 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P2' => 1, 'P8' => 3], array_flip($f)));
     $plan = in_array('R4', $f, true);
+    // 'uji coba' features (config rcis.features trial): shown, but numbers are not proven yet
+    $uji = fn (string $code) => in_array($code, $trial, true) ? ' <span class="tag trial">uji coba</span>' : '';
   @endphp
   <div class="campanel" data-campanel="{{ $c['id'] }}" data-engine="{{ $c['engine'] }}" @if ($c['id'] !== $active) hidden @endif>
     @if (! $loc)
@@ -215,7 +217,7 @@
     @if (in_array('P3', $f, true))
     <div class="banner full" data-live="full_banner" hidden>
       @include('icon', ['n' => 'alert'])
-      <div><b>Parkir penuh</b><span>Semua slot terisi. Peringatan juga dikirim ke Telegram.</span></div>
+      <div><b>Parkir penuh{!! $uji('P3') !!}</b><span>Semua slot terisi. Peringatan juga dikirim ke Telegram.</span></div>
     </div>
     @endif
 
@@ -230,10 +232,11 @@
         <div style="--c: var(--blue)"><div class="v num" data-live="veh_mobil">-</div><div class="l"><i></i>Mobil</div></div>
         <div style="--c: var(--saffron)"><div class="v num" data-live="veh_besar">-</div><div class="l"><i></i>Bus / truk</div></div>
       @endif
+      @if (in_array('P2', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="slot_used">-</div><div class="l"><i></i>Slot parkir terisi{!! $uji('P2') !!}</div><div class="hint">Slot terisi / total slot.</div></div>@endif
       @if (in_array('D1', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Pegawai di dapur</div></div>@endif
       @if (in_array('D2', $f, true))<div data-live="empty_cell"><div class="v num" data-live="kitchen_empty">-</div><div class="l">Menit dapur kosong</div></div>@endif
       @if (in_array('D3', $f, true))
-        <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar</div></div>
+        <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar{!! $uji('D3') !!}</div></div>
         <div data-live="plate_cell"><div class="v num" data-live="plate_wait_max">-</div><div class="l">Menit piring terlama</div></div>
       @endif
       @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div><div class="hint">Meja terisi / total meja.</div></div>@endif
@@ -437,25 +440,28 @@ function renderPlan(p, tables, on) {  // floor plan (where the tables are) + sta
   }).join('');
 }
 
-async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Hari ini
-  if (!document.querySelector('[data-today]')) return;
-  try {
-    const r = await fetch(`${@json(route('stats'))}?range=today`, {cache: 'no-store', headers: {Accept: 'application/json'}});
-    if (!r.ok) return;
-    const s = await r.json(), pk = s.parking || {};
-    const sum = o => Object.values(o || {}).reduce((x, y) => x + y, 0);
-    const mix = o => Object.entries(o || {}).map(([k, v]) => `${v} ${k}`).join(' · ') || 'belum ada';
-    document.querySelectorAll('[data-today="veh_in"]').forEach(el => tween(el, sum(pk.in)));
-    document.querySelectorAll('[data-today="veh_out"]').forEach(el => tween(el, sum(pk.out)));
-    document.querySelectorAll('[data-today-mix="in"]').forEach(el => el.textContent = mix(pk.in));
-    document.querySelectorAll('[data-today-mix="out"]').forEach(el => el.textContent = mix(pk.out));
-    const put = (k, v) => document.querySelectorAll(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
-    put('visitors', s.visitors); put('customers', s.customers); put('parties', s.parties);
-    // no door line yet: counted from people's tracks after they leave, so an estimate (an ID switch can count twice)
-    document.querySelectorAll('[data-today-hint="visitors"]').forEach(el => el.textContent = s.visitors_source === 'pintu'
-      ? 'Lewat garis pintu sejak 00:00, termasuk yang tidak duduk; pelayan tidak dihitung.'
-      : 'Perkiraan dari jejak orang sejak 00:00 (garis pintu belum digambar); tercatat setelah orang keluar.');
-  } catch (e) { /* keep the last numbers */ }
+async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Hari ini, per CCTV
+  for (const p of document.querySelectorAll('[data-campanel]')) {
+    if (!p.querySelector('[data-today]')) continue;
+    try {
+      const r = await fetch(`${@json(route('stats'))}?range=today&cam=${p.dataset.campanel}`, {cache: 'no-store', headers: {Accept: 'application/json'}});
+      if (!r.ok) continue;
+      const s = await r.json(), pk = s.parking || {};
+      const sum = o => Object.values(o || {}).reduce((x, y) => x + y, 0);
+      const mix = o => Object.entries(o || {}).map(([k, v]) => `${v} ${k}`).join(' · ') || 'belum ada';
+      const all = sel => p.querySelectorAll(sel);
+      all('[data-today="veh_in"]').forEach(el => tween(el, sum(pk.in)));
+      all('[data-today="veh_out"]').forEach(el => tween(el, sum(pk.out)));
+      all('[data-today-mix="in"]').forEach(el => el.textContent = mix(pk.in));
+      all('[data-today-mix="out"]').forEach(el => el.textContent = mix(pk.out));
+      const put = (k, v) => all(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
+      put('visitors', s.visitors); put('customers', s.customers); put('parties', s.parties);
+      // no door line yet: counted from people's tracks after they leave, so an estimate (an ID switch can count twice)
+      all('[data-today-hint="visitors"]').forEach(el => el.textContent = s.visitors_source === 'pintu'
+        ? 'Lewat garis pintu sejak 00:00, termasuk yang tidak duduk; pelayan tidak dihitung.'
+        : 'Perkiraan dari jejak orang sejak 00:00 (garis pintu belum digambar); tercatat setelah orang keluar.');
+    } catch (e) { /* keep the last numbers */ }
+  }
 }
 loadToday(); setInterval(loadToday, 60000);
 
@@ -502,6 +508,8 @@ async function loadLive() {
     part(p, 'plate_cell')?.classList.toggle('warn', on && mins(veh.plate_wait_max) >= PLATE_LATE);
     const banner = part(p, 'full_banner');
     if (banner) banner.hidden = !(on && veh.full);
+    const slot = part(p, 'slot_used');
+    if (slot) slot.innerHTML = !on ? '-' : veh.slot_total ? `${veh.slot_used ?? 0}<small>/${veh.slot_total}</small>` : (veh.slot_used ?? 0);
     setText(p, 'tables_free', on && total ? tables.filter(t => t.status === 'kosong').length : '-');
     renderTasks(p, tables, on);
     renderPlan(p, tables, on);

@@ -51,20 +51,21 @@ return [
             'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan', 'ready' => false],
             'R28' => ['label' => 'Gender (laki-laki / perempuan) dan kelompok usia (anak-anak / dewasa)', 'show' => 'laporan'],
             // ready=false = "Sedang dikembangkan": listed but cannot be ticked, hidden from Beranda/Laporan/Telegram.
+            // trial=true = "uji coba" (user 2026-12-03): shown everywhere with an 'uji coba' tag; numbers not proven yet.
             // Features ready in Laporan/Beranda: people, tables free/taken, time seated, party size, gender/age (R28).
             'R15' => ['label' => 'Laporan bersih meja sesuai jadwal, dengan foto bukti', 'show' => 'telegram', 'ready' => false],
         ],
         'dapur' => [
             'D1' => ['label' => 'Pegawai di dapur sekarang', 'show' => 'beranda'],
             'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'beranda'],
-            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda', 'ready' => false],
-            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan', 'ready' => false],
+            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda', 'trial' => true],
+            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan', 'trial' => true],
         ],
         'parkiran' => [
             'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],
             // P2/P3 hidden (user 2026-11-26): slot boxes confused people; parking = counting vehicles in/out (P1, P8)
-            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'beranda', 'ready' => false],
-            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda', 'ready' => false],
+            'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'beranda', 'trial' => true],
+            'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda', 'trial' => true],
             'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'laporan'],
         ],
     ],

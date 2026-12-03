@@ -4,9 +4,8 @@
 #   bash scripts/uji.sh                         kamera (RTSP dari .env), database ASLI `rcis`, semua CCTV aktif
 #   bash scripts/uji.sh video FILE.mp4 [--loop] video sekali putar, database `rcis_demo`
 #   bash scripts/uji.sh video FOLDER       folder klip DVR (ch16_YYYYMMDDhhmmss.mp4): urut nama, jam dari nama file, `rcis_demo`
-#   bash scripts/uji.sh demo [--loop]           3 CCTV dari video contoh (1 ruang makan, 2 dapur, 3 parkiran), `rcis_demo`
+#   bash scripts/uji.sh demo [--loop]           4 CCTV dari video contoh (1+2 ruang makan, 3 dapur, 4 parkiran), `rcis_demo`
 #   RCIS_DEMO_KEEP=1 bash scripts/uji.sh demo  sama, tapi rcis_demo TIDAK dikosongkan (data hari sebelumnya tetap untuk Laporan 'Kemarin')
-#   RCIS_PREVIEW=D3,D4 bash scripts/uji.sh demo  sama, plus fitur yang belum teruji (piring dapur) ikut tampil untuk dilihat
 #
 # Video/demo TIDAK pernah menulis ke `rcis`: `rcis_demo` dikosongkan setiap mulai (akun login disalin dari `rcis`).
 # Video diputar sekali (video yang diulang membuat orang yang sama dihitung lagi); --loop = tetap diulang.
@@ -93,20 +92,24 @@ PY
 # (roadside-station car park Japan), see rancangan_ide/MULAI_DI_LAPTOP_BARU.md 7.2. Kitchen (29 Nov): real CCTV above the
 # wok line of a big Guangzhou kitchen (YouTube 2rCNT-8i0S0, 16.7 min, same camera, some time jumps); the bento shop
 # broadcast was dropped (half the picture is broadcast banners, no kitchen work). No pass counter in view: D1 + D2 only.
-DEMO=(data/videos/bababistro/Floor_utama_A5_12 data/videos/uji_18_dapur_guangzhou.mp4 data/videos/uji_16_parkir_mobil_jepang.mp4)
+# 4 CCTVs since 2026-12-03 (user): 1 + 2 dining rooms (Baba Bistro, Social Monkey ch14 7 Nov), 3 kitchen, 4 parking.
+# Same list as VIDEOS in scripts/demo.py. CCTV 2 is skipped until its clips are downloaded from the team Drive.
+DEMO=(data/videos/bababistro/Floor_utama_A5_12 data/videos/socialmonkey_ch14 data/videos/uji_18_dapur_guangzhou.mp4 data/videos/uji_16_parkir_mobil_jepang.mp4)
 if [ "${1:-}" = "demo" ]; then
-  for v in "${DEMO[@]}"; do [ -e "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/MULAI_DI_LAPTOP_BARU.md langkah 7.2)"; exit 1; }; done
-  export RCIS_CAMERAS=3  # dashboard shows 3 tabs
-  # Settings only for CCTVs not set yet in the web (INSERT IGNORE): the owner's own choice always wins.
+  for i in 0 2 3; do v=${DEMO[$i]}; [ -e "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/MULAI_DI_LAPTOP_BARU.md langkah 7.2)"; exit 1; }; done
+  [ -e "${DEMO[1]}" ] || echo "CCTV 2 (Social Monkey) dilewati: folder ${DEMO[1]} belum ada (unduh klip ch14 dari Drive tim)"
+  export RCIS_CAMERAS=4  # dashboard shows 4 tabs
+  # Demo location per CCTV (scripts/demo.py apply_layout): ticks chosen in the web stay while the location is the same.
   .venv/bin/python - <<'PY'
-import json, os, sys; sys.path.insert(0, "src")
+import sys; sys.path[:0] = ["src", "scripts"]
 from rcis.config.settings import load_dotenv; load_dotenv()
 from rcis.storage import Storage
+from demo import apply_layout
 s = Storage.from_env(); cur = s.conn.cursor()
-for cam, loc, feats in ((1, "ruang_makan", ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R18", "R19", "R28"]), (2, "dapur", ["D1", "D2"] + [c for c in os.environ.get("RCIS_PREVIEW", "").split(",") if c in ("D3", "D4")]), (3, "parkiran", ["P1", "P2", "P3", "P8"])):
-    cur.execute("INSERT IGNORE INTO cameras (id, location, features, updated_at) VALUES (%s, %s, %s, NOW())", (cam, loc, json.dumps(feats)))
+assert s._settings["database"] == "rcis_demo"
+apply_layout(cur)
 s.conn.commit(); s.close()
-print("Demo: CCTV 1 ruang makan, 2 dapur, 3 parkiran (pengaturan yang sudah ada di web tidak diubah)")
+print("Demo: CCTV 1 dan 2 ruang makan, 3 dapur, 4 parkiran")
 PY
   SRC=(--video "${DEMO[0]}" ${LOOP[@]+"${LOOP[@]}"} --realtime)
 elif [ "${1:-}" = "video" ]; then
@@ -141,15 +144,17 @@ env_val() { grep -E "^$1=" "$PWD/.env" | tail -1 | cut -d= -f2- | sed 's/^"//;s/
 TG_TOKEN=$(env_val TELEGRAM_TOKEN); TG_CHAT=$(env_val TELEGRAM_CHAT_ID)
 (cd dashboard && exec env TELEGRAM_TOKEN="$TG_TOKEN" TELEGRAM_CHAT_ID="$TG_CHAT" php artisan rcis:bot >"$R/bot.log" 2>&1) &
 BOT_PID=$!
-if [ "${1:-}" = "demo" ]; then  # CCTV 2 and 3 in the background, CCTV 1 in front; --stride 3 = lighter for the fanless Mac
+if [ "${1:-}" = "demo" ]; then  # CCTV 2-4 in the background, CCTV 1 in front; --stride 3 = lighter for the fanless Mac
   printf 'coordinate_format: normalized\nzones: []\n' >"$R/zones_kosong.yaml"  # no restaurant doors/zones there
-  DEMO_ZONES=("" "$R/zones_kosong.yaml" configs/demo_parkiran_mobil.yaml)  # kitchen: whole image; parking: slots + gate of uji_16
-  for n in 2 3; do
+  # dining 2: tables found by the model; kitchen: whole image; parking: slots + gate of uji_16
+  DEMO_ZONES=("" "$R/zones_kosong.yaml" "$R/zones_kosong.yaml" configs/demo_parkiran_mobil.yaml)
+  for n in 2 3 4; do
+    [ -e "${DEMO[$((n - 1))]}" ] || continue
     PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" ${LOOP[@]+"${LOOP[@]}"} --realtime --stride 3 --web \
       --zones "${DEMO_ZONES[$((n - 1))]}" >"$R/cctv$n.log" 2>&1 &
     DEMO_PIDS="${DEMO_PIDS:-} $!"; CAM_PID[$n]=$!
   done
-  echo " Log CCTV 2/3 : data/run/cctv2.log, data/run/cctv3.log"
+  echo " Log CCTV 2-4 : data/run/cctv2.log … data/run/cctv4.log"
 fi
 for n in $CAMS_OTHER; do
   PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --rtsp --web >"$R/cctv$n.log" 2>&1 &
@@ -174,7 +179,7 @@ if [ "${1:-}" = "demo" ]; then
       a=$(cat "$R/demo_active" 2>/dev/null || echo 1)
       [ "$a" = "$last" ] && continue
       last=$a
-      for n in 1 2 3; do
+      for n in 1 2 3 4; do
         [ -n "${CAM_PID[$n]:-}" ] || continue
         if [ "$n" = "$a" ]; then kill -CONT "${CAM_PID[$n]}" 2>/dev/null; else kill -STOP "${CAM_PID[$n]}" 2>/dev/null; fi
       done

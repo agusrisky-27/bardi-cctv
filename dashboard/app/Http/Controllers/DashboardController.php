@@ -45,6 +45,7 @@ class DashboardController extends Controller
             'locations' => config('rcis.locations'),
             'catalog' => config('rcis.features'),
             'kitchenVideo' => is_file((string) config('rcis.kitchen_video')),
+            'trial' => self::trial(),
         ]);
     }
 
@@ -75,6 +76,12 @@ class DashboardController extends Controller
         return array_values(array_diff(self::ready($codes), ['R1']));
     }
 
+    /** Features shown with an "uji coba" tag (config rcis.features trial=true). */
+    public static function trial(): array
+    {
+        return collect(config('rcis.features'))->flatMap(fn ($f) => $f)->filter(fn ($f) => ! empty($f['trial']))->keys()->all();
+    }
+
     /** Ticked features minus the ones hidden until tested (config rcis.features ready=false). */
     public static function ready(array $codes): array
     {
@@ -86,35 +93,49 @@ class DashboardController extends Controller
 
     public function report(Request $request): View
     {
-        // One tab per location that has a CCTV; no CCTV set yet = dining room only (the original single-camera setup)
-        $cams = DB::table('cameras')->whereNotNull('location')->orderBy('id')->get(['id', 'location', 'features']);
-        $tabs = array_intersect_key(config('rcis.locations'), $cams->pluck('location')->flip()->all()) ?: ['ruang_makan' => 'Ruang makan'];
-        $active = is_string($l = $request->query('lokasi')) && isset($tabs[$l]) ? $l : array_key_first($tabs);
-        // Sections of this tab only when one of its CCTVs has that feature ticked
-        $codes = $cams->where('location', $active)->flatMap(fn ($c) => json_decode($c->features, true) ?: [])->unique()->all();
+        // One tab per CCTV that has a location (user 2026-12-03: two dining CCTVs each get their own numbers);
+        // no CCTV set yet = CCTV 1 as dining room (the original single-camera setup)
+        $cams = DB::table('cameras')->whereNotNull('location')->orderBy('id')->get(['id', 'location', 'features', 'name'])->keyBy('id');
+        if ($cams->isEmpty()) {
+            $cams = collect([1 => (object) ['id' => 1, 'location' => 'ruang_makan', 'features' => '[]', 'name' => null]]);
+        }
+        $locations = config('rcis.locations');
+        $tabs = $cams->map(fn ($c) => 'CCTV '.$c->id.' · '.($c->name ?: ($locations[$c->location] ?? $c->location)))->all();
+        $cam = (int) $request->query('cam', 0);
+        $cam = isset($tabs[$cam]) ? $cam : array_key_first($tabs);
+        $active = $cams[$cam]->location;
+        // Sections of this tab only when this CCTV has that feature ticked
+        $codes = json_decode($cams[$cam]->features, true) ?: [];
         $ticked = self::reported($codes);
         // R1 total only (one summary card): its hourly door chart stays off the Laporan (user 2026-12-02)
         $visitorsOn = $active === 'ruang_makan' && in_array('R1', self::ready($codes), true);
 
         $range = is_string($r = $request->query('range')) && isset(StatsService::RANGES[$r]) ? $r : array_key_first(StatsService::RANGES);  // kept when switching tabs
 
-        $camOf = $cams->groupBy('location')->map(fn ($c) => $c->first()->id)->all();  // uji.sh demo: which engine to run
-        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'visitorsOn' => $visitorsOn, 'tabs' => $tabs, 'active' => $active, 'camOf' => $camOf]);
+        return view('report', ['ranges' => StatsService::RANGES, 'range' => $range, 'ticked' => $ticked, 'visitorsOn' => $visitorsOn,
+            'tabs' => $tabs, 'active' => $active, 'cam' => $cam, 'trial' => self::trial()]);
     }
 
     /** "Simpan PDF": the dining report as a tidy document (tables like a spreadsheet), printed by the browser. */
     public function reportPdf(Request $request, StatsService $service): View
     {
         $range = $this->range($request);
-        $ticked = self::reported(DB::table('cameras')->where('location', 'ruang_makan')->pluck('features')
-            ->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
+        $cam = $this->cam($request);  // the Laporan tab's CCTV; none = all dining CCTVs together
+        $ticked = self::reported(DB::table('cameras')->where('location', 'ruang_makan')->when($cam, fn ($q) => $q->where('id', $cam))
+            ->pluck('features')->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
 
-        return view('report-pdf', ['s' => $service->stats($range), 'rangeLabel' => StatsService::RANGES[$range], 'ticked' => $ticked]);
+        return view('report-pdf', ['s' => $service->stats($range, null, null, $cam), 'rangeLabel' => StatsService::RANGES[$range], 'ticked' => $ticked]);
     }
 
     public function stats(Request $request, StatsService $service): JsonResponse
     {
-        return response()->json($service->stats($this->range($request)));
+        return response()->json($service->stats($this->range($request), null, null, $this->cam($request)));
+    }
+
+    /** ?cam=N: one CCTV's numbers; none = all CCTVs together. */
+    private function cam(Request $request): ?int
+    {
+        return $request->validate(['cam' => ['nullable', 'integer', 'between:1,'.CameraController::MAX]])['cam'] ?? null;
     }
 
     /** uji.sh demo: remember which CCTV someone is looking at; uji.sh runs only that engine (the rest are paused). */
@@ -132,6 +153,7 @@ class DashboardController extends Controller
         [$start, $end] = $service->bounds($this->range($request));
 
         return response()->json(['table' => $table, 'sessions' => DB::table('table_sessions')
+            ->when($this->cam($request), fn ($q, $cam) => $q->where('camera_id', $cam))  // meja_1 exists on every dining CCTV
             ->where('table_zone', $table)->where('seated_at', '>=', $start)->where('seated_at', '<', $end)
             ->orderBy('seated_at')->get(['seated_at', 'food_arrived_at', 'wait_seconds', 'left_at', 'party_size'])]);
     }

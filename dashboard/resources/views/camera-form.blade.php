@@ -20,7 +20,7 @@
         <label class="check @unless ($ready) is-ongoing @endunless">
           <input type="checkbox" name="features[]" value="{{ $code }}"@unless ($ready) disabled @endunless @checked($ready && $c['location'] === $loc && in_array($code, $c['features'], true))>
           <span>{{ $f['label'] }}</span>
-          @if (! $ready)<span class="tag">Sedang dikembangkan</span>@elseif ($f['show'] === 'laporan')<span class="tag">Di Laporan</span>@endif
+          @if (! $ready)<span class="tag">Sedang dikembangkan</span>@elseif (! empty($f['trial']))<span class="tag trial">Uji coba</span>@elseif ($f['show'] === 'laporan')<span class="tag">Di Laporan</span>@endif
         </label>
       @endforeach
     </fieldset>

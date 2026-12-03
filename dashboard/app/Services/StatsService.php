@@ -47,13 +47,17 @@ class StatsService
         return [$start->format('Y-m-d H:i:s'), $end->format('Y-m-d H:i:s'), $bucket];
     }
 
-    /** @param  array{0: string, 1: string}|null  $window  own start/end, used for the previous period (U9) */
-    public function stats(string $range, ?CarbonImmutable $now = null, ?array $window = null): array
+    /**
+     * @param  array{0: string, 1: string}|null  $window  own start/end, used for the previous period (U9)
+     * @param  int|null  $camera  one CCTV only (Laporan tab per CCTV, 2026-12-03); null = all CCTVs together
+     */
+    public function stats(string $range, ?CarbonImmutable $now = null, ?array $window = null, ?int $camera = null): array
     {
         [$start, $end, $bucket] = $this->bounds($range, $now);
-        $previous = $window ? null : $this->previous($range, $now ?? CarbonImmutable::now(), $start, $end);
+        $previous = $window ? null : $this->previous($range, $now ?? CarbonImmutable::now(), $start, $end, $camera);
         [$start, $end] = $window ?? [$start, $end];
-        $in = fn (string $table, string $col) => DB::table($table)->where($col, '>=', $start)->where($col, '<', $end);
+        $in = fn (string $table, string $col) => DB::table($table)->where($col, '>=', $start)->where($col, '<', $end)
+            ->when($camera, fn ($q) => $q->where('camera_id', $camera));
 
         $visits = $in('visits', 'entered_at')->where('role', 'customer')
             ->get(['entered_at', 'exited_at', 'entry_side', 'gender_est', 'age_est', 'total_seconds']);
@@ -76,6 +80,7 @@ class StatsService
             : $visits->countBy(fn ($v) => $key($v->entered_at));
         $perBucket = fn (Collection $rows, string $col) => array_map(fn ($l) => $rows->countBy(fn ($r) => $key($r->$col))->get($l, 0), $labels);
         $plates = $in('kitchen_plates', 'picked_at')->get(['picked_at', 'wait_seconds']);
+        $staff = $in('kitchen_staff', 'minute_at')->get(['minute_at', 'people_avg', 'people_max']);  // one row per minute
         $vehicles = $in('vehicle_crossings', 'crossed_at')->get(['vehicle', 'direction', 'crossed_at']);
         $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
             : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
@@ -109,9 +114,17 @@ class StatsService
                 ['unknown' => $visits->whereNotIn('age_est', array_merge(...array_values(self::AGE_STORED)))->count()]),
             // Kitchen pass (D3 / D4): plates taken by a waiter, per hour/day by the time they left the pass
             'kitchen' => ['plates' => $plates->count(), 'avg_wait_seconds' => $avgOrNull($plates, 'wait_seconds'),
-                'series' => $perBucket($plates, 'picked_at')],
+                'series' => $perBucket($plates, 'picked_at'),
+                // D1: average people per hour/day (null = no minute recorded); D2: minutes nobody was seen
+                'staff_series' => array_map(fn ($l) => ($v = $staff->filter(fn ($r) => $key($r->minute_at) === $l)->avg('people_avg')) === null
+                    ? null : round((float) $v, 1), $labels),
+                'staff_avg' => $avgOrNull($staff, 'people_avg'),
+                'staff_max' => $staff->isEmpty() ? null : (int) $staff->max('people_max'),
+                'empty_minutes' => $staff->where('people_max', 0)->count(),
+                'empty_series' => $perBucket($staff->where('people_max', 0), 'minute_at')],
             // Parking gate (P1): vehicles in / out, per type and per hour/day
             'parking' => [
+                'full_alerts' => $in('alerts', 'created_at')->where('type', 'parking_full')->count(),  // P3
                 'in' => $vehicles->where('direction', 'in')->countBy('vehicle')->sortDesc()->all(),
                 'out' => $vehicles->where('direction', 'out')->countBy('vehicle')->sortDesc()->all(),
                 'series' => ['in' => $perBucket($vehicles->where('direction', 'in'), 'crossed_at'),
@@ -231,11 +244,11 @@ class StatsService
      * U9: the same numbers for the period before. Today/yesterday = same weekday last week (restaurants are busier on
      * some days), 7/30 days = the 7/30 days before. Cut at the same time of day, so a half-finished today is fair.
      */
-    private function previous(string $range, CarbonImmutable $now, string $start, string $end): array
+    private function previous(string $range, CarbonImmutable $now, string $start, string $end, ?int $camera): array
     {
         $back = $range === '30d' ? 30 : 7;
         $to = min(CarbonImmutable::parse($end), $now)->subDays($back);
-        $p = $this->stats($range, $now, [CarbonImmutable::parse($start)->subDays($back)->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')]);
+        $p = $this->stats($range, $now, [CarbonImmutable::parse($start)->subDays($back)->format('Y-m-d H:i:s'), $to->format('Y-m-d H:i:s')], $camera);
 
         return [
             'label' => match ($range) { '7d' => 'dari 7 hari sebelumnya', '30d' => 'dari 30 hari sebelumnya', default => 'dari minggu lalu' },

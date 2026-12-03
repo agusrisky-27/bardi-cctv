@@ -10,8 +10,9 @@ description: >-
 
 ## Langkah pertama
 1. Baca `AGY.md` (tugas berikutnya, urut prioritas) dan `rancangan_ide/STATUS_PROJECT.md`.
-2. `git log --oneline -10` dan `git status`, untuk melihat perubahan terakhir.
-3. Pilih tugas dari `AGY.md`. Kalau user meminta hal lain, kerjakan permintaan user.
+2. Di Mac Risky: kalau ada `data/riwayat/ringkasan_agy.md` (ringkasan seluruh riwayat, lokal, gitignored), baca itu. **Jangan membaca file riwayat `.jsonl` atau seluruh `data/riwayat/`**: 2 Des 2026 satu sesi baca riwayat (100 langkah) menghabiskan kuota mingguan.
+3. `git log --oneline -10` dan `git status`, untuk melihat perubahan terakhir.
+4. Pilih tugas dari `AGY.md`. Kalau user meminta hal lain, kerjakan permintaan user.
 
 ## Peta dokumen
 | Pertanyaan user | Baca |

@@ -94,9 +94,9 @@ PY
 # broadcast was dropped (half the picture is broadcast banners, no kitchen work). No pass counter in view: D1 + D2 only.
 # 4 CCTVs since 2026-12-03 (user): 1 + 2 dining rooms (Baba Bistro, Social Monkey ch14 7 Nov), 3 kitchen, 4 parking.
 # Same list as VIDEOS in scripts/demo.py. CCTV 2 is skipped until its clips are downloaded from the team Drive.
-DEMO=(data/videos/bababistro/Floor_utama_A5_12 data/videos/socialmonkey_ch14 data/videos/uji_18_dapur_guangzhou.mp4 data/videos/uji_16_parkir_mobil_jepang.mp4)
+DEMO=(data/videos/bababistro/Floor_utama_A5_12 data/videos/socialmonkey_ch14 data/videos/dapur_demo data/videos/parkir_demo)
 if [ "${1:-}" = "demo" ]; then
-  for i in 0 2 3; do v=${DEMO[$i]}; [ -e "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/MULAI_DI_LAPTOP_BARU.md langkah 7.2)"; exit 1; }; done
+  for i in 0 2 3; do v=${DEMO[$i]}; [ -e "$v" ] || { echo "Video demo tidak ada: $v (lihat rancangan_ide/MULAI_DI_LAPTOP_BARU.md langkah 7.2; dapur_demo/parkir_demo: .venv/bin/python scripts/buat_klip_demo.py)"; exit 1; }; done
   [ -e "${DEMO[1]}" ] || echo "CCTV 2 (Social Monkey) dilewati: folder ${DEMO[1]} belum ada (unduh klip ch14 dari Drive tim)"
   export RCIS_CAMERAS=4  # dashboard shows 4 tabs
   # Demo location per CCTV (scripts/demo.py apply_layout): ticks chosen in the web stay while the location is the same.
@@ -147,7 +147,7 @@ BOT_PID=$!
 if [ "${1:-}" = "demo" ]; then  # CCTV 2-4 in the background, CCTV 1 in front; --stride 3 = lighter for the fanless Mac
   printf 'coordinate_format: normalized\nzones: []\n' >"$R/zones_kosong.yaml"  # no restaurant doors/zones there
   # dining 2: tables found by the model; kitchen: whole image; parking: slots + gate of uji_16
-  DEMO_ZONES=("" "$R/zones_kosong.yaml" "$R/zones_kosong.yaml" configs/demo_parkiran_mobil.yaml)
+  DEMO_ZONES=("" configs/demo_ruang_makan_sm.yaml "$R/zones_kosong.yaml" configs/demo_parkiran_mobil.yaml)  # = ZONES in scripts/demo.py
   for n in 2 3 4; do
     [ -e "${DEMO[$((n - 1))]}" ] || continue
     PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" ${LOOP[@]+"${LOOP[@]}"} --realtime --stride 3 --web \

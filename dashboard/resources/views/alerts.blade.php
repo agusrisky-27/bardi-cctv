@@ -21,7 +21,7 @@
 @php
   $locs = config('rcis.locations');
   $camName = fn ($n) => 'CCTV '.$n.(isset($cameras[$n], $locs[$cameras[$n]]) ? ' · '.$locs[$cameras[$n]] : '');
-  $zone = fn ($z) => $z === null ? '-' : (preg_match('/^meja_(\d+)$/', $z, $m) ? 'Meja '.$m[1] : $z);
+  $zone = fn ($z) => $z === null ? '-' : (preg_match('/^meja_([\d+]+)$/', $z, $m) ? 'Meja '.$m[1] : $z);
   $camIds = collect(range(1, config('rcis.cameras')))->merge($cameras->keys())->unique()->sort();
 @endphp
 <main class="page">

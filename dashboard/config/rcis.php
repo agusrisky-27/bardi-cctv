@@ -28,6 +28,7 @@ return [
         'no_staff' => 'Tanpa pelayan', 'engine_offline' => 'Mesin offline', 'engine_online' => 'Mesin online lagi',
         'restricted_zone' => 'Area terlarang', 'after_hours' => 'Di luar jam buka', 'loitering' => 'Berlama-lama di area',
         'kitchen_empty' => 'Dapur kosong', 'plate_waiting' => 'Piring menunggu lama', 'parking_full' => 'Parkiran penuh',
+        'parking_after_hours' => 'Kendaraan di luar jam buka', 'table_merged' => 'Meja digabung tamu',
         'cleaning_done' => 'Bersih meja selesai', 'cleaning_missed' => 'Bersih meja terlewat',
     ],
     // live_status older than this = engine is off
@@ -60,6 +61,8 @@ return [
             'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'beranda'],
             'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda', 'trial' => true],
             'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan', 'trial' => true],
+            'D11' => ['label' => 'Jam dapur paling sibuk (rata-rata pegawai per jam)', 'show' => 'laporan'],
+            'D5' => ['label' => 'Lama piring menunggu diambil pelayan', 'show' => 'laporan', 'ready' => false],
         ],
         'parkiran' => [
             'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],
@@ -67,6 +70,8 @@ return [
             'P2' => ['label' => 'Slot parkir terisi atau kosong', 'show' => 'beranda', 'trial' => true],
             'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda', 'trial' => true],
             'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'laporan'],
+            'P9' => ['label' => 'Jam parkir paling ramai (kendaraan masuk)', 'show' => 'laporan'],
+            'P7' => ['label' => 'Kendaraan di parkiran di luar jam buka (peringatan + foto ke Telegram)', 'show' => 'beranda'],
         ],
     ],
 ];

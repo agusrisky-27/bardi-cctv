@@ -116,10 +116,10 @@
 
   <h2>4. Datang berapa orang</h2>
   <table>
-    <thead><tr><th>Ukuran</th><th class="n">Kunjungan meja</th><th class="n">Persen</th></tr></thead>
+    <thead><tr><th>Ukuran</th><th class="n">Kunjungan meja</th></tr></thead>
     <tbody>
       @foreach (\App\Services\StatsService::GROUPS as $k => $label)
-      <tr><td>{{ $label }}</td><td class="n">{{ $s['groups'][$k] }}</td><td class="n">{{ $s['groups']['total'] ? round(100 * $s['groups'][$k] / $s['groups']['total']) : 0 }}%</td></tr>
+      <tr><td>{{ $label }}</td><td class="n">{{ $s['groups'][$k] }}</td></tr>
       @endforeach
     </tbody>
   </table>
@@ -127,19 +127,14 @@
 
   @if ($on('R28'))
   <h2>Gender &amp; kelompok usia pengunjung</h2>
-  @php
-    $gTot = ($s['gender']['male'] ?? 0) + ($s['gender']['female'] ?? 0);
-    $aTot = ($s['age']['anak'] ?? 0) + ($s['age']['dewasa'] ?? 0);
-    $pct = fn ($n, $tot) => $tot ? round(100 * $n / $tot).'%' : '-';
-  @endphp
   <table>
-    <thead><tr><th>Kategori</th><th class="n">Jumlah</th><th class="n">Persen (terbaca)</th></tr></thead>
+    <thead><tr><th>Kategori</th><th class="n">Jumlah</th></tr></thead>
     <tbody>
-      <tr><td>Laki-laki</td><td class="n">{{ $num($s['gender']['male']) }}</td><td class="n">{{ $pct($s['gender']['male'], $gTot) }}</td></tr>
-      <tr><td>Perempuan</td><td class="n">{{ $num($s['gender']['female']) }}</td><td class="n">{{ $pct($s['gender']['female'], $gTot) }}</td></tr>
-      <tr><td>Dewasa</td><td class="n">{{ $num($s['age']['dewasa']) }}</td><td class="n">{{ $pct($s['age']['dewasa'], $aTot) }}</td></tr>
-      <tr><td>Anak-anak</td><td class="n">{{ $num($s['age']['anak']) }}</td><td class="n">{{ $pct($s['age']['anak'], $aTot) }}</td></tr>
-      <tr><td>Tidak terbaca</td><td class="n">{{ $num(max($s['gender']['unknown'], $s['age']['unknown'])) }}</td><td class="n">-</td></tr>
+      <tr><td>Laki-laki</td><td class="n">{{ $num($s['gender']['male']) }}</td></tr>
+      <tr><td>Perempuan</td><td class="n">{{ $num($s['gender']['female']) }}</td></tr>
+      <tr><td>Dewasa</td><td class="n">{{ $num($s['age']['dewasa']) }}</td></tr>
+      <tr><td>Anak-anak</td><td class="n">{{ $num($s['age']['anak']) }}</td></tr>
+      <tr><td>Tidak terbaca</td><td class="n">{{ $num(max($s['gender']['unknown'], $s['age']['unknown'])) }}</td></tr>
     </tbody>
   </table>
   @endif

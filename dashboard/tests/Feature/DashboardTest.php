@@ -162,7 +162,9 @@ class DashboardTest extends TestCase
         $this->assertSame(12, $s['insights'][0]['bucket']);
         $this->assertStringContainsString('jam 12:00–13:00: <b>2 kunjungan meja, 7 orang</b>', $s['insights'][0]['html']);
         $this->assertStringContainsString('Pelanggan duduk <b>9</b>, naik <b>4</b> dari minggu lalu (5)', $s['insights'][1]['html']);
-        $this->assertStringContainsString('rombongan (3+)</b>: 2 dari 3 kunjungan meja (67%)', $s['insights'][2]['html']);
+        $this->assertStringContainsString('rombongan (3+)</b>: 2 dari 3 kunjungan meja.', $s['insights'][2]['html']);  // no % (user 2026-12-03)
+        $this->assertSame(['peak', 'trend', 'group'], array_column(array_slice($s['insights'], 0, 3), 'kind'));
+        $this->assertSame(['12:00–13:00', '▲ 4 pelanggan', 'Rombongan'], array_column(array_slice($s['insights'], 0, 3), 'big'));
         $this->assertStringContainsString('Data masih sedikit (3 kunjungan meja)', end($s['insights'])['html']);
     }
 
@@ -692,6 +694,40 @@ class DashboardTest extends TestCase
         $this->assertSame(0, $svc->stats('today', $now, null, 3)['parking']['full_alerts']);
         $this->actingAs(User::factory()->create())->getJson('/stats?range=today&cam=2')->assertOk();
         $this->actingAs(User::factory()->create())->getJson('/stats?cam=abc')->assertStatus(422);
+    }
+
+    public function test_busiest_kitchen_hour_and_parking_hour_and_after_hours_vehicles(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-21 21:00:00');
+        DB::table('kitchen_staff')->insert([
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 09:00:00', 'people_avg' => 1, 'people_max' => 1],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 12:00:00', 'people_avg' => 3, 'people_max' => 4],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 12:01:00', 'people_avg' => 4, 'people_max' => 4],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 18:00:00', 'people_avg' => 2, 'people_max' => 2],
+        ]);
+        DB::table('vehicle_crossings')->insert([
+            ['camera_id' => 4, 'vehicle' => 'mobil', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 12:10:00'],
+            ['camera_id' => 4, 'vehicle' => 'mobil', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 19:10:00'],
+            ['camera_id' => 4, 'vehicle' => 'motor', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 19:20:00'],
+            ['camera_id' => 4, 'vehicle' => 'motor', 'direction' => 'out', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 12:20:00'],
+            ['camera_id' => 4, 'vehicle' => 'motor', 'direction' => 'out', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 12:30:00'],
+        ]);
+        DB::table('alerts')->insert(['camera_id' => 4, 'type' => 'parking_after_hours', 'created_at' => '2026-11-21 02:00:00']);
+        $svc = app(StatsService::class);
+        $this->assertSame(['hour' => '12', 'avg' => 3.5], $svc->stats('today', $now, null, 3)['kitchen']['peak_hour']);  // D11
+        $p = $svc->stats('today', $now, null, 4)['parking'];
+        $this->assertSame(['hour' => '19', 'count' => 2], $p['peak_hour']);  // P9: vehicles IN, not out
+        $this->assertSame(1, $p['after_hours_alerts']);                     // P7
+        $this->assertNull($svc->stats('today', $now, null, 2)['kitchen']['peak_hour']);  // no data = no hour
+
+        $user = User::factory()->create();
+        $this->camera(3, 'dapur', ['D1', 'D11']);
+        $this->camera(4, 'parkiran', ['P1', 'P9', 'P7', 'P8']);
+        $this->actingAs($user)->get('/laporan?cam=3')->assertOk()->assertSee('id="kitchen_peak"', false);
+        $this->actingAs($user)->get('/laporan?cam=4')->assertOk()->assertSee('id="parking_peak"', false)->assertSee('id="parking_night"', false);
+        $this->actingAs($user)->get('/?cam=4')->assertOk()->assertSee('data-live="night_banner"', false);
+        DB::table('cameras')->where('id', 4)->update(['features' => json_encode(['P1', 'P8'])]);
+        $this->actingAs($user)->get('/?cam=4')->assertOk()->assertDontSee('data-live="night_banner"', false);
     }
 
     public function test_table_history_is_per_cctv(): void

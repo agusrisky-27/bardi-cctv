@@ -4,6 +4,7 @@ Parking CCTV (location "parkiran"): vehicles, never people or number plates (ran
 P1: vehicles over a gate line (zones.yaml `doors`, e.g. "gerbang") -> vehicle_crossings, per type.
 P2: drawn slots (zones.yaml kind "slot") occupied or free.
 P3: parking full (all slots occupied, or parking_capacity vehicles when no slots are drawn), alert once per full spell.
+P7: vehicles while the restaurant is closed, alert (blurred photo) each time more vehicles stay than already reported.
 """
 
 from __future__ import annotations
@@ -37,6 +38,8 @@ class Parking:
         self._at_capacity_t = -1e18  # last time the vehicle count reached parking_capacity
         self._state: Dict[str, dict] = {z.name: {"since": None, "last": -1e18, "occupied": False} for z in self.slots}
         self._full = False
+        self._night = 0  # P7: vehicles already reported since closing (0 while open)
+        self._more_since: Optional[float] = None  # P7: first time more vehicles than reported were seen
 
     def _kind(self, class_id) -> str:
         return VEHICLE_NAMES.get(str(self.names.get(int(class_id), "")), "lain")
@@ -50,7 +53,7 @@ class Parking:
         return self._vehicles_now >= self.cfg.parking_capacity or (
             self._full and self._now - self._at_capacity_t < self.cfg.slot_confirm_seconds)
 
-    def update(self, detections: sv.Detections, t: float) -> List[Alert]:
+    def update(self, detections: sv.Detections, t: float, is_open: bool = True) -> List[Alert]:
         self._vehicles_now, self._now = len(detections), t
         if 0 < self.cfg.parking_capacity <= self._vehicles_now:
             self._at_capacity_t = t
@@ -77,11 +80,23 @@ class Parking:
             elif t - st["last"] > wait:  # gone this long (boxes flicker): free again
                 st["since"], st["occupied"] = None, False
 
+        alerts: List[Alert] = []
         was, self._full = self._full, self.full()
         if self._full and not was:
             what = f"{len(self.slots)} slot terisi" if self.slots else f"{self._vehicles_now} kendaraan"
-            return [("parking_full", f"Parkir penuh ({what})")]
-        return []
+            alerts.append(("parking_full", f"Parkir penuh ({what})"))
+
+        n = self._vehicles_now
+        if is_open:
+            self._night, self._more_since = 0, None
+        elif n <= self._night:
+            self._more_since = None
+        else:  # more vehicles than reported: wait slot_confirm_seconds (a flickering box is not a new car)
+            self._more_since = t if self._more_since is None else self._more_since
+            if t - self._more_since >= wait:
+                self._night, self._more_since = n, None
+                alerts.append(("parking_after_hours", f"Ada {n} kendaraan di parkiran di luar jam buka"))
+        return alerts
 
     def live(self) -> dict:
         """Parking numbers for live_status.counts_json (dashboard P2 / P3)."""
@@ -91,4 +106,5 @@ class Parking:
             slots.append({"name": z.name, "occupied": self._state[z.name]["occupied"],
                           "box": [round(float(x1) / self.w, 4), round(float(y1) / self.h, 4),
                                   round(float(x2) / self.w, 4), round(float(y2) / self.h, 4)]})
-        return {"slots": slots, "slot_total": len(slots), "slot_used": sum(s["occupied"] for s in slots), "full": self._full}
+        return {"slots": slots, "slot_total": len(slots), "slot_used": sum(s["occupied"] for s in slots), "full": self._full,
+                "after_hours": self._night}

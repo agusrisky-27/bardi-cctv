@@ -327,3 +327,42 @@ def test_drawn_tables_replace_detected_ones(tmp_path):
     _feed_tables(a, T0, n=8)  # the model sees the same table (and would normally name it meja_1)
     assert [z.name for z in a.zones if z.kind == "table"] == ["meja_teras"]
     assert a.tables == {}
+
+
+def _tables(*centers) -> sv.Detections:
+    """Tables 200x120 at the given (cx, cy) centers; a (cx, cy, w) tuple sets the width."""
+    boxes = [_box(c[0], c[1], c[2] if len(c) > 2 else 200, 120) for c in centers]
+    return sv.Detections(xyxy=np.array(boxes, dtype=float), confidence=np.full(len(boxes), 0.8),
+                         class_id=np.ones(len(boxes), dtype=int))
+
+
+def _recalibrate(a: RestaurantAnalytics, t: float, tables: sv.Detections) -> float:
+    a.recalibrate()
+    return _feed_tables(a, t, tables=tables)
+
+
+def test_table_put_back_gets_its_old_number(tmp_path):
+    """A table carried away and put back on its spot keeps its number, so its history stays under one name."""
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0, tables=_tables((300, 300), (700, 300)))
+    assert sorted(a.tables) == ["meja_1", "meja_2"]
+    t = _recalibrate(a, t, _tables((300, 300)))  # meja_2 taken away
+    assert list(a.tables) == ["meja_1"]
+    _recalibrate(a, t, _tables((300, 300), (700, 300)))  # and put back
+    assert sorted(a.tables) == ["meja_1", "meja_2"]
+
+
+def test_tables_pushed_together_become_one_merged_table_with_one_alert(tmp_path):
+    """Guests push meja_1 and meja_2 together: one table 'meja_1+2' (one party, not two), noted once in alerts;
+    pulled apart again, both get their own numbers back."""
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0, tables=_tables((400, 500), (610, 500)))
+    assert sorted(a.tables) == ["meja_1", "meja_2"]
+    t = _recalibrate(a, t, _tables((505, 500, 410)))
+    assert list(a.tables) == ["meja_1+2"]
+    t = _recalibrate(a, t, _tables((505, 500, 410)))  # still pushed together: same name, no second alert
+    assert list(a.tables) == ["meja_1+2"]
+    rows = a.storage.conn.execute("SELECT type, zone_name FROM alerts").fetchall()
+    assert rows == [("table_merged", "meja_1+2")]
+    _recalibrate(a, t, _tables((400, 500), (610, 500)))
+    assert sorted(a.tables) == ["meja_1", "meja_2"]

@@ -24,11 +24,14 @@ RUN = ROOT / "data" / "run"
 # 4 CCTVs (user 2026-12-03): 1 dining Baba Bistro (12 Jul test day), 2 dining Social Monkey (ch14 entrance, 7 Nov;
 # downloaded by hand from the team Drive, skipped until it is there), 3 kitchen, 4 parking. scripts/uji.sh reads these too.
 VIDEOS = [ROOT / "data/videos/bababistro/Floor_utama_A5_12", ROOT / "data/videos/socialmonkey_ch14",
-          ROOT / "data/videos/uji_18_dapur_guangzhou.mp4", ROOT / "data/videos/uji_16_parkir_mobil_jepang.mp4"]
+          ROOT / "data/videos/dapur_demo", ROOT / "data/videos/parkir_demo"]
 OPTIONAL = {2}  # demo still starts without the Social Monkey clips
+# CCTV 3 + 4 = clips made by scripts/buat_klip_demo.py (simulated hours): kitchen quiet/busy hours (D11), parking 07/12/18 + 22:30 night (P9, P7)
+ZONES = [None, ROOT / "configs/demo_ruang_makan_sm.yaml", None, ROOT / "configs/demo_parkiran_mobil.yaml"]  # None = per caller
 DINING = ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R18", "R19", "R28"]
-CAMERAS = ((1, "ruang_makan", DINING), (2, "ruang_makan", DINING),
-           (3, "dapur", ["D1", "D2", "D3", "D4"]), (4, "parkiran", ["P1", "P2", "P3", "P8"]))
+# CCTV 2 = entrance + front tables (user 2026-12-03): door line counts R1; no R19, waiters are rarely in view there
+CAMERAS = ((1, "ruang_makan", DINING), (2, "ruang_makan", [c for c in DINING if c != "R19"]),
+           (3, "dapur", ["D1", "D2", "D3", "D4", "D11"]), (4, "parkiran", ["P1", "P2", "P3", "P7", "P8", "P9"]))
 
 
 def apply_layout(cur, ph: str = "%s") -> None:
@@ -54,8 +57,8 @@ def zones_without_tables(src: Path, dst: Path) -> Path:
 
 
 def engine_commands(python: str, dining_zones: Path, empty_zones: Path, loop: bool) -> list:
-    """CCTV 1+2 dining rooms, 3 kitchen (whole image), 4 parking (slots + gate); --stride 3 = lighter for 2-4."""
-    zones = [dining_zones, empty_zones, empty_zones, ROOT / "configs/demo_parkiran_mobil.yaml"]
+    """CCTV 1+2 dining rooms, 3 kitchen (whole image), 4 parking (gate); --stride 3 = lighter for 2-4."""
+    zones = [z or (dining_zones if n == 1 else empty_zones) for n, z in enumerate(ZONES, start=1)]
     cmds = []
     for n, video in enumerate(VIDEOS, start=1):
         if n in OPTIONAL and not video.exists():
@@ -94,7 +97,8 @@ def main() -> int:
     loop = "--loop" in sys.argv
     missing = [str(v.relative_to(ROOT)) for n, v in enumerate(VIDEOS, 1) if not v.exists() and n not in OPTIONAL]
     if missing:
-        print("Video demo belum ada:", ", ".join(missing), "\nJalankan dulu: python scripts/ambil_data.py")
+        print("Video demo belum ada:", ", ".join(missing),
+              "\nJalankan dulu: python scripts/ambil_data.py, lalu python scripts/buat_klip_demo.py")
         return 1
     # demo database for everything started from here; real env vars win over .env in both Python and Laravel
     os.environ.update(RCIS_MYSQL_DATABASE="rcis_demo", DB_DATABASE="rcis_demo", RCIS_DEMO="1", RCIS_CAMERAS="4",

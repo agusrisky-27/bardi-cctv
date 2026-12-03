@@ -1,0 +1,8 @@
+# Demo only: zones for the Social Monkey ch14 "Entrance" clip (CCTV 2 in `bash scripts/uji.sh demo`).
+# Tables are NOT drawn: the restaurant model finds them. Placed on a 7 Nov frame at 8.5 min (grid 0..1).
+# Guests walk in from the open terrace at the back (top of the picture) towards the front tables.
+# start/end order matters: walking DOWN over this line (right-to-left vector) counts as "in" (supervision LineZone).
+coordinate_format: normalized
+zones: []
+doors:
+  - {name: "pintu", start: [0.78, 0.38], end: [0.50, 0.38]}

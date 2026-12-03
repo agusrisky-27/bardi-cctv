@@ -221,6 +221,13 @@
     </div>
     @endif
 
+    @if (in_array('P7', $f, true))
+    <div class="banner full" data-live="night_banner" hidden>
+      @include('icon', ['n' => 'alert'])
+      <div><b>Kendaraan di luar jam buka</b><span><span data-live="night_count">0</span> kendaraan terlihat saat restoran tutup. Foto buram dikirim ke Telegram.</span></div>
+    </div>
+    @endif
+
     @if ($cols)
     <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
       @if (in_array('R2', $f, true))
@@ -508,6 +515,9 @@ async function loadLive() {
     part(p, 'plate_cell')?.classList.toggle('warn', on && mins(veh.plate_wait_max) >= PLATE_LATE);
     const banner = part(p, 'full_banner');
     if (banner) banner.hidden = !(on && veh.full);
+    const night = part(p, 'night_banner');  // P7: the engine sets after_hours only while the restaurant is closed
+    if (night) night.hidden = !(on && veh.after_hours > 0);
+    setText(p, 'night_count', veh.after_hours ?? 0);
     const slot = part(p, 'slot_used');
     if (slot) slot.innerHTML = !on ? '-' : veh.slot_total ? `${veh.slot_used ?? 0}<small>/${veh.slot_total}</small>` : (veh.slot_used ?? 0);
     setText(p, 'tables_free', on && total ? tables.filter(t => t.status === 'kosong').length : '-');

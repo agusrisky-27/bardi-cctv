@@ -28,6 +28,8 @@ def test_four_engines_use_the_uji_sh_demo_videos(tmp_path, monkeypatch):
     assert [c[c.index("--video") + 1] for c in cmds] == [str(v) for v in demo.VIDEOS]
     assert all("--realtime" in c and "--web" in c and "--loop" not in c for c in cmds)
     assert cmds[3][cmds[3].index("--zones") + 1].endswith("demo_parkiran_mobil.yaml")
+    assert cmds[1][cmds[1].index("--zones") + 1].endswith("demo_ruang_makan_sm.yaml")  # CCTV 2: door line (R1)
+    assert cmds[2][cmds[2].index("--zones") + 1] == str(tmp_path / "z2.yaml")             # kitchen: whole image
     assert "--loop" in demo.engine_commands("py", tmp_path / "a", tmp_path / "b", loop=True)[0]
 
 
@@ -50,3 +52,11 @@ def test_demo_layout_replaces_an_old_location_but_keeps_ticks_of_the_same_one():
     assert [rows[n][0] for n in (1, 2, 3, 4)] == ["ruang_makan", "ruang_makan", "dapur", "parkiran"]
     assert rows[1][1] == '["R2"]'                       # owner's ticks kept: same location
     assert "R4" in rows[2][1] and "D1" not in rows[2][1]  # kitchen ticks replaced: CCTV 2 is a dining room now
+
+
+def test_second_dining_cctv_has_a_door_and_no_waiter_alert():
+    feats = {cam: f for cam, _, f in demo.CAMERAS}
+    assert "R19" in feats[1] and "R19" not in feats[2]       # entrance camera: waiters rarely in view
+    assert "D11" in feats[3] and {"P7", "P9"} <= set(feats[4])
+    doors = yaml.safe_load(demo.ZONES[1].read_text())["doors"]
+    assert [d["name"] for d in doors] == ["pintu"]

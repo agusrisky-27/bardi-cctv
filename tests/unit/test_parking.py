@@ -65,3 +65,19 @@ def test_capacity_full_alerts_once_when_one_vehicle_flickers():
     p.update(one, 10.0)
     p.update(one, 13.5)  # below capacity longer than slot_confirm_seconds: really not full any more
     assert not p.live()["full"]
+
+
+def test_vehicles_while_closed_alert_once_per_new_vehicle_and_reset_when_open():
+    p = Parking(AnalyticsConfig(slot_confirm_seconds=3), [], [], NAMES)
+    one, two = [[0, 0, 50, 50]], [[0, 0, 50, 50], [100, 0, 150, 50]]
+    assert p.update(dets(one, [1], [2]), 0, is_open=True) == []
+    assert p.live()["after_hours"] == 0                       # open: parked cars are normal
+    assert p.update(dets(one, [1], [2]), 10, is_open=False) == []  # just closed: wait slot_confirm_seconds
+    alerts = p.update(dets(one, [1], [2]), 14, is_open=False)
+    assert [k for k, _ in alerts] == ["parking_after_hours"] and "1 kendaraan" in alerts[0][1]
+    assert p.live()["after_hours"] == 1
+    assert p.update(dets(one, [1], [2]), 20, is_open=False) == []  # same car still there: no repeat
+    p.update(dets(two, [1, 2], [2, 3]), 30, is_open=False)
+    assert p.update(dets(two, [1, 2], [2, 3]), 34, is_open=False)[0][0] == "parking_after_hours"  # a new vehicle came
+    p.update(dets(two, [1, 2], [2, 3]), 40, is_open=True)
+    assert p.live()["after_hours"] == 0                       # opened again: next closing starts fresh

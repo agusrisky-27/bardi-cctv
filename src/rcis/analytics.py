@@ -172,6 +172,7 @@ class RestaurantAnalytics:
         self._table_rounds: List[np.ndarray] = []  # table boxes of each detector round since the last refresh
         self._table_window_t0: Optional[float] = None
         self._next_table = 1
+        self._home: Dict[str, np.ndarray] = {}  # single table name -> box where it was last seen (put back = same name)
         self._recalibrate = False  # "Kenali ulang meja": rebuild the tables from the next few rounds
         self.doors = list(doors or [])
         self.storage = storage
@@ -460,15 +461,28 @@ class RestaurantAnalytics:
         new: Dict[str, dict] = {}
         old = dict(self.tables)
         for box in found:
-            name = None
-            if old:
-                names = list(old)
+            name = self._merged_name(box)
+            if name:  # tables pushed together: one party at one table "meja_4+6"
+                if name not in self.tables:
+                    self._store("add_alert", "table_merged", name, t, None)
+                for part in [name] + [f"meja_{n}" for n in name[5:].split("+")]:
+                    if part not in self.table_sessions:
+                        old.pop(part, None)
+            elif any("+" not in n for n in old):  # a merged name never passes to a single table
+                names = [n for n in old if "+" not in n]
                 iou = sv.box_iou_batch(box[None], np.array([old[n]["box"] for n in names]))[0]
                 if iou.max() >= 0.3:
                     name = names[int(iou.argmax())]
                     del old[name]
+            if name is None:  # a table put back on its old spot gets its old number
+                free = [n for n in self._home if n not in new and n not in old]
+                if free:
+                    iou = sv.box_iou_batch(box[None], np.array([self._home[n] for n in free]))[0]
+                    name = free[int(iou.argmax())] if iou.max() >= 0.3 else None
             if name is None:
                 name, self._next_table = f"meja_{self._next_table}", self._next_table + 1
+            if "+" not in name:
+                self._home[name] = box
             cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
             new[name] = {"box": box, "area": area_name(cx, cy, self.w, self.h, self.cfg.area_grid)}
         for name, table in old.items():
@@ -481,6 +495,15 @@ class RestaurantAnalytics:
         self.tables = new
         self.zones = self._static_zones + [self._table_zone(n, tb["box"]) for n, tb in new.items()]
         self._table_rounds, self._table_window_t0 = [], t
+
+    def _merged_name(self, box: np.ndarray) -> Optional[str]:
+        """'meja_4+6' when this box covers most (>= 60%) of two or more known single tables, else None."""
+        def covered(home: np.ndarray) -> float:
+            w = min(box[2], home[2]) - max(box[0], home[0])
+            h = min(box[3], home[3]) - max(box[1], home[1])
+            return max(w, 0) * max(h, 0) / max((home[2] - home[0]) * (home[3] - home[1]), 1e-9)
+        parts = sorted((int(n[5:]) for n, home in self._home.items() if covered(home) >= 0.6))
+        return "meja_" + "+".join(map(str, parts)) if len(parts) >= 2 else None
 
     def _table_zone(self, name: str, box: np.ndarray) -> Zone:
         """Table box widened by table_margin: people sit beside the table, their feet are around it."""

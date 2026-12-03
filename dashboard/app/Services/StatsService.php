@@ -89,6 +89,13 @@ class StatsService
             'clean_seconds', 'food_arrived_at']);
         $sessions = $allSessions->whereNotNull('party_size'); // the engine saves the party size as people sit down
         $avgOrNull = fn (Collection $rows, string $col) => ($v = $rows->whereNotNull($col)->avg($col)) === null ? null : round((float) $v, 1);
+        // D11 / P9: busiest hour of the day over the whole range (07:00 any day counts as 07), [hour, value] or null
+        $peak = function (Collection $byHour, string $as) {
+            $top = $byHour->filter(fn ($v) => $v > 0)->sortDesc();
+
+            return $top->isEmpty() ? null : ['hour' => (string) $top->keys()->first(), $as => $top->first()];
+        };
+        $hourOf = fn (?string $at) => substr((string) $at, 11, 2);
         $seated = fn ($s) => $s->left_at
             ? CarbonImmutable::parse($s->left_at)->diffInSeconds(CarbonImmutable::parse($s->seated_at), true) : null;
         $byGroup = $sessions->groupBy(fn ($s) => self::group((int) $s->party_size));
@@ -121,10 +128,13 @@ class StatsService
                 'staff_avg' => $avgOrNull($staff, 'people_avg'),
                 'staff_max' => $staff->isEmpty() ? null : (int) $staff->max('people_max'),
                 'empty_minutes' => $staff->where('people_max', 0)->count(),
-                'empty_series' => $perBucket($staff->where('people_max', 0), 'minute_at')],
+                'empty_series' => $perBucket($staff->where('people_max', 0), 'minute_at'),
+                'peak_hour' => $peak($staff->groupBy(fn ($r) => $hourOf($r->minute_at))->map(fn ($g) => round((float) $g->avg('people_avg'), 1)), 'avg')],
             // Parking gate (P1): vehicles in / out, per type and per hour/day
             'parking' => [
                 'full_alerts' => $in('alerts', 'created_at')->where('type', 'parking_full')->count(),  // P3
+                'after_hours_alerts' => $in('alerts', 'created_at')->where('type', 'parking_after_hours')->count(),  // P7
+                'peak_hour' => $peak($vehicles->where('direction', 'in')->countBy(fn ($r) => $hourOf($r->crossed_at)), 'count'),  // P9
                 'in' => $vehicles->where('direction', 'in')->countBy('vehicle')->sortDesc()->all(),
                 'out' => $vehicles->where('direction', 'out')->countBy('vehicle')->sortDesc()->all(),
                 'series' => ['in' => $perBucket($vehicles->where('direction', 'in'), 'crossed_at'),
@@ -205,21 +215,26 @@ class StatsService
     public function insights(array $s): array
     {
         if (! $s['parties']) {
-            return [['html' => 'Belum ada pelanggan duduk pada rentang ini.', 'bucket' => null, 'note' => true]];
+            return [['kind' => 'note', 'title' => 'Catatan', 'big' => null, 'html' => 'Belum ada pelanggan duduk pada rentang ini.', 'bucket' => null, 'note' => true]];
         }
         $people = $s['seated_series']['people'];
         $parties = $s['seated_series']['parties'];
         $top = array_keys($people, max($people))[0];
         $label = $s['series']['labels'][$top];
-        $when = $s['bucket'] === 'hour' ? sprintf('jam %s:00–%02d:00', $label, (int) $label + 1)
-            : 'tanggal '.implode('/', array_reverse(explode('-', substr($label, 5))));
-        $out = [['html' => "Paling ramai {$when}: <b>{$parties[$top]} kunjungan meja, {$people[$top]} orang</b>. Atur jumlah pelayan di jam ini.",
+        // kind/title/big: the Laporan card (title, one big value, then the sentence); html alone: the PDF
+        $span = $s['bucket'] === 'hour' ? sprintf('%s:00–%02d:00', $label, (int) $label + 1)
+            : implode('/', array_reverse(explode('-', substr($label, 5))));
+        $when = ($s['bucket'] === 'hour' ? 'jam ' : 'tanggal ').$span;
+        $out = [['kind' => 'peak', 'title' => $s['bucket'] === 'hour' ? 'Jam paling ramai' : 'Hari paling ramai', 'big' => $span,
+            'html' => "Paling ramai {$when}: <b>{$parties[$top]} kunjungan meja, {$people[$top]} orang</b>. Atur jumlah pelayan di jam ini.",
             'bucket' => $top]];
         $p = $s['previous'];
         if ($p['customers'] !== null) {
             $d = $s['customers'] - $p['customers'];
             $change = $d === 0 ? 'sama dengan' : ($d > 0 ? "naik <b>{$d}</b> dari" : 'turun <b>'.(-$d).'</b> dari');
-            $out[] = ['html' => "Pelanggan duduk <b>{$s['customers']}</b>, {$change} ".preg_replace('/^dari /', '', $p['label'])." ({$p['customers']}).",
+            $out[] = ['kind' => 'trend', 'title' => 'Dibanding '.preg_replace('/^dari /', '', $p['label']),
+                'big' => $d === 0 ? 'Sama' : ($d > 0 ? '▲ ' : '▼ ').abs($d).' pelanggan',
+                'html' => "Pelanggan duduk <b>{$s['customers']}</b>, {$change} ".preg_replace('/^dari /', '', $p['label'])." ({$p['customers']}).",
                 'bucket' => null];
         }
         $g = $s['groups'];
@@ -227,14 +242,18 @@ class StatsService
         foreach (array_keys(self::GROUPS) as $k) {
             $best = $g[$k] > $g[$best] ? $k : $best;  // tie: the smaller size, as listed
         }
-        $out[] = ['html' => 'Paling banyak datang <b>'.e(mb_strtolower(self::GROUPS[$best]))."</b>: {$g[$best]} dari {$g['total']} kunjungan meja ("
-            .round(100 * $g[$best] / $g['total']).'%).', 'bucket' => null];
+        // no percentages (user 2026-12-03): numbers from the camera are estimates, not exact shares
+        $out[] = ['kind' => 'group', 'title' => 'Paling sering datang', 'big' => preg_replace('/ \(.*$/', '', self::GROUPS[$best]),
+            'html' => 'Paling banyak datang <b>'.e(mb_strtolower(self::GROUPS[$best]))."</b>: {$g[$best]} dari {$g['total']} kunjungan meja.",
+            'bucket' => null];
         if ($t = $s['tables'][0] ?? null) {
-            $out[] = ['html' => e(preg_replace('/^meja_/', 'Meja ', $t['table'])).' paling sering dipakai: <b>'.$t['sessions'].' kali</b>'
+            $out[] = ['kind' => 'table', 'title' => 'Meja paling sering dipakai', 'big' => preg_replace('/^meja_/', 'Meja ', $t['table']),
+                'html' => e(preg_replace('/^meja_/', 'Meja ', $t['table'])).' paling sering dipakai: <b>'.$t['sessions'].' kali</b>'
                 .($t['avg_seated_seconds'] ? ', rata-rata '.self::duration($t['avg_seated_seconds']) : '').'.', 'bucket' => null];
         }
         if ($s['parties'] < 5) {
-            $out[] = ['html' => "Data masih sedikit ({$s['parties']} kunjungan meja): anggap sebagai gambaran awal.", 'bucket' => null, 'note' => true];
+            $out[] = ['kind' => 'note', 'title' => 'Catatan', 'big' => null,
+                'html' => "Data masih sedikit ({$s['parties']} kunjungan meja): anggap sebagai gambaran awal.", 'bucket' => null, 'note' => true];
         }
 
         return $out;

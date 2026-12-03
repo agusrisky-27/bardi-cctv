@@ -4,6 +4,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .actions { display: flex; gap: 8px; flex-wrap: nowrap; }  /* Excel + PDF stay together, top right */
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: -6px; }
   .stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line);
            border-radius: 10px; }
   .stats > div { padding: 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
@@ -64,16 +66,18 @@
   .gbar i { display: block; height: 100%; background: var(--c, var(--basil)); border-radius: 3px; transition: width .7s var(--ease); }
   .mini { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
   .mini b { font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 5px; }
-  .insights { display: grid; gap: 8px; grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
-  .insights li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; line-height: 1.45; }
-  .insights .ik { flex: none; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; background: var(--basil-soft); color: var(--basil); margin-top: 1px; }
-  .insights .it { flex: 1; min-width: 0; }
-  .insights b { font-variant-numeric: tabular-nums; }
-  .insights button { all: unset; cursor: pointer; display: inline-block; color: var(--basil); font-weight: 600; font-size: 12.5px; margin-left: 6px; padding: 1px 7px; border-radius: 4px; background: var(--basil-soft); }
-  .insights button:hover { opacity: .85; }
-  .insights button:focus-visible { outline: 2px solid var(--basil); outline-offset: 2px; }
-  .insights .note { background: var(--saffron-soft); color: var(--ink-2); }
-  .insights .note .ik { background: color-mix(in srgb, var(--saffron) 22%, transparent); color: var(--saffron); }
+  /* "Yang perlu diketahui": one card per finding = what (small), the value (big), why (sentence) */
+  .insights { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0; padding: 0; list-style: none; }
+  .insights li { display: grid; gap: 4px; align-content: start; padding: 12px 14px; background: var(--surface-2); border-radius: 8px;
+                 border-left: 3px solid var(--c, var(--basil)); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .insights .ih { font-size: 12px; font-weight: 600; color: var(--c, var(--basil)); }
+  .insights .iv { font-size: 22px; font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .insights b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .insights button { all: unset; cursor: pointer; justify-self: start; margin-top: 4px; color: var(--c, var(--basil)); font-weight: 600; font-size: 12.5px; }
+  .insights button:hover { text-decoration: underline; }
+  .insights button:focus-visible { outline: 2px solid var(--c, var(--basil)); outline-offset: 2px; border-radius: 3px; }
+  .insights .k-peak { --c: var(--saffron); } .insights .k-trend { --c: var(--blue); } .insights .k-table { --c: var(--ink-3); }
+  .insights .k-note { grid-column: 1 / -1; --c: var(--saffron); background: var(--saffron-soft); }
   .donut-wrap { position: relative; height: 210px; }
   .donut-wrap.is-empty canvas, .donut-wrap.is-empty .donut-center { visibility: hidden; }
   .donut-wrap.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
@@ -100,7 +104,14 @@
       <h1>Laporan</h1>
       <p id="range_note">Rekap pelanggan dan layanan.</p>
     </div>
-    <div class="tools">
+    <div class="actions">
+      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range, 'cam' => $cam]) }}" title="File CSV, terbuka di Excel">@include('icon', ['n' => 'download']) Unduh Excel</a>
+      @if ($active === 'ruang_makan')
+      <a class="btn" id="pdf_link" href="{{ route('report.pdf', ['range' => $range, 'cam' => $cam]) }}" target="_blank" rel="noopener" title="Laporan rapi berbentuk tabel; dialog cetak terbuka, pilih Simpan sebagai PDF">@include('icon', ['n' => 'report']) Simpan PDF</a>
+      @endif
+    </div>
+  </div>
+  <div class="filters">
       @if (count($tabs) > 1)
       <div class="seg" role="group" aria-label="CCTV">
         @foreach ($tabs as $key => $label)
@@ -113,11 +124,6 @@
           <button data-range="{{ $key }}" aria-pressed="{{ $key === $range ? 'true' : 'false' }}">{{ $label }}</button>
         @endforeach
       </div>
-      <a class="btn" id="export_link" href="{{ route('export', ['range' => $range, 'cam' => $cam]) }}" title="File CSV, terbuka di Excel">@include('icon', ['n' => 'download']) Unduh Excel</a>
-      @if ($active === 'ruang_makan')
-      <a class="btn" id="pdf_link" href="{{ route('report.pdf', ['range' => $range, 'cam' => $cam]) }}" target="_blank" rel="noopener" title="Laporan rapi berbentuk tabel; dialog cetak terbuka, pilih Simpan sebagai PDF">Simpan PDF</a>
-      @endif
-    </div>
   </div>
 
   <p class="alert err" id="error" hidden></p>
@@ -150,7 +156,7 @@
     </div>
     <div class="panel">
       <div class="panelhead">
-        <div><h2 id="donut_title">Ringkasan proporsi</h2><p id="donut_sub">Persentase komposisi tamu.</p></div>
+        <div><h2 id="donut_title">Komposisi tamu</h2><p id="donut_sub">Jumlah tamu per kelompok.</p></div>
         @if ($on('R11') && $on('R28'))
         <div class="seg" role="tablist" aria-label="Pilih grafik bulat">
           <button type="button" role="tab" data-donut="gender" aria-pressed="true">Gender</button>
@@ -220,10 +226,10 @@
         <span class="tag tag-unknown" title="Terlalu kecil atau tertutup di gambar">Tidak terbaca: <b id="n_unknown">-</b></span>
       </div>
       <div class="foodbox" id="demo_box">
-        <div><b><span id="n_male">-</span><small id="p_male"></small></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
-        <div><b><span id="n_female">-</span><small id="p_female"></small></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
-        <div><b><span id="n_dewasa">-</span><small id="p_dewasa"></small></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
-        <div><b><span id="n_anak">-</span><small id="p_anak"></small></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
+        <div><b><span id="n_male">-</span></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
+        <div><b><span id="n_female">-</span></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
+        <div><b><span id="n_dewasa">-</span></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
+        <div><b><span id="n_anak">-</span></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
       </div>
     </div>
     @elseif ($on('R6'))
@@ -265,10 +271,10 @@
       <span class="tag tag-unknown" title="Terlalu kecil atau tertutup di gambar">Tidak terbaca: <b id="n_unknown">-</b></span>
     </div>
     <div class="foodbox" id="demo_box">
-      <div><b><span id="n_male">-</span><small id="p_male"></small></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
-      <div><b><span id="n_female">-</span><small id="p_female"></small></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
-      <div><b><span id="n_dewasa">-</span><small id="p_dewasa"></small></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
-      <div><b><span id="n_anak">-</span><small id="p_anak"></small></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
+      <div><b><span id="n_male">-</span></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
+      <div><b><span id="n_female">-</span></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
+      <div><b><span id="n_dewasa">-</span></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
+      <div><b><span id="n_anak">-</span></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
     </div>
   </section>
   @endif
@@ -304,12 +310,15 @@
 
   @endif
 
-  @if ($active === 'dapur' && ! array_intersect(['D1', 'D2', 'D3', 'D4'], $ticked))
+  @if ($active === 'dapur' && ! array_intersect(['D1', 'D2', 'D3', 'D4', 'D11'], $ticked))
   <div class="empty">Laporan dapur tampil setelah fitur dapur (D1–D4) dicentang di CCTV ini.</div>
   @elseif ($active === 'dapur')
   <section class="stats" aria-label="Ringkasan dapur">
     @if ($on('D1'))
     <div><div class="v num" id="staff_avg">-</div><div class="l">Rata-rata pegawai di dapur</div><div class="hint" id="staff_max">-</div></div>
+    @endif
+    @if ($on('D11'))
+    <div><div class="v num" id="kitchen_peak">-</div><div class="l">Jam dapur paling sibuk</div><div class="hint" id="kitchen_peak_hint">-</div></div>
     @endif
     @if ($on('D2'))
     <div><div class="v num" id="kitchen_empty">-</div><div class="l" title="Menit tanpa satu orang pun terlihat di dapur.">Dapur kosong</div></div>
@@ -342,6 +351,8 @@
     <div><div class="v num" id="veh_in_total">-</div><div class="l">Kendaraan masuk</div><div class="delta" id="d_vehicles"></div></div>
     <div><div class="v num" id="veh_out_total">-</div><div class="l">Kendaraan keluar</div></div>
     <div><div class="v num" id="veh_types_count">-</div><div class="l">Rincian jenis</div><div class="hint" id="parking_types">-</div></div>
+    @if ($on('P9'))<div><div class="v num" id="parking_peak">-</div><div class="l">Jam parkir paling ramai</div><div class="hint" id="parking_peak_hint">-</div></div>@endif
+    @if ($on('P7'))<div><div class="v num" id="parking_night">-</div><div class="l">Kendaraan di luar jam buka (kali)</div></div>@endif
     @if ($on('P3'))<div><div class="v num" id="parking_full">-</div><div class="l">Parkir penuh (kali){!! $uji('P3') !!}</div></div>@endif
   </section>
   <section class="panel">
@@ -461,30 +472,24 @@ document.querySelectorAll('[data-actview]').forEach(b => b.addEventListener('cli
 // "Yang perlu diketahui": sentences built by the server (StatsService::insights, same as the PDF)
 let lastStats = null, shownBucket = null;
 let donutMode = @json($active === 'ruang_makan' && $on('R28') ? 'gender' : 'groups');
-const insightTag = i => {
-  if (i.note) return 'Catatan';
-  if (i.bucket != null) return 'Puncak';
-  if (/Pelanggan duduk/.test(i.html)) return 'Tren';
-  if (/datang/.test(i.html)) return 'Rombongan';
-  return 'Meja';
-};
-const insights = s => (s.insights || []).map(i => `<li${i.note ? ' class="note"' : ''}><span class="ik">${insightTag(i)}</span><span class="it">${i.html}`
-  + (i.bucket != null ? `<button type="button" data-bucket="${i.bucket}">Lihat mejanya →</button>` : '') + '</span></li>').join('');
+const insights = s => (s.insights || []).map(i => `<li class="k-${esc(i.kind)}"><span class="ih">${esc(i.title)}</span>`
+  + (i.big ? `<span class="iv">${esc(i.big)}</span>` : '') + `<span>${i.html}</span>`
+  + (i.bucket != null ? `<button type="button" data-bucket="${i.bucket}">Lihat mejanya</button>` : '') + '</li>').join('');
 
 function drawDonut(s) {
   const canvas = document.getElementById('c_donut');
   if (!canvas || !s) return;
   const modes = {
     gender: {
-      title: 'Proporsi gender tamu', sub: 'Berdasarkan tamu yang terbaca kamera.', center: 'Terbaca',
+      title: 'Gender tamu', sub: 'Berdasarkan tamu yang terbaca kamera.', center: 'Terbaca',
       items: [['Laki-laki', s.gender?.male || 0, '--blue'], ['Perempuan', s.gender?.female || 0, '--chili']],
     },
     age: {
-      title: 'Proporsi usia tamu', sub: 'Perkiraan dewasa dan anak-anak.', center: 'Terbaca',
+      title: 'Usia tamu', sub: 'Perkiraan dewasa dan anak-anak.', center: 'Terbaca',
       items: [['Dewasa', s.age?.dewasa || 0, '--basil'], ['Anak-anak', s.age?.anak || 0, '--saffron']],
     },
     groups: {
-      title: 'Proporsi ukuran rombongan', sub: 'Distribusi tamu datang per meja.', center: 'Kunjungan',
+      title: 'Ukuran rombongan', sub: 'Kunjungan meja per ukuran rombongan.', center: 'Kunjungan',
       items: [['Sendiri (1)', s.groups?.sendiri || 0, '--basil'], ['Berdua (2)', s.groups?.berdua || 0, '--blue'], ['Rombongan (3+)', s.groups?.rombongan || 0, '--saffron']],
     },
   };
@@ -497,7 +502,7 @@ function drawDonut(s) {
   document.getElementById('donut_val').textContent = total || '-';
   document.getElementById('donut_lbl').textContent = m.center;
   document.getElementById('donut_leg').innerHTML = total ? m.items.map(([lbl, val, col]) =>
-    `<span><i style="--c: var(${col})"></i>${esc(lbl)}: <b>${esc(val)}</b> (${Math.round(100 * val / total)}%)</span>`).join('') : '';
+    `<span><i style="--c: var(${col})"></i>${esc(lbl)}: <b>${esc(val)}</b></span>`).join('') : '';
   charts.c_donut?.destroy();
   const font = {family: 'IBM Plex Sans', size: 12};
   charts.c_donut = new Chart(canvas, {
@@ -604,7 +609,6 @@ async function loadStats() {
       const setDemo = (k, val, tot) => {
         put(`n_${k}`, esc(val));
         const pct = tot ? Math.round(100 * (val || 0) / tot) : 0;
-        if ($(`p_${k}`)) $(`p_${k}`).textContent = tot ? `${pct}%` : '';
         if ($(`b_${k}`)) $(`b_${k}`).style.width = `${pct}%`;
       };
       setDemo('male', g.male, gTot); setDemo('female', g.female, gTot);
@@ -613,7 +617,7 @@ async function loadStats() {
       const gr = s.groups;
       if ($('group_nums')) $('group_nums').innerHTML = Object.entries(GROUPS).map(([k, name]) => {
         const cnt = gr[k] ?? 0, pct = gr.total ? Math.round(100 * cnt / gr.total) : 0;
-        return `<div><b>${esc(cnt)}<small>${pct}%</small></b><span>${esc(name)}</span><div class="gbar"><i style="${w(`${pct}%`)}"></i></div></div>`;
+        return `<div><b>${esc(cnt)}</b><span>${esc(name)}</span><div class="gbar"><i style="${w(`${pct}%`)}"></i></div></div>`;
       }).join('');
       grow($('group_nums'));
       if ($('insights')) $('insights').innerHTML = insights(s);
@@ -639,6 +643,12 @@ async function loadStats() {
     const empty = document.getElementById('kitchen_empty');
     if (empty) countUp(empty, `${esc(s.kitchen.empty_minutes)}<small>menit</small>`);
     const full = document.getElementById('parking_full'); if (full) countUp(full, esc(s.parking.full_alerts));
+    // D11 / P9: busiest hour over the chosen range
+    const peakAt = (id, pk, text) => { if (!document.getElementById(id)) return;
+      setHTML(id, pk ? `${esc(pk.hour)}.00` : '-'); setHTML(`${id}_hint`, pk ? text(pk) : 'Belum ada data'); };
+    peakAt('kitchen_peak', s.kitchen.peak_hour, pk => `Rata-rata ${esc(pk.avg)} pegawai di jam itu`);
+    peakAt('parking_peak', s.parking.peak_hour, pk => `${esc(pk.count)} kendaraan masuk di jam itu`);
+    const night = document.getElementById('parking_night'); if (night) countUp(night, esc(s.parking.after_hours_alerts));
     const p = s.previous;
     delta('d_visitors', s.visitors, p.visitors, p.label, {abs: true, better: 'up'});
     delta('d_customers', s.customers, p.customers, p.label, {abs: true, better: 'up'});

@@ -91,6 +91,6 @@ security:
   restricted_cooldown_seconds: 60      # re-alert for the same restricted zone at most once per minute
   loiter_seconds: 0                    # 0 = off. e.g. 600 = alert when someone stays 10 min without sitting at a table
   after_hours_cooldown_seconds: 600
-  open_hour: 8                         # opening hours 08:00-17:00; set the restaurant hours here
-  close_hour: 17                       # set both to null = after-hours alert off
+  open_hour: 7                         # opening hours 07:00-22:00 (usual Bali restaurant/cafe, checked 2026-12-03); set the restaurant hours here
+  close_hour: 22                       # set both to null = after-hours alert off
   head_blur_fraction: 0.25             # top 25% of each person box is blurred in snapshots

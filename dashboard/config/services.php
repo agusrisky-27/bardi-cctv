@@ -42,9 +42,9 @@ return [
         'chat_ids' => array_values(array_filter(array_map('trim', explode(',', (string) env('TELEGRAM_CHAT_ID'))))),
         'food_late_minutes' => (int) env('RCIS_FOOD_LATE_MINUTES', 20),
         'offline_minutes' => (int) env('RCIS_OFFLINE_MINUTES', 5),
-        'open_hour' => (int) env('RCIS_OPEN_HOUR', 8),   // keep equal to open_hour / close_hour in configs/detection.yaml
-        'close_hour' => (int) env('RCIS_CLOSE_HOUR', 17),
-        'report_at' => env('RCIS_REPORT_AT', '17:30'),   // daily report time (HH:MM)
+        'open_hour' => (int) env('RCIS_OPEN_HOUR', 7),   // keep equal to open_hour / close_hour in configs/detection.yaml
+        'close_hour' => (int) env('RCIS_CLOSE_HOUR', 22),
+        'report_at' => env('RCIS_REPORT_AT', '22:30'),   // daily report time (HH:MM)
         'no_staff_minutes' => (int) env('RCIS_NO_STAFF_MINUTES', 5), // R19: guests seated, no staff in view
     ],
 

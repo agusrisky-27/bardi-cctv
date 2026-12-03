@@ -236,7 +236,8 @@ class VideoAnalyticsPipeline:
                                              self.security is None or not self.security._after_hours(t_now))
                 food = waiters = tables = None
             if self.parking is not None:
-                alerts = self.parking.update(tracked_detections, t_now)
+                alerts = self.parking.update(tracked_detections, t_now,
+                                             self.security is None or not self.security._after_hours(t_now))
             self.analytics.update(tracked_detections, t_now, food=food, waiters=waiters, tables=tables)
             if self.cleaning is not None:
                 self.cleaning.update(frame, tracked_detections, self.analytics.table_boxes(), t_now)

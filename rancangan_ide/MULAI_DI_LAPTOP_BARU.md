@@ -138,7 +138,7 @@ MySQL XAMPP harus menyala. Dari folder utama `cctv`:
 python scripts\demo.py
 ```
 
-- CCTV 1 ruang makan (Baba Bistro), CCTV 2 ruang makan (Social Monkey, folder `data\videos\socialmonkey_ch14` berisi klip `ch14_20261107045242` s.d. `ch14_20261107052519` dari Drive tim `CCTV_RCIS/A1_A2_A14_07NOV`; kalau belum ada, CCTV 2 dilewati), CCTV 3 dapur, CCTV 4 parkiran, dari video langkah 7. Database `rcis_demo` (dikosongkan tiap mulai; `rcis` tidak disentuh).
+- CCTV 1 ruang makan (Baba Bistro), CCTV 2 ruang makan (Social Monkey, folder `data\videos\socialmonkey_ch14` berisi satu klip `ch14_20261107050425.mp4` (nama jangan diganti) dari Drive tim `CCTV_RCIS/A1_A2_A14_07NOV`; kalau belum ada, CCTV 2 dilewati), CCTV 3 dapur, CCTV 4 parkiran, dari video langkah 7. Database `rcis_demo` (dikosongkan tiap mulai; `rcis` tidak disentuh).
 - Buka http://localhost:8080, login dengan akun admin dari langkah 6.
 - Berhenti: Ctrl+C. Log: `data\run\` (`dashboard.log`, `bot.log`, `cctv1.log` … `cctv4.log`).
 - Video diputar sekali; setelah CCTV 1 habis dashboard tetap jalan untuk melihat Laporan. `python scripts\demo.py --loop` = video diulang.

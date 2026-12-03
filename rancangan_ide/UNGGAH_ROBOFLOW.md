@@ -17,14 +17,14 @@ Semua ini sudah ada di Roboflow `rcis/baba-bistro` (dan salinan di workspace pri
 
 Tambahan dari klip 11 Juli (A5 dan A16): 46 frame pelayan (versi 2) dan 104 frame piring/pelayan (versi 5).
 
-**Social Monkey** (`rcis/social-monkey`, diunggah agy 2 Des 2026, dicek lewat API Roboflow; semua ruang makan, tanpa dapur):
+**Social Monkey** (`rcis/social-monkey`, Private, diunggah agy 2 Des 2026, dicek lewat API Roboflow; semua ruang makan, tanpa dapur; izin pemilik: **sudah ada**):
 
-| Folder di SSD | Channel | Tanggal | Batch Roboflow | Gambar |
-|---|---|---|---|---|
-| `A1_A2_A14_07NOV` | ch01 | 7 Nov 2026 | `A1_07NOV` | 352 |
-| `A1_A2_A14_07NOV` | ch02 | 7 Nov 2026 | `A2_07NOV` | 213 |
-| `A1_A2_A14_07NOV` | ch14 | 7 Nov 2026 | `A14_07NOV` | 181 |
-| `A3_07NOV` | ch03 | 7 Nov 2026 | `A3_07NOV` | 353 |
+| Folder di SSD | Channel | Kamera | Tanggal | Batch Roboflow | Gambar |
+|---|---|---|---|---|---|
+| `A1_A2_A14_07NOV` | ch01 | `Office` (bar + meja makan) | 7 Nov 2026 | `A1_07NOV` | 352 |
+| `A1_A2_A14_07NOV` | ch02 | `Floor2` (ruang makan lantai 2) | 7 Nov 2026 | `A2_07NOV` | 213 |
+| `A1_A2_A14_07NOV` | ch14 | `Entrance` (teras depan) | 7 Nov 2026 | `A14_07NOV` | 181 |
+| `A3_07NOV` | ch03 | `Hubud Kantin` (teras luar) | 7 Nov 2026 | `A3_07NOV` | 353 |
 
 Jam di nama file DVR Social Monkey tertulis 00–07, padahal gambar siang dan ramai: dugaan jam DVR UTC (asli ±08–15 WITA), belum dicek.
 
@@ -38,7 +38,7 @@ Aturannya:
 
 - Baba Bistro: tanggal atau kamera lain yang tidak ada di tabel di atas (misalnya A5 13, 14, 16, 17 Juli; A16 selain 11 Juli; kamera lain).
 - CCTV dapur (semua): belum ada sama sekali.
-- Social Monkey (Monkey Forest): belum ada sama sekali. Pastikan pemilik restoran sudah memberi izin sebelum diunggah.
+- Social Monkey (Monkey Forest): batch 7 November 2026 (`A1`, `A2`, `A3`, `A14`) sudah diunggah ke `rcis/social-monkey` (izin pemilik: sudah ada). Kamera atau tanggal lain belum diunggah.
 
 Nama file data baru bisa berbeda dari format DVR di atas. Ambil semua video (`.mp4`, `.avi`, `.mkv`, `.mov`) dan foto (`.jpg`, `.png`) di folder dan subfoldernya.
 
@@ -50,7 +50,7 @@ Workspace **`rcis`**. Semua project **Private** (wajah tamu terlihat). Jangan pe
 |---|---|---|
 | Ruang makan Baba Bistro | `baba-bistro` | sudah ada |
 | CCTV dapur | `dapur-cctv` | buat: Object Detection, Private |
-| Social Monkey | `social-monkey` | buat: Object Detection, Private |
+| Social Monkey | `social-monkey` | sudah ada (`Private`) |
 
 Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-abcde`). Pakai nama persis dari URL.
 

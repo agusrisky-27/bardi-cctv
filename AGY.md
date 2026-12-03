@@ -30,8 +30,8 @@ Tujuan: fitur D3 (piring menunggu di meja saji) bisa diuji dan dibuka.
 8. Pasang `models/kitchen_detector.pt`. Ekspor CoreML hanya di Mac (perintah di `CLAUDE.md`).
 9. Gambar zona `pass`: `python scripts/draw_zones.py --camera 2`. Uji D3 dengan skill `rcis-uji-akurasi`. Buka `ready` hanya bila ≥ 80%.
 
-### 3. Model restoran v7
-User men-training dataset v7 di Kaggle (`PIN = 7`). Setelah ada `best.pt`: bandingkan dengan v4 di klip 12 Juli (frame dan batas keyakinan sama). Pasang hanya bila lebih baik. Backup v4 ke `models/backup/`.
+### 3. Model restoran v7: SELESAI (3 Des)
+Terpasang (`.pt` + CoreML). v4 di `models/backup/restaurant_detector_kaggle_v4_2026-11-26.*`. Hasil di `DOKUMENTATION.md` 3 Des. Sisa: uji ulang R6 (makanan) dan R19 (tanpa pelayan) di klip 12 Juli.
 
 ### 4. POS tahap A
 Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). Uji `party_size` RCIS vs jumlah tamu POS. Rancangan: `RANCANGAN_DAPUR_POS.md` bagian 3.

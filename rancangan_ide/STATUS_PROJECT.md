@@ -80,8 +80,8 @@ CCTV (RTSP) / video demo
 
 | Model | File | Hasil | Status |
 |---|---|---|---|
-| Restoran (meja/piring/pelayan) v4 | `models/restaurant_detector.mlpackage` (+ `.pt`) | P 0,944, R 0,906, mAP50 0,944 (validasi Baba Bistro A5 15 Jul) | **Terpasang** |
-| Restoran v7 | – | – | Dataset siap, **menunggu training Kaggle** |
+| Restoran (meja/piring/pelayan) **v7** | `models/restaurant_detector.mlpackage` (+ `.pt`) | Kaggle: P 0,929, R 0,920, mAP50 0,943. Mac, 164 gambar A5 15 Jul: mAP50 0,903 (v4 0,891); piring 0,784 (v4 0,756) | **Terpasang 3 Des** |
+| Restoran v4 | `models/backup/restaurant_detector_kaggle_v4_2026-11-26.*` | P 0,944, R 0,906, mAP50 0,944 | Cadangan |
 | Orang | `models/yolo11s.mlpackage` | bawaan COCO | Terpasang |
 | Gender / usia | `gender_classifier.mlpackage`, `age_classifier.mlpackage` | lihat R28 | Terpasang |
 | Makanan terpisah | `models/food_detector.pt` | mAP50 0,738 vs `plate_food` v4 0,756 | **Tidak dipakai** (tidak lebih baik) |

@@ -512,3 +512,18 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 - **Perapian:** `models/food_detector.pt` dipindah ke `models/backup/food_detector_2026-12-01_tidak_dipakai.pt` (tidak disambung ke mesin); folder `runs/` (keluaran val Ultralytics), `__pycache__`, `.DS_Store` dihapus. Atas izin user juga dihapus: `data/upload_drive_deteksi/` (3 GB; 321 klip zip, video dapur, dan parkir dicek sama persis dengan `data/videos/`, zip bisa dibuat ulang), `models/backup/clip/` + `yolov8s-worldv2.pt` (YOLO-World), `configs/demo_parkiran.yaml`, `scripts/extract_frames.py` (digantikan `sample_frames.py`).
 - **Di luar repo (dicatat saja):** logbook magang 17 Nov–2 Des di `~/Downloads/LOOGBOOK RISKY.docx` + dokumen `KEBUTUHAN MAGANG/HASIL` dibuat ulang; Antigravity IDE Risky disetel memakai skill Claude (`~/.gemini/config/skills.json`) + aturan kerja (`~/.gemini/GEMINI.md`).
 
+### Kamis, 3 Desember 2026: model restoran v7 terpasang
+
+- **Model restoran v7** (Kaggle, dataset `object-direction-4hzkg` v7 = Baba Bistro + Social Monkey, 60 epoch, 960 px; file dari user `restaurant_detector-5.pt`). Kelas sama dengan v4 (`waiter`, `table`, `plate_food`). Validasi Kaggle: P 0,929, R 0,920, mAP50 0,943, mAP50-95 0,739 (v4: 0,944 / 0,906 / 0,944 / 0,732).
+- **Dibandingkan di Mac** (164 gambar A5 15 Jul, label lokal `data/frames/ssd_v4/`, kelas dipetakan ke urutan model):
+
+  | Kelas | v4 P / R / mAP50 | v7 P / R / mAP50 | Pada batas mesin (v4 → v7) |
+  |---|---|---|---|
+  | pelayan (`waiter_conf` 0,5) | 0,924 / 0,874 / 0,923 | 0,889 / 0,900 / 0,931 | ketemu 339 → 348 dari 390, salah 37 → 40 |
+  | meja (0,35) | 0,995 / 0,992 / 0,995 | 0,989 / 0,975 / 0,993 | ketemu 1.281 → 1.242 dari 1.312, salah 39 → 27 |
+  | piring (`food_conf` 0,20) | 0,927 / 0,596 / 0,756 | 0,897 / 0,682 / 0,784 | ketemu 63 → 62 dari 89, **salah 35 → 20** |
+  | semua | mAP50 0,891, mAP50-95 0,625 | mAP50 0,903, mAP50-95 0,646 | |
+
+  30 frame klip uji 12 Juli (tanpa label, jumlah deteksi pada batas mesin): v4 pelayan 63 / meja 240 / piring 6, v7 58 / 240 / 5; gambar berdampingan hampir sama.
+- **Keputusan:** v7 dipasang (piring salah −43%, pelayan sedikit naik, meja sedikit turun −3%; data restoran kedua ikut dilatih). Cadangan v4: `models/backup/restaurant_detector_kaggle_v4_2026-11-26.pt` + `.mlpackage`. CoreML 960 FP16 diekspor ulang (venv sementara di scratchpad); `.pt` vs `.mlpackage` di 6 frame 12 Jul: jumlah deteksi identik. Test: 160 Python lulus. Kembali ke v4: salin dua file cadangan itu ke `models/restaurant_detector.pt` / `.mlpackage`.
+- **Belum diukur:** akurasi di restoran kedua (semua frame-nya dipakai training, tidak ada data uji terpisah); dampak ke waktu tunggu makanan (R6) dan tanpa pelayan (R19) di klip 12 Juli.

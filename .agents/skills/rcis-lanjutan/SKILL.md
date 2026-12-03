@@ -8,11 +8,11 @@ description: >-
 
 # Melanjutkan project RCIS
 
-## Langkah pertama
-1. Baca `AGY.md` (tugas berikutnya, urut prioritas) dan `rancangan_ide/STATUS_PROJECT.md`.
-2. Di Mac Risky: kalau ada `data/riwayat/ringkasan_agy.md` (ringkasan seluruh riwayat, lokal, gitignored), baca itu. **Jangan membaca file riwayat `.jsonl` atau seluruh `data/riwayat/`**: 2 Des 2026 satu sesi baca riwayat (100 langkah) menghabiskan kuota mingguan.
-3. `git log --oneline -10` dan `git status`, untuk melihat perubahan terakhir.
-4. Pilih tugas dari `AGY.md`. Kalau user meminta hal lain, kerjakan permintaan user.
+## Langkah pertama (hemat kuota)
+1. Baca `AGY.md` saja (tugas berikutnya, urut prioritas). Itu cukup untuk mulai.
+2. File lain dibaca **hanya bagian yang dibutuhkan tugas**: cari dulu dengan grep di `CLAUDE.md`, `rancangan_ide/STATUS_PROJECT.md`, atau `data/riwayat/ringkasan_agy.md` (ringkasan seluruh riwayat, hanya ada di Mac Risky), lalu baca baris yang relevan. Jangan baca file-file itu utuh, dan **jangan pernah membaca file riwayat `.jsonl` atau seluruh `data/riwayat/`** (2 Des 2026: satu sesi baca riwayat, 100 langkah, menghabiskan kuota mingguan).
+3. Pilih tugas dari `AGY.md`. Kalau user meminta hal lain, kerjakan permintaan user.
+4. Satu tugas = satu sesi. Setelah tugas selesai, sarankan user membuka sesi baru (bukan `agy -c`), karena isi sesi panjang ikut dikirim ulang setiap langkah.
 
 ## Peta dokumen
 | Pertanyaan user | Baca |

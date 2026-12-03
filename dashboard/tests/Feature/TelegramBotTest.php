@@ -62,7 +62,7 @@ class TelegramBotTest extends TestCase
         $this->assertStringNotContainsString('belum disapa', implode("\n", $alerts));
         $this->assertStringContainsString('Menunggu makanan', $bot->reply('/status', $now));
         $this->assertStringContainsString('tunggu makanan', $bot->report($now));
-        $this->assertStringContainsString('Pelanggan duduk: 0 orang (0 kunjungan meja)', $bot->report($now));
+        $this->assertStringContainsString('Pelanggan duduk: 0 orang (0 meja terlayani)', $bot->report($now));
     }
 
     public function test_unknown_command_gets_help(): void

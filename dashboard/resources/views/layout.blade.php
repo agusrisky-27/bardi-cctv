@@ -29,6 +29,8 @@
     --chili: #b63e2a; --chili-soft: #f7e2dc;
     --blue: #2f5f99; --blue-soft: #e2eaf4;
     --paper: #fcfcfb; --grid: #eceeed;
+    /* chart series (identity, never status); checked colour-blind safe with the dataviz validator 2026-12-03 */
+    --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
     --ease: cubic-bezier(.2, .7, .2, 1);
   }
   @media (prefers-color-scheme: dark) {
@@ -41,6 +43,7 @@
       --chili: #ee7a62; --chili-soft: #3a1e18;
       --blue: #7ea8dc; --blue-soft: #182638;
       --paper: #1a1e1c; --grid: #222725;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     }
   }
   :root[data-theme="dark"] {
@@ -52,6 +55,7 @@
     --chili: #ee7a62; --chili-soft: #3a1e18;
     --blue: #7ea8dc; --blue-soft: #182638;
     --paper: #1a1e1c; --grid: #222725;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
   }
 
   * { box-sizing: border-box; }
@@ -103,24 +107,25 @@
   .ghostbtn:hover { color: var(--ink); border-color: var(--line-strong); }
   .ghostbtn .i { width: 15px; height: 15px; }
   .content { min-width: 0; }
-  .page { max-width: 1240px; margin: 0 auto; padding: 28px 32px 48px; display: grid; gap: 20px; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 32px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .pagehead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px;
               padding-bottom: 18px; border-bottom: 1px solid var(--line); }
   .pagehead p { color: var(--ink-3); margin-top: 4px; font-size: 13.5px; }
 
   @media (max-width: 900px) {
-    .shell { grid-template-columns: 1fr; }
+    .shell { grid-template-columns: minmax(0, 1fr); }
     .side { position: sticky; z-index: 20; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center;
             gap: 8px 14px; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
     .brand { padding: 0; }
     .brand small { display: none; }
-    .nav { display: flex; order: 3; width: 100%; overflow-x: auto; }
+    .nav { display: flex; order: 3; width: 100%; min-width: 0; overflow-x: auto; scrollbar-width: none; }
     .nav a { padding: 6px 10px; white-space: nowrap; }
     .nav a[aria-current="page"]::before { left: 10px; right: 10px; top: auto; bottom: -5px; width: auto; height: 2px; border-radius: 2px; }
     .side-foot { margin: 0 0 0 auto; padding: 0; border: 0; display: flex; align-items: center; }
     .me div { display: none; }
     .ghostbtn span { display: none; }
     .page { padding: 18px 16px 40px; gap: 16px; }
+    .pagehead { align-items: flex-start; }
     h1 { font-size: 20px; }
   }
 

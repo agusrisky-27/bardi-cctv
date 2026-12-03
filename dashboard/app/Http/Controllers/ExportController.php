@@ -46,14 +46,14 @@ class ExportController extends Controller
             $row(['Ringkasan', 'Nilai']);
             if ($on('R11')) {
                 $row(['Pelanggan duduk', $s['customers']]);  // people seated at a table
-                $row(['Kunjungan meja', $s['parties']]);
+                $row(['Meja terlayani', $s['parties']]);
                 $row(['Orang per meja', $dec($s['avg_party'])]);
             }
             if ($on('R7')) {
                 $row(['Rata-rata lama duduk (menit)', $min($s['avg_seated_seconds'])]);
             }
             if ($on('R4')) {
-                $row(['Tiap meja dipakai (kali)', $dec($s['table_use'])]);
+                $row(['Perputaran meja (kali)', $dec($s['table_use'])]);
             }
             if ($on('R2')) {
                 $row(['Maks. orang bersamaan', $s['peak_people']]);
@@ -92,7 +92,7 @@ class ExportController extends Controller
             // per hour / day: one column per shown feature
             $cols = array_filter([
                 'Pelanggan duduk' => $on('R11') ? $s['seated_series']['people'] : null,
-                'Kunjungan meja' => $on('R11') ? $s['seated_series']['parties'] : null,
+                'Meja terlayani' => $on('R11') ? $s['seated_series']['parties'] : null,
                 'Masuk' => $on('R1') ? $s['series']['in'] : null, 'Keluar' => $on('R1') ? $s['series']['out'] : null,
                 'Piring keluar' => $on('D4') ? $s['kitchen']['series'] : null,
                 'Kendaraan masuk' => $on('P1') ? $s['parking']['series']['in'] : null,
@@ -114,20 +114,20 @@ class ExportController extends Controller
             }
             if ($on('R11')) {
                 $row([]);
-                $row(array_merge(['Ukuran', 'Kunjungan meja'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
+                $row(array_merge(['Ukuran', 'Meja terlayani'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
                 foreach (StatsService::GROUPS as $key => $label) {
                     $row(array_merge([explode(' ', $label)[0], $s['groups'][$key]], $on('R6') ? [$min($s['wait_by_group'][$key])] : []));
                 }
             }
             if ($dining) {
                 $row([]);
-                $row(array_merge(['Area', 'Kunjungan meja', 'Rata-rata lama duduk (menit)'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
+                $row(array_merge(['Area', 'Meja terlayani', 'Rata-rata lama duduk (menit)'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
                 foreach ($s['areas'] as $a) {
                     $row(array_merge([$a['area'], $a['sessions'], $min($a['avg_seated_seconds'])], $on('R6') ? [$min($a['avg_wait_seconds'])] : []));
                 }
                 // the parties behind every number above: check them against the restaurant's own order notes
                 $row([]);
-                $row(['Daftar kunjungan meja: meja', 'Duduk', 'Pergi', 'Orang', 'Lama (menit)']);
+                $row(['Daftar meja terlayani: meja', 'Duduk', 'Pergi', 'Orang', 'Lama (menit)']);
                 foreach ($s['session_list'] as $v) {
                     $row([$v['table'], $v['seated_at'], $v['left_at'] ?? '-', $v['party'],
                         $v['left_at'] ? $min(strtotime($v['left_at']) - strtotime($v['seated_at'])) : '-']);

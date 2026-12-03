@@ -4,23 +4,17 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
   .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .actions { display: flex; gap: 8px; flex-wrap: nowrap; }  /* Excel + PDF stay together, top right */
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
   .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: -6px; }
-  .stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--surface); border: 1px solid var(--line);
-           border-radius: 10px; }
-  .stats > div { padding: 16px 18px; border-left: 1px solid var(--line); min-width: 0; }
-  .stats > div:first-child { border-left: 0; }
+  /* cells draw their own right/bottom line, the box clips the outer ones: tidy at any width and any wrap */
+  .stats { display: flex; flex-wrap: wrap; overflow: hidden; background: var(--surface);
+           border: 1px solid var(--line); border-radius: 10px; }
+  .stats > div { flex: 1 1 150px; padding: 16px 18px; min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
   .stats .v { font-size: 28px; line-height: 1.05; }
   .stats .v small { font-size: 14px; color: var(--ink-3); font-weight: 500; margin-left: 3px; letter-spacing: 0; }
-  .stats .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  @media (max-width: 1000px) { .stats { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stats > div { border-left: 0; border-top: 1px solid var(--line); } .stats > div:nth-child(-n+2) { border-top: 0; }
-    .stats > div:nth-child(even) { border-left: 1px solid var(--line); } }
-
-  /* U9: change against the previous period; colour only where up/down means better/worse */
+  .stats .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; font-weight: 500; }
   .stats .hint { color: var(--ink-3); font-size: 12px; margin-top: 2px; line-height: 1.35; }
-  .delta { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; font-variant-numeric: tabular-nums; }
-  .delta.good { color: var(--basil); } .delta.bad { color: var(--chili); }
+  @media (max-width: 560px) { .stats > div { flex-basis: 40%; padding: 13px 14px; } .stats .v { font-size: 24px; } }
   .chart { position: relative; height: 260px; }
   .chart.is-empty canvas { visibility: hidden; }
   .chart.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
@@ -69,15 +63,16 @@
   /* "Yang perlu diketahui": one card per finding = what (small), the value (big), why (sentence) */
   .insights { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0; padding: 0; list-style: none; }
   .insights li { display: grid; gap: 4px; align-content: start; padding: 12px 14px; background: var(--surface-2); border-radius: 8px;
-                 border-left: 3px solid var(--c, var(--basil)); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-  .insights .ih { font-size: 12px; font-weight: 600; color: var(--c, var(--basil)); }
+                 font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .insights .ih { font-size: 12.5px; color: var(--ink-3); }
   .insights .iv { font-size: 22px; font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
   .insights b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .insights button { all: unset; cursor: pointer; justify-self: start; margin-top: 4px; color: var(--c, var(--basil)); font-weight: 600; font-size: 12.5px; }
-  .insights button:hover { text-decoration: underline; }
-  .insights button:focus-visible { outline: 2px solid var(--c, var(--basil)); outline-offset: 2px; border-radius: 3px; }
-  .insights .k-peak { --c: var(--saffron); } .insights .k-trend { --c: var(--blue); } .insights .k-table { --c: var(--ink-3); }
-  .insights .k-note { grid-column: 1 / -1; --c: var(--saffron); background: var(--saffron-soft); }
+  .insights button { all: unset; cursor: pointer; justify-self: start; margin-top: 4px; color: var(--ink); font-weight: 600; font-size: 12.5px;
+                     text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .insights button:hover { text-decoration-color: currentColor; }
+  .insights button:focus-visible { outline: 2px solid var(--basil); outline-offset: 2px; border-radius: 3px; }
+  .insights .k-note { grid-column: 1 / -1; background: none; padding: 2px 2px 0; color: var(--ink-3); font-size: 12.5px; }
+  .insights .k-note .ih { display: none; }
   .donut-wrap { position: relative; height: 210px; }
   .donut-wrap.is-empty canvas, .donut-wrap.is-empty .donut-center { visibility: hidden; }
   .donut-wrap.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
@@ -135,17 +130,17 @@
   {{-- Only features judged 80-100% right are shown (ready in config rcis.features). Every number says how it is
        counted (hover) and how it compares with the same period before; the hour chart opens the tables behind it. --}}
   <section class="stats" aria-label="Ringkasan">
-    @if ($visitorsOn)<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pengunjung datang</div><div class="delta" id="d_visitors"></div></div>@endif
+    @if ($visitorsOn)<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pengunjung datang</div></div>@endif
     @if ($on('R11'))
-    <div><div class="v num" id="customers">-</div><div class="l" title="Orang yang duduk di meja (paling banyak orang duduk bersamaan per rombongan). Orang yang bolak-balik tanpa duduk lagi tidak dihitung dua kali.">Pelanggan duduk</div><div class="delta" id="d_customers"></div></div>
-    <div><div class="v num" id="parties">-</div><div class="l" title="Satu kunjungan = satu kali meja diduduki, sendiri, berdua, atau rombongan (3 orang atau lebih).">Kunjungan meja</div><div class="delta" id="d_parties"></div></div>
-    <div><div class="v num" id="party">-</div><div class="l" title="Pelanggan duduk dibagi kunjungan meja.">Orang per meja</div><div class="delta" id="d_party"></div></div>
+    <div><div class="v num" id="customers">-</div><div class="l" title="Orang yang duduk di meja (paling banyak orang duduk bersamaan per rombongan). Orang yang bolak-balik tanpa duduk lagi tidak dihitung dua kali.">Pelanggan duduk</div></div>
+    <div><div class="v num" id="parties">-</div><div class="l">Meja terlayani</div><div class="hint">1 = satu kelompok duduk sampai pergi</div></div>
+    <div><div class="v num" id="party">-</div><div class="l">Orang per meja</div><div class="hint">Rata-rata per kelompok</div></div>
     @endif
-    @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div><div class="delta" id="d_seated"></div></div>@endif
-    <div><div class="v num" id="table_use">-</div><div class="l" title="Kunjungan meja dibagi jumlah meja yang terpakai pada rentang ini.">Tiap meja dipakai</div></div>
-    @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div><div class="delta" id="d_food_wait"></div></div>
+    @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div></div>@endif
+    <div><div class="v num" id="table_use">-</div><div class="l">Perputaran meja</div><div class="hint">Rata-rata tiap meja dipakai</div></div>
+    @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div></div>
 @endif
-    @if ($on('R14'))<div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div><div class="delta" id="d_cleaned"></div></div>@endif
+    @if ($on('R14'))<div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div></div>@endif
   </section>
 
   @if ($on('R11') || $on('R28'))
@@ -190,19 +185,19 @@
       <div><h2 id="seated_title">Pelanggan duduk per jam</h2><p id="act_hint">Klik batang untuk melihat meja dan jamnya.</p></div>
       <div class="seg" role="tablist" aria-label="Tampilan aktivitas">
         <button type="button" role="tab" data-actview="chart" aria-pressed="true">Grafik</button>
-        <button type="button" role="tab" data-actview="log" aria-pressed="false" id="log_title">Log per jam</button>
+        <button type="button" role="tab" data-actview="log" aria-pressed="false" id="log_title">Tabel per jam</button>
         @if ($on('R1'))
           <button type="button" role="tab" data-actview="door" aria-pressed="false" id="series_title">Tamu lewat pintu per jam</button>
         @endif
       </div>
     </div>
     <div id="act_chart">
-      <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan kunjungan meja"></canvas></div>
+      <div class="chart"><canvas id="c_seated" aria-label="Grafik pelanggan duduk dan meja terlayani"></canvas></div>
       <div id="hour_sessions"></div>
     </div>
     <div id="act_log" hidden>
       <div class="table-wrap"><table>
-        <thead><tr><th id="log_unit">Jam</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th>@if ($on('R1'))<th class="n">Masuk</th><th class="n">Keluar</th>@endif</tr></thead>
+        <thead><tr><th id="log_unit">Jam</th><th class="n">Pelanggan duduk</th><th class="n">Meja terlayani</th>@if ($on('R1'))<th class="n">Masuk</th><th class="n">Keluar</th>@endif</tr></thead>
         <tbody id="hour_log"><tr><td colspan="5" class="muted">Memuat…</td></tr></tbody>
       </table></div>
     </div>
@@ -226,10 +221,10 @@
         <span class="tag tag-unknown" title="Terlalu kecil atau tertutup di gambar">Tidak terbaca: <b id="n_unknown">-</b></span>
       </div>
       <div class="foodbox" id="demo_box">
-        <div><b><span id="n_male">-</span></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
-        <div><b><span id="n_female">-</span></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
-        <div><b><span id="n_dewasa">-</span></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
-        <div><b><span id="n_anak">-</span></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
+        <div><b><span id="n_male">-</span></b><span>Laki-laki</span><div class="gbar" style="--c: var(--series-1)"><i id="b_male" style="width:0"></i></div></div>
+        <div><b><span id="n_female">-</span></b><span>Perempuan</span><div class="gbar" style="--c: var(--series-2)"><i id="b_female" style="width:0"></i></div></div>
+        <div><b><span id="n_dewasa">-</span></b><span>Dewasa</span><div class="gbar" style="--c: var(--series-3)"><i id="b_dewasa" style="width:0"></i></div></div>
+        <div><b><span id="n_anak">-</span></b><span>Anak-anak</span><div class="gbar" style="--c: var(--series-4)"><i id="b_anak" style="width:0"></i></div></div>
       </div>
     </div>
     @elseif ($on('R6'))
@@ -271,10 +266,10 @@
       <span class="tag tag-unknown" title="Terlalu kecil atau tertutup di gambar">Tidak terbaca: <b id="n_unknown">-</b></span>
     </div>
     <div class="foodbox" id="demo_box">
-      <div><b><span id="n_male">-</span></b><span>Laki-laki</span><div class="gbar" style="--c: var(--blue)"><i id="b_male" style="width:0"></i></div></div>
-      <div><b><span id="n_female">-</span></b><span>Perempuan</span><div class="gbar" style="--c: var(--chili)"><i id="b_female" style="width:0"></i></div></div>
-      <div><b><span id="n_dewasa">-</span></b><span>Dewasa</span><div class="gbar" style="--c: var(--basil)"><i id="b_dewasa" style="width:0"></i></div></div>
-      <div><b><span id="n_anak">-</span></b><span>Anak-anak</span><div class="gbar" style="--c: var(--saffron)"><i id="b_anak" style="width:0"></i></div></div>
+      <div><b><span id="n_male">-</span></b><span>Laki-laki</span><div class="gbar" style="--c: var(--series-1)"><i id="b_male" style="width:0"></i></div></div>
+      <div><b><span id="n_female">-</span></b><span>Perempuan</span><div class="gbar" style="--c: var(--series-2)"><i id="b_female" style="width:0"></i></div></div>
+      <div><b><span id="n_dewasa">-</span></b><span>Dewasa</span><div class="gbar" style="--c: var(--series-3)"><i id="b_dewasa" style="width:0"></i></div></div>
+      <div><b><span id="n_anak">-</span></b><span>Anak-anak</span><div class="gbar" style="--c: var(--series-4)"><i id="b_anak" style="width:0"></i></div></div>
     </div>
   </section>
   @endif
@@ -324,7 +319,7 @@
     <div><div class="v num" id="kitchen_empty">-</div><div class="l" title="Menit tanpa satu orang pun terlihat di dapur.">Dapur kosong</div></div>
     @endif
     @if ($on('D4'))
-    <div><div class="v num" id="plates">-</div><div class="l">Piring keluar{!! $uji('D4') !!}</div><div class="delta" id="d_plates"></div></div>
+    <div><div class="v num" id="plates">-</div><div class="l">Piring keluar{!! $uji('D4') !!}</div></div>
     @endif
     @if ($on('D3'))
     <div><div class="v num" id="plate_wait">-</div><div class="l">Rata-rata menunggu diantar{!! $uji('D3') !!}</div></div>
@@ -348,7 +343,7 @@
   <div class="empty">Laporan parkiran tampil setelah P1 (kendaraan masuk/keluar per jam) dicentang di CCTV parkiran.</div>
   @elseif ($active === 'parkiran')
   <section class="stats" aria-label="Ringkasan parkiran">
-    <div><div class="v num" id="veh_in_total">-</div><div class="l">Kendaraan masuk</div><div class="delta" id="d_vehicles"></div></div>
+    <div><div class="v num" id="veh_in_total">-</div><div class="l">Kendaraan masuk</div></div>
     <div><div class="v num" id="veh_out_total">-</div><div class="l">Kendaraan keluar</div></div>
     <div><div class="v num" id="veh_types_count">-</div><div class="l">Rincian jenis</div><div class="hint" id="parking_types">-</div></div>
     @if ($on('P9'))<div><div class="v num" id="parking_peak">-</div><div class="l">Jam parkir paling ramai</div><div class="hint" id="parking_peak_hint">-</div></div>@endif
@@ -434,7 +429,7 @@ function drawChart(id, labels, sets, empty, stacked = false, onPick = null) {
       animation: entrance ? {duration: 700, easing: 'easeOutQuart',
         delay: c => c.type === 'data' && c.mode === 'default' ? c.dataIndex * 22 + c.datasetIndex * 120 : 0} : false,
       plugins: {
-        legend: {align: 'end', labels: {color: css('--ink-2'), boxWidth: 8, boxHeight: 8, useBorderRadius: true, borderRadius: 2, font}},
+        legend: {display: sets.length > 1, align: 'end', labels: {color: css('--ink-2'), boxWidth: 8, boxHeight: 8, useBorderRadius: true, borderRadius: 2, font}},
         tooltip: {backgroundColor: css('--ink'), titleColor: css('--surface'), bodyColor: css('--surface'), titleFont: {...font, weight: 600},
                   bodyFont: font, padding: 10, cornerRadius: 6, boxWidth: 8, boxHeight: 8, boxPadding: 4, usePointStyle: true}},
       scales: {x: {stacked, grid: {display: false}, border: {color: css('--line-strong')}, ticks: {...tick, maxRotation: 0, autoSkip: true}},
@@ -442,27 +437,12 @@ function drawChart(id, labels, sets, empty, stacked = false, onPick = null) {
   });
 }
 
-// U9: "▲ 12% dari minggu lalu" (counts), "▲ 6 dari minggu lalu (31)" (abs: people), "▼ 3 mnt ..." (durations).
-// better: 'up' | 'down' | null (no colour)
-function delta(id, now, prev, label, {dur: isDur = false, pts = false, abs = false, better = null} = {}) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  el.className = 'delta';
-  if (now == null || prev == null || (!isDur && !pts && !prev)) { el.textContent = prev === 0 && now ? `▲ naik ${label} (sebelumnya 0)` : ''; return; }
-  const diff = now - prev;
-  if (Math.abs(diff) < (isDur ? 30 : 0.5)) { el.textContent = label.replace(/^dari/, 'sama dengan'); return; }
-  const text = isDur ? durText(Math.abs(diff)) : pts ? `${Math.round(Math.abs(diff))} poin`
-    : abs ? `${Math.round(Math.abs(diff) * 10) / 10}` : `${Math.round(100 * Math.abs(diff) / prev)}%`;
-  el.textContent = `${diff > 0 ? '▲' : '▼'} ${text} ${label}${abs ? ` (${prev})` : ''}`;
-  if (better) el.classList.add((diff > 0) === (better === 'up') ? 'good' : 'bad');
-}
-
 function showActView(name) {
   const panes = {chart: 'act_chart', log: 'act_log', door: 'act_door'};
   Object.entries(panes).forEach(([k, id]) => { const el = document.getElementById(id); if (el) el.hidden = k !== name; });
   document.querySelectorAll('[data-actview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.actview === name));
   const hint = document.getElementById('act_hint');
-  if (hint) hint.textContent = name === 'log' ? 'Ringkasan angka dari jam pertama sampai terakhir ada tamu.'
+  if (hint) hint.textContent = name === 'log' ? 'Angka grafik dalam bentuk tabel, dari jam pertama sampai terakhir ada tamu.'
     : name === 'door' ? 'Perbandingan tamu masuk dan keluar lewat pintu.' : 'Klik batang untuk melihat meja dan jamnya.';
   if (name === 'chart') charts.c_seated?.resize();
   if (name === 'door') charts.c_series?.resize();
@@ -482,15 +462,15 @@ function drawDonut(s) {
   const modes = {
     gender: {
       title: 'Gender tamu', sub: 'Berdasarkan tamu yang terbaca kamera.', center: 'Terbaca',
-      items: [['Laki-laki', s.gender?.male || 0, '--blue'], ['Perempuan', s.gender?.female || 0, '--chili']],
+      items: [['Laki-laki', s.gender?.male || 0, '--series-1'], ['Perempuan', s.gender?.female || 0, '--series-2']],
     },
     age: {
       title: 'Usia tamu', sub: 'Perkiraan dewasa dan anak-anak.', center: 'Terbaca',
-      items: [['Dewasa', s.age?.dewasa || 0, '--basil'], ['Anak-anak', s.age?.anak || 0, '--saffron']],
+      items: [['Dewasa', s.age?.dewasa || 0, '--series-3'], ['Anak-anak', s.age?.anak || 0, '--series-4']],
     },
     groups: {
-      title: 'Ukuran rombongan', sub: 'Kunjungan meja per ukuran rombongan.', center: 'Kunjungan',
-      items: [['Sendiri (1)', s.groups?.sendiri || 0, '--basil'], ['Berdua (2)', s.groups?.berdua || 0, '--blue'], ['Rombongan (3+)', s.groups?.rombongan || 0, '--saffron']],
+      title: 'Ukuran rombongan', sub: 'Meja terlayani per ukuran kelompok.', center: 'Meja',
+      items: [['Sendiri (1)', s.groups?.sendiri || 0, '--series-1'], ['Berdua (2)', s.groups?.berdua || 0, '--series-2'], ['Rombongan (3+)', s.groups?.rombongan || 0, '--series-3']],
     },
   };
   const m = modes[donutMode] || modes.groups;
@@ -539,7 +519,7 @@ document.querySelectorAll('[data-donut]').forEach(b => b.addEventListener('click
   document.querySelectorAll('[data-donut]').forEach(x => x.setAttribute('aria-pressed', x === b));
   if (lastStats) drawDonut(lastStats.s);
 }));
-// "Log per jam": 10:00–11:00, 11:00–12:00, ... from the first to the last hour with guests (per day for 7/30 days)
+// "Tabel per jam": 10:00–11:00, 11:00–12:00, ... from the first to the last hour with guests (per day for 7/30 days)
 const DOOR = @json($active === 'ruang_makan' && in_array('R1', $ticked, true));
 function hourLog(s, hourly) {
   const box = document.getElementById('hour_log');
@@ -547,7 +527,7 @@ function hourLog(s, hourly) {
   const L = s.series.labels, P = s.seated_series.people, K = s.seated_series.parties, I = s.series.in, O = s.series.out;
   const busy = L.map((_, i) => P[i] || K[i] || (DOOR && (I[i] || O[i])));
   const a = busy.indexOf(true), b = busy.lastIndexOf(true);
-  document.getElementById('log_title').textContent = hourly ? 'Log per jam' : 'Log per hari';
+  document.getElementById('log_title').textContent = hourly ? 'Tabel per jam' : 'Tabel per hari';
   document.getElementById('log_unit').textContent = hourly ? 'Jam' : 'Tanggal';
   const name = i => hourly ? `${L[i]}:00–${String(+L[i] + 1).padStart(2, '0')}:00` : L[i].slice(5).split('-').reverse().join('/');
   box.innerHTML = a < 0 ? `<tr><td colspan="5" class="muted">Belum ada tamu pada rentang ini.</td></tr>`
@@ -597,11 +577,11 @@ async function loadStats() {
       put('food_fast', dur(s.food.fastest_seconds));
       put('food_slow', dur(s.food.slowest_seconds));
       if ($('series_title')) $('series_title').textContent = `Tamu lewat pintu ${per}`;
-      drawChart('c_series', labels, [['Masuk', s.series.in, '--basil'], ['Keluar', s.series.out, '--line-strong']],
+      drawChart('c_series', labels, [['Masuk', s.series.in, '--series-1'], ['Keluar', s.series.out, '--series-2']],
         'Belum ada tamu lewat pintu pada rentang ini.');
       if ($('seated_title')) $('seated_title').textContent = `Pelanggan duduk ${per}`;
       lastStats = {s, labels, hourly};
-      drawChart('c_seated', labels, [['Pelanggan duduk', s.seated_series.people, '--blue'], ['Kunjungan meja', s.seated_series.parties, '--line-strong']],
+      drawChart('c_seated', labels, [['Pelanggan duduk', s.seated_series.people, '--series-1'], ['Meja terlayani', s.seated_series.parties, '--series-2']],
         'Belum ada pelanggan duduk pada rentang ini.', false, showBucket);
       if (shownBucket != null) showBucket(shownBucket);
       const g = s.gender, a = s.age;
@@ -624,9 +604,9 @@ async function loadStats() {
       drawDonut(s);
       hourLog(s, hourly);
     }
-    drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--saffron']], 'Belum ada piring keluar pada rentang ini.');
-    drawChart('c_kitchen_staff', labels, [['Rata-rata pegawai', s.kitchen.staff_series, '--blue']], 'Belum ada data pegawai dapur pada rentang ini.');
-    drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--blue'], ['Keluar', s.parking.series.out, '--line-strong']],
+    drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--series-1']], 'Belum ada piring keluar pada rentang ini.');
+    drawChart('c_kitchen_staff', labels, [['Rata-rata pegawai', s.kitchen.staff_series, '--series-1']], 'Belum ada data pegawai dapur pada rentang ini.');
+    drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--series-1'], ['Keluar', s.parking.series.out, '--series-2']],
       'Belum ada kendaraan lewat gerbang pada rentang ini.');
     const setHTML = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     setHTML('kitchen_title', `Piring keluar dari dapur ${per}`);
@@ -649,18 +629,8 @@ async function loadStats() {
     peakAt('kitchen_peak', s.kitchen.peak_hour, pk => `Rata-rata ${esc(pk.avg)} pegawai di jam itu`);
     peakAt('parking_peak', s.parking.peak_hour, pk => `${esc(pk.count)} kendaraan masuk di jam itu`);
     const night = document.getElementById('parking_night'); if (night) countUp(night, esc(s.parking.after_hours_alerts));
-    const p = s.previous;
-    delta('d_visitors', s.visitors, p.visitors, p.label, {abs: true, better: 'up'});
-    delta('d_customers', s.customers, p.customers, p.label, {abs: true, better: 'up'});
-    delta('d_parties', s.parties, p.parties, p.label, {abs: true, better: 'up'});
-    delta('d_party', s.avg_party, p.avg_party, p.label, {abs: true});
-    delta('d_food_wait', s.avg_food_wait_seconds, p.avg_food_wait_seconds, p.label, {dur: true, better: 'down'});
-    delta('d_seated', s.avg_seated_seconds, p.avg_seated_seconds, p.label, {dur: true});  // longer stay is neither good nor bad
-    delta('d_cleaned', s.avg_clean_seconds, p.avg_clean_seconds, p.label, {dur: true, better: 'down'});
-    delta('d_plates', s.kitchen.plates, p.plates, p.label);
     const vehIn = Object.values(s.parking.in).reduce((a, b) => a + b, 0);
     const vehOut = Object.values(s.parking.out).reduce((a, b) => a + b, 0);
-    delta('d_vehicles', vehIn, p.vehicles_in, `kendaraan masuk ${p.label}`);
     if ($('veh_in_total')) { put('veh_in_total', esc(vehIn)); put('veh_out_total', esc(vehOut)); }
     const types = Object.keys({...s.parking.in, ...s.parking.out});
     if ($('veh_types_count')) $('veh_types_count').textContent = types.length ? `${types.length} jenis` : '-';

@@ -2,6 +2,7 @@
 @section('title', 'Beranda · RCIS')
 @push('head')
 <style>
+  .camtabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
   .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-3); }
   .livepill { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px; padding: 3px 10px;
               border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-3); }
@@ -34,31 +35,27 @@
   .slip .time { color: var(--ink-3); font-size: 12.5px; }
   .slip.calm { --c: var(--basil); grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding: 9px 12px; }
   .slip.calm .i { width: 20px; height: 20px; color: var(--basil); flex: none; }
+  .slip.calm > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
   .slip.calm b { font-size: 14.5px; font-weight: 600; }
   .slip.calm span { color: var(--ink-3); font-size: 13.5px; }
   .soon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
 
   /* Now: one strip of live numbers */
-  .strip { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); background: var(--surface); border: 1px solid var(--line);
-           border-radius: 10px; }
-  .strip > div { padding: 13px 16px; border-left: 1px solid var(--line); min-width: 0; }
-  .strip > div:first-child { border-left: 0; }
+  /* cells draw their own right/bottom line, the box clips the outer ones: tidy at any width and any wrap */
+  .strip, .daystrip { display: flex; flex-wrap: wrap; overflow: hidden;
+           background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+  .strip > div, .daystrip > div { flex: 1 1 var(--min, 150px); padding: 13px 16px; min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
   .strip .v { font-size: 27px; line-height: 1; }
   .strip .v small { font-size: 15px; color: var(--ink-3); font-weight: 500; }
   .strip .l { color: var(--ink-2); font-size: 13px; margin-top: 5px; display: flex; align-items: center; gap: 7px; font-weight: 500; }
   .strip .l i { width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--ink-3)); }
   .strip.stale .v { color: var(--ink-3); }
-  .daystrip { display: grid; gap: 0; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); background: var(--surface-2);
-              border: 1px solid var(--line); border-radius: 10px; }
-  .daystrip > div { padding: 10px 16px; border-left: 1px solid var(--line); min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-  .daystrip > div:first-child { border-left: 0; }
+  .daystrip { --min: 220px; background: var(--surface-2); }
+  .daystrip > div { padding: 11px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
   .daystrip .v { font-size: 20px; line-height: 1.1; }
   .daystrip .l { color: var(--ink-2); font-size: 13px; font-weight: 500; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .daystrip .hint { flex-basis: 100%; margin-top: 2px; }
-  @media (max-width: 760px) { .daystrip { grid-template-columns: 1fr; } .daystrip > div { border-left: 0; border-top: 1px solid var(--line); }
-    .daystrip > div:first-child { border-top: 0; } }
-  @media (max-width: 760px) { .strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .strip > div:nth-child(3) { border-left: 0; } .strip > div:nth-child(n+3) { border-top: 1px solid var(--line); } }
+  @media (max-width: 560px) { .strip { --min: 40%; } .strip > div { padding: 11px 13px; } .strip .v { font-size: 24px; } }
 
   .floor { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
   .floor > .panel { display: flex; flex-direction: column; min-height: 0; }
@@ -100,7 +97,7 @@
   .strip .hint, .daystrip .hint { color: var(--ink-3); font-size: 12px; margin-top: 4px; line-height: 1.35; }
   @media (max-width: 1080px) {
     .floor { grid-template-columns: 1fr; }
-    .sidebody { overflow: visible; }
+    .sidebody { flex: none; overflow: visible; }
     .planwrap { flex: none; min-height: 0; }
     .plan { height: auto; aspect-ratio: 16 / 10; min-height: 190px; }
   }
@@ -246,8 +243,8 @@
         <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar{!! $uji('D3') !!}</div></div>
         <div data-live="plate_cell"><div class="v num" data-live="plate_wait_max">-</div><div class="l">Menit piring terlama</div></div>
       @endif
-      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div><div class="hint">Meja terisi / total meja.</div></div>@endif
-      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Piring belum terlihat di meja.</div></div>@endif
+      @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
+      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Piring belum ada di meja.</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div><div class="hint">Siap untuk tamu baru.</div></div>@endif
     </section>
     @endif
@@ -264,11 +261,11 @@
     @if ($loc === 'ruang_makan' && $today)
     <section class="daystrip" aria-label="Pelanggan hari ini" style="--cols: {{ (in_array('R11', $today, true) ? 2 : 0) + (in_array('R1', $today, true) ? 1 : 0) }}">
       @if (in_array('R11', $today, true))
-        <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Tamu yang duduk di meja sejak pagi.</div></div>
-        <div><div class="v num" data-today="parties">-</div><div class="l">Kunjungan meja hari ini</div><div class="hint">Total sesi meja (sendiri, berdua, rombongan).</div></div>
+        <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Tamu yang duduk di meja sejak 00:00.</div></div>
+        <div><div class="v num" data-today="parties">-</div><div class="l">Meja terlayani hari ini</div><div class="hint">1 = satu kelompok tamu duduk sampai pergi.</div></div>
       @endif
       @if (in_array('R1', $today, true))
-        <div><div class="v num" data-today="visitors">-</div><div class="l">Pengunjung hari ini</div><div class="hint" data-today-hint="visitors">Semua orang yang masuk sejak 00:00, termasuk yang tidak duduk; pelayan tidak dihitung.</div></div>
+        <div><div class="v num" data-today="visitors">-</div><div class="l">Pengunjung hari ini</div><div class="hint" data-today-hint="visitors">Semua yang masuk sejak 00:00, tanpa pelayan.</div></div>
       @endif
     </section>
     @endif
@@ -465,8 +462,8 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
       put('visitors', s.visitors); put('customers', s.customers); put('parties', s.parties);
       // no door line yet: counted from people's tracks after they leave, so an estimate (an ID switch can count twice)
       all('[data-today-hint="visitors"]').forEach(el => el.textContent = s.visitors_source === 'pintu'
-        ? 'Lewat garis pintu sejak 00:00, termasuk yang tidak duduk; pelayan tidak dihitung.'
-        : 'Perkiraan dari jejak orang sejak 00:00 (garis pintu belum digambar); tercatat setelah orang keluar.');
+        ? 'Lewat garis pintu sejak 00:00, tanpa pelayan.'
+        : 'Perkiraan sejak 00:00 (garis pintu belum digambar).');
     } catch (e) { /* keep the last numbers */ }
   }
 }

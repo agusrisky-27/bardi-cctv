@@ -226,17 +226,9 @@ class StatsService
             : implode('/', array_reverse(explode('-', substr($label, 5))));
         $when = ($s['bucket'] === 'hour' ? 'jam ' : 'tanggal ').$span;
         $out = [['kind' => 'peak', 'title' => $s['bucket'] === 'hour' ? 'Jam paling ramai' : 'Hari paling ramai', 'big' => $span,
-            'html' => "Paling ramai {$when}: <b>{$parties[$top]} kunjungan meja, {$people[$top]} orang</b>. Atur jumlah pelayan di jam ini.",
+            'html' => "Paling ramai {$when}: <b>{$parties[$top]} meja terlayani, {$people[$top]} orang</b>. Atur jumlah pelayan di jam ini.",
             'bucket' => $top]];
-        $p = $s['previous'];
-        if ($p['customers'] !== null) {
-            $d = $s['customers'] - $p['customers'];
-            $change = $d === 0 ? 'sama dengan' : ($d > 0 ? "naik <b>{$d}</b> dari" : 'turun <b>'.(-$d).'</b> dari');
-            $out[] = ['kind' => 'trend', 'title' => 'Dibanding '.preg_replace('/^dari /', '', $p['label']),
-                'big' => $d === 0 ? 'Sama' : ($d > 0 ? '▲ ' : '▼ ').abs($d).' pelanggan',
-                'html' => "Pelanggan duduk <b>{$s['customers']}</b>, {$change} ".preg_replace('/^dari /', '', $p['label'])." ({$p['customers']}).",
-                'bucket' => null];
-        }
+        // no comparison with the previous period here (user 2026-12-03)
         $g = $s['groups'];
         $best = 'sendiri';
         foreach (array_keys(self::GROUPS) as $k) {
@@ -244,7 +236,7 @@ class StatsService
         }
         // no percentages (user 2026-12-03): numbers from the camera are estimates, not exact shares
         $out[] = ['kind' => 'group', 'title' => 'Paling sering datang', 'big' => preg_replace('/ \(.*$/', '', self::GROUPS[$best]),
-            'html' => 'Paling banyak datang <b>'.e(mb_strtolower(self::GROUPS[$best]))."</b>: {$g[$best]} dari {$g['total']} kunjungan meja.",
+            'html' => 'Paling banyak datang <b>'.e(mb_strtolower(self::GROUPS[$best]))."</b>: {$g[$best]} dari {$g['total']} meja terlayani.",
             'bucket' => null];
         if ($t = $s['tables'][0] ?? null) {
             $out[] = ['kind' => 'table', 'title' => 'Meja paling sering dipakai', 'big' => preg_replace('/^meja_/', 'Meja ', $t['table']),
@@ -253,7 +245,7 @@ class StatsService
         }
         if ($s['parties'] < 5) {
             $out[] = ['kind' => 'note', 'title' => 'Catatan', 'big' => null,
-                'html' => "Data masih sedikit ({$s['parties']} kunjungan meja): anggap sebagai gambaran awal.", 'bucket' => null, 'note' => true];
+                'html' => "Data masih sedikit ({$s['parties']} meja terlayani): anggap sebagai gambaran awal.", 'bucket' => null, 'note' => true];
         }
 
         return $out;

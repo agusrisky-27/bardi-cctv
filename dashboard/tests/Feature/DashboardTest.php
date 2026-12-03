@@ -160,12 +160,11 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $s['previous']['parties']);
         // the same plain sentences on Laporan and in the PDF, each checkable below it
         $this->assertSame(12, $s['insights'][0]['bucket']);
-        $this->assertStringContainsString('jam 12:00–13:00: <b>2 kunjungan meja, 7 orang</b>', $s['insights'][0]['html']);
-        $this->assertStringContainsString('Pelanggan duduk <b>9</b>, naik <b>4</b> dari minggu lalu (5)', $s['insights'][1]['html']);
-        $this->assertStringContainsString('rombongan (3+)</b>: 2 dari 3 kunjungan meja.', $s['insights'][2]['html']);  // no % (user 2026-12-03)
-        $this->assertSame(['peak', 'trend', 'group'], array_column(array_slice($s['insights'], 0, 3), 'kind'));
-        $this->assertSame(['12:00–13:00', '▲ 4 pelanggan', 'Rombongan'], array_column(array_slice($s['insights'], 0, 3), 'big'));
-        $this->assertStringContainsString('Data masih sedikit (3 kunjungan meja)', end($s['insights'])['html']);
+        $this->assertStringContainsString('jam 12:00–13:00: <b>2 meja terlayani, 7 orang</b>', $s['insights'][0]['html']);
+        $this->assertStringContainsString('rombongan (3+)</b>: 2 dari 3 meja terlayani.', $s['insights'][1]['html']);  // no % (user 2026-12-03)
+        $this->assertSame(['peak', 'group'], array_column(array_slice($s['insights'], 0, 2), 'kind'));  // no 'compared with last week' card (user 2026-12-03)
+        $this->assertSame(['12:00–13:00', 'Rombongan'], array_column(array_slice($s['insights'], 0, 2), 'big'));
+        $this->assertStringContainsString('Data masih sedikit (3 meja terlayani)', end($s['insights'])['html']);
     }
 
     public function test_pdf_report_is_a_tidy_document_with_tables_of_ready_features(): void
@@ -174,9 +173,9 @@ class DashboardTest extends TestCase
         $at = now()->toImmutable()->startOfDay()->addHours(12);
         $this->tableSession($at->format('Y-m-d H:i:s'), $at->addMinutes(45)->format('Y-m-d H:i:s'), 3, 'ruangan', 600, 'meja_4');
         $this->actingAs(User::factory()->create())->get('/laporan/pdf?range=today')->assertOk()
-            ->assertSee('Laporan Ruang Makan')->assertSee('Ringkasan')->assertSee('Minggu lalu')
+            ->assertSee('Laporan Ruang Makan')->assertSee('Ringkasan')->assertDontSee('Minggu lalu')
             ->assertSee('Rata-rata makanan datang')
-            ->assertSee('Log per jam')->assertSee('12:00–13:00')->assertSee('Daftar kunjungan meja')->assertSee('Meja 4')
+            ->assertSee('Tabel per jam')->assertSee('12:00–13:00')->assertSee('Daftar meja terlayani')->assertSee('Meja 4')
             ->assertSee('Cara menghitung')->assertSee('window.print', false)
             ->assertDontSee('meja dibersihkan');  // ongoing feature stays out
         $this->actingAs(User::factory()->create())->get('/laporan')->assertSee(route('report.pdf'), false);
@@ -311,7 +310,7 @@ class DashboardTest extends TestCase
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertStringContainsString("'=meja;", $csv); // formula injection neutralised
         $this->assertStringNotContainsString('Kunjungan (orang masuk)', $csv);  // R1 removed 2026-12-01
-        $this->assertStringContainsString('Ukuran;"Kunjungan meja"', $csv);
+        $this->assertStringContainsString('Ukuran;"Meja terlayani"', $csv);
         $this->assertStringContainsString('Berdua;1', $csv);
         $this->assertStringContainsString('ruangan;1;-;10,0', $csv); // still seated: no duration yet, plain dash
         $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
@@ -326,9 +325,9 @@ class DashboardTest extends TestCase
         $this->visit($at->format('Y-m-d H:i:s'), $at->addHour()->format('Y-m-d H:i:s'), 'male');
         $csv = $this->actingAs(User::factory()->create())->get('/export?range=today')->streamedContent();
         $this->assertStringContainsString('"Pelanggan duduk";3', $csv);
-        $this->assertStringContainsString('"Kunjungan meja";1', $csv);
+        $this->assertStringContainsString('"Meja terlayani";1', $csv);
         $this->assertStringContainsString('Rombongan;1', $csv);  // 3 people = rombongan
-        $this->assertStringContainsString('"Daftar kunjungan meja: meja";Duduk;Pergi;Orang;"Lama (menit)"', $csv);
+        $this->assertStringContainsString('"Daftar meja terlayani: meja";Duduk;Pergi;Orang;"Lama (menit)"', $csv);
         $this->assertStringContainsString('meja_4;"'.$at->format('Y-m-d H:i:s').'";"'.$at->addMinutes(45)->format('Y-m-d H:i:s').'";3;45,0', $csv);
         $this->assertStringContainsString('Laki-laki;1', $csv);
         $this->assertStringContainsString('"Rata-rata tunggu makanan (menit)";10,0', $csv);
@@ -441,10 +440,10 @@ class DashboardTest extends TestCase
         $this->ready('R28');
         $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R7', 'R11', 'R28']);
         $this->actingAs(User::factory()->create())->get('/laporan')->assertOk()
-            ->assertSee('Pelanggan duduk')->assertSee('Kunjungan meja')->assertSee('id="insights"', false)
+            ->assertSee('Pelanggan duduk')->assertSee('Meja terlayani')->assertDontSee('dari minggu lalu')->assertSee('id="insights"', false)
             ->assertSee('Unduh Excel')->assertSee('id="pdf_link"', false)  // CSV + PDF document (report.pdf)
             ->assertSee('id="c_seated"', false)->assertSee('id="hour_sessions"', false)    // click a bar = that hour's tables
-            ->assertSee('id="hour_log"', false)->assertSee('Log per jam')                   // 10:00–11:00, 11:00–12:00, ...
+            ->assertSee('id="hour_log"', false)->assertSee('Tabel per jam')                   // 10:00–11:00, 11:00–12:00, ...
             ->assertSee('id="n_male"', false)->assertSee('id="n_anak"', false)           // plain numbers, no split bars
             ->assertDontSee('id="gender_bars"', false);
     }

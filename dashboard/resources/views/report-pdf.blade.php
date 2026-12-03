@@ -4,17 +4,9 @@
 @section('title', 'Laporan Ruang Makan · RCIS')
 @php
   $on = fn ($code) => in_array($code, $ticked, true);
-  $p = $s['previous'];
   $hourly = $s['bucket'] === 'hour';
-  $prevLabel = ucfirst(preg_replace('/^dari /', '', $p['label']));
   $dur = fn ($sec) => \App\Services\StatsService::duration($sec === null ? null : (float) $sec);
   $num = fn ($v, $dp = 0) => $v === null ? '-' : number_format((float) $v, $dp, ',', '.');
-  $diff = function ($now, $prev, $dp = 0, $minutes = false) {
-      if ($now === null || $prev === null) return '-';
-      $d = $minutes ? ($now - $prev) / 60 : $now - $prev;
-      if (abs($d) < ($minutes ? 0.5 : 0.05)) return 'sama';
-      return ($d > 0 ? '+' : '−').number_format(abs($d), $minutes ? 0 : $dp, ',', '.').($minutes ? ' mnt' : '');
-  };
   $when = fn ($at) => $at === null ? '–' : \Carbon\CarbonImmutable::parse($at)->format($hourly ? 'H:i' : 'd/m H:i');
   $table = fn ($t) => preg_replace('/^meja_/', 'Meja ', $t);
   $door = $on('R1');
@@ -71,24 +63,24 @@
 
   <h2>1. Ringkasan</h2>
   <table>
-    <thead><tr><th>Indikator</th><th class="n">Nilai</th><th class="n">{{ $prevLabel }}</th><th class="n">Selisih</th></tr></thead>
+    <thead><tr><th>Indikator</th><th class="n">Nilai</th></tr></thead>
     <tbody>
       @if ($on('R11'))
-      <tr><td>Pelanggan duduk (orang)</td><td class="n">{{ $num($s['customers']) }}</td><td class="n">{{ $num($p['customers']) }}</td><td class="n">{{ $diff($s['customers'], $p['customers']) }}</td></tr>
-      <tr><td>Kunjungan meja</td><td class="n">{{ $num($s['parties']) }}</td><td class="n">{{ $num($p['parties']) }}</td><td class="n">{{ $diff($s['parties'], $p['parties']) }}</td></tr>
-      <tr><td>Orang per meja</td><td class="n">{{ $num($s['avg_party'], 1) }}</td><td class="n">{{ $num($p['avg_party'], 1) }}</td><td class="n">{{ $diff($s['avg_party'], $p['avg_party'], 1) }}</td></tr>
+      <tr><td>Pelanggan duduk (orang)</td><td class="n">{{ $num($s['customers']) }}</td></tr>
+      <tr><td>Meja terlayani (1 = satu kelompok duduk sampai pergi)</td><td class="n">{{ $num($s['parties']) }}</td></tr>
+      <tr><td>Orang per meja</td><td class="n">{{ $num($s['avg_party'], 1) }}</td></tr>
       @endif
       @if ($on('R7'))
-      <tr><td>Rata-rata lama duduk</td><td class="n">{{ $dur($s['avg_seated_seconds']) }}</td><td class="n">{{ $dur($p['avg_seated_seconds']) }}</td><td class="n">{{ $diff($s['avg_seated_seconds'], $p['avg_seated_seconds'], 0, true) }}</td></tr>
+      <tr><td>Rata-rata lama duduk</td><td class="n">{{ $dur($s['avg_seated_seconds']) }}</td></tr>
       @endif
       @if ($on('R6'))
-      <tr><td>Rata-rata makanan datang</td><td class="n">{{ $dur($s['avg_food_wait_seconds']) }}</td><td class="n">{{ $dur($p['avg_food_wait_seconds']) }}</td><td class="n">{{ $diff($s['avg_food_wait_seconds'], $p['avg_food_wait_seconds'], 0, true) }}</td></tr>
+      <tr><td>Rata-rata makanan datang</td><td class="n">{{ $dur($s['avg_food_wait_seconds']) }}</td></tr>
       @endif
       @if ($on('R4'))
-      <tr><td>Tiap meja dipakai (kali)</td><td class="n">{{ $num($s['table_use'], 1) }}</td><td class="n">-</td><td class="n">-</td></tr>
+      <tr><td>Perputaran meja (rata-rata tiap meja dipakai, kali)</td><td class="n">{{ $num($s['table_use'], 1) }}</td></tr>
       @endif
       @if ($on('R2'))
-      <tr><td>Orang terbanyak sekaligus</td><td class="n">{{ $num($s['peak_people']) }}</td><td class="n">-</td><td class="n">-</td></tr>
+      <tr><td>Orang terbanyak sekaligus</td><td class="n">{{ $num($s['peak_people']) }}</td></tr>
       @endif
     </tbody>
   </table>
@@ -99,12 +91,12 @@
   </ul>
 
   @if ($on('R11'))
-  <h2>3. Log {{ $hourly ? 'per jam' : 'per hari' }}</h2>
+  <h2>3. Tabel {{ $hourly ? 'per jam' : 'per hari' }}</h2>
   @if ($rows->isEmpty())
   <p class="empty">Belum ada pelanggan duduk pada rentang ini.</p>
   @else
   <table>
-    <thead><tr><th>{{ $hourly ? 'Jam' : 'Tanggal' }}</th><th class="n">Pelanggan duduk</th><th class="n">Kunjungan meja</th>@if ($door)<th class="n">Masuk</th><th class="n">Keluar</th>@endif<th style="width:34%"></th></tr></thead>
+    <thead><tr><th>{{ $hourly ? 'Jam' : 'Tanggal' }}</th><th class="n">Pelanggan duduk</th><th class="n">Meja terlayani</th>@if ($door)<th class="n">Masuk</th><th class="n">Keluar</th>@endif<th style="width:34%"></th></tr></thead>
     <tbody>
       @foreach ($rows as $r)
       <tr><td>{{ $r['label'] }}</td><td class="n">{{ $r['people'] }}</td><td class="n">{{ $r['parties'] }}</td>@if ($door)<td class="n">{{ $r['in'] }}</td><td class="n">{{ $r['out'] }}</td>@endif
@@ -116,7 +108,7 @@
 
   <h2>4. Datang berapa orang</h2>
   <table>
-    <thead><tr><th>Ukuran</th><th class="n">Kunjungan meja</th></tr></thead>
+    <thead><tr><th>Ukuran</th><th class="n">Meja terlayani</th></tr></thead>
     <tbody>
       @foreach (\App\Services\StatsService::GROUPS as $k => $label)
       <tr><td>{{ $label }}</td><td class="n">{{ $s['groups'][$k] }}</td></tr>
@@ -151,7 +143,7 @@
     </tbody>
   </table>
 
-  <h2>6. Daftar kunjungan meja</h2>
+  <h2>6. Daftar meja terlayani</h2>
   <table>
     <thead><tr><th>Meja</th><th>Duduk</th><th>Pergi</th><th class="n">Orang</th><th class="n">Lama</th></tr></thead>
     <tbody>
@@ -159,7 +151,7 @@
       <tr><td>{{ $table($v['table']) }}</td><td>{{ $when($v['seated_at']) }}</td><td>{{ $v['left_at'] ? $when($v['left_at']) : 'masih duduk' }}</td>
         <td class="n">{{ $v['party'] }}</td><td class="n">{{ $v['left_at'] ? $dur(strtotime($v['left_at']) - strtotime($v['seated_at'])) : '-' }}</td></tr>
       @empty
-      <tr><td colspan="5" class="empty">Belum ada kunjungan meja pada rentang ini.</td></tr>
+      <tr><td colspan="5" class="empty">Belum ada meja terlayani pada rentang ini.</td></tr>
       @endforelse
     </tbody>
   </table>
@@ -168,7 +160,7 @@
     <h2>Cara menghitung</h2>
     <ul>
       <li>Pelanggan duduk = orang yang duduk di meja minimal 20 detik dan bukan pelayan. Orang yang keluar-masuk tanpa duduk lagi tidak dihitung dua kali.</li>
-      <li>Kunjungan meja = satu kali meja diduduki, sampai meja kosong lagi. Jumlah orangnya = paling banyak orang yang duduk bersamaan.</li>
+      <li>Meja terlayani = satu kelompok tamu duduk di meja sampai pergi. Jumlah orangnya = paling banyak orang yang duduk bersamaan.</li>
       <li>Ukuran: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja).</li>
       <li>Pesan bawa pulang dan tamu yang hanya berdiri di bar tidak terhitung. Tanpa pengenalan wajah; video tidak disimpan.</li>
     </ul>

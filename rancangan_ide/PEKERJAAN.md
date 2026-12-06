@@ -140,7 +140,7 @@ Kerjakan berurutan. Satu sesi agen = satu tugas bernomor (atau beberapa tugas ke
 Tanya user dulu: project ini memakai Ultralytics + BYTETracker (AGPL-3.0), jadi kode yang dibagikan harus AGPL-3.0 juga. Kalau setuju: tambah `LICENSE` (teks AGPL-3.0 resmi) + bagian lisensi pendek di `README.md` (sebut dataset CC BY 4.0 Insper). Jangan pilih lisensi tanpa persetujuan.
 
 #### T0.4 Commit file yang tertinggal
-`rancangan_ide/PROGRES_MENTOR_28NOV_3DES.md` (alasan tetap YOLO) dan file ini belum di-commit per 6 Des.
+SELESAI 6 Des (`b82cf96`). Belum di-push.
 
 ### Fase 1: alat ukur
 Kerjakan bagian 3 (gold set, rekam, putar ulang, garis awal v7).

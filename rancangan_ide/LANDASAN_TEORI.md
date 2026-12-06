@@ -220,6 +220,8 @@ Data dibagi **berdasarkan tanggal**, tidak acak per frame. Frame berurutan dari 
 
 Pengaturan yang dipakai (`configs/detection.yaml`): ukuran input 960 piksel, batas keyakinan orang 0,10 untuk menyambung dan 0,35 untuk orang baru, piring 0,20, pelayan 0,5.
 
+**Pembanding: NVIDIA LocateAnything-3B** (saran mentor 3 Des 2026; dibaca dari model card Hugging Face, belum dijalankan di data RCIS). Model bahasa + gambar yang mencari benda apa pun lewat kata, tanpa training. Tidak dipakai sebagai pengganti YOLO karena: ukurannya ±7,7 GB (±400× `restaurant_detector.pt`), model card hanya menyebut GPU NVIDIA di Linux, butuh beberapa detik per gambar (tidak real-time), dan lisensinya hanya untuk riset non-komersial. Kegunaan yang masuk akal: pembantu label awal untuk restoran baru di Colab/Kaggle (kotak dicek manusia di Roboflow, lalu YOLO dilatih ulang). Catatan lengkap diarsipkan di `~/Documents/RANCANGAN_RCIS/LOCATEANYTHING_VS_YOLO.md`.
+
 ### 3.3 Transfer learning dan dataset COCO
 
 **Sumber:** Dataset COCO dari Lin dkk. (2014) ✓, berisi 80 kelas objek sehari-hari. Transfer learning dijelaskan oleh Yosinski dkk. (2014) ○.

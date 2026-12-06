@@ -17,7 +17,7 @@ description: >-
 1. Cari di Roboflow Universe dan Kaggle dengan kata kunci sudut kamera (mis. "restaurant cctv", "top view plate", "waiter uniform").
 2. Cek tiap kandidat sebelum dipakai: lisensi (CC BY 4.0 = cantumkan sumber; hindari tanpa lisensi/watermark stok), jumlah gambar per class, sudut kamera (CCTV atas vs foto dekat), dan apakah class yang kita butuhkan dilabel LENGKAP (contoh ditolak: Ramada, meja ada tapi tidak dilabel -> merusak class `table`).
 3. Lihat contoh gambar. Skrip lama: `scripts/check_datasets.py` (butuh `ROBOFLOW_API_KEY` di `.env`).
-4. Catat hasil di `rancangan_ide/DATA_TRAINING.md` atau `rancangan_ide/NOTULEN.md` (bagian dataset), dengan tanggal.
+4. Catat hasil di `rancangan_ide/DATA.md` (bagian 1 nomor 8 atau bagian 2), dengan tanggal.
 
 ## Video uji
 - Ruang makan: hanya rekaman asli restoran (Baba Bistro, Social Monkey). Video internet ruang makan tidak dipakai.

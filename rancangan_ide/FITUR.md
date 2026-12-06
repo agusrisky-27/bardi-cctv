@@ -2,13 +2,13 @@
 
 Satu-satunya daftar fitur RCIS: cara restoran memilih fitur per CCTV, lalu semua fitur per lokasi dengan statusnya. Diperbarui 27 November 2026 (fitur di bawah 80% jadi "Dikembangkan"). Menggantikan `PILIH_FITUR_CCTV.md` (digabung ke sini).
 
-Kode fitur (R6, D3, P2, ...) dipakai di dashboard (`dashboard/config/rcis.php`), di `PEMBAGIAN_TUGAS.md`, dan di `NOTULEN.md`.
+Kode fitur (R6, D3, P2, ...) dipakai di dashboard (`dashboard/config/rcis.php`), di `PEMBAGIAN_TUGAS.md`, dan di `DATA.md`.
 
 Status:
 
 1. **Jalan**: sudah dibuat dan lulus test. Catatan menyebut kalau belum diuji di kamera asli.
 2. **Sebagian**: sebagian sudah jalan, sisanya disebut di catatan.
-3. **Dikembangkan** (sejak 27 Nov): kodenya ada, tapi belum diperkirakan 80–100% benar di rekaman asli. Di form CCTV tampil dengan tanda "Sedang dikembangkan" dan tidak bisa dicentang. Tidak tampil di Beranda/Laporan dan tidak mengirim Telegram. Centang lama tetap tersimpan. Diatur dengan `'ready' => false` di `dashboard/config/rcis.php`. Kembali tampil setelah lolos uji ground truth (lihat `NOTULEN.md` bagian Prioritas 27 November).
+3. **Dikembangkan** (sejak 27 Nov): kodenya ada, tapi belum diperkirakan 80–100% benar di rekaman asli. Di form CCTV tampil dengan tanda "Sedang dikembangkan" dan tidak bisa dicentang. Tidak tampil di Beranda/Laporan dan tidak mengirim Telegram. Centang lama tetap tersimpan. Diatur dengan `'ready' => false` di `dashboard/config/rcis.php`. Kembali tampil setelah lolos uji ground truth (lihat `DATA.md` bagian 1, Prioritas 27 November).
 
 Bagian 2 = fitur yang sudah ada. Bagian 3 = rekomendasi fitur berikutnya (belum dibuat), urut dari yang paling layak dikerjakan dulu.
 
@@ -102,7 +102,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 6. **R6**: Waktu tunggu makanan
    1. Status: Dikembangkan
    2. Tampil di: Beranda, Laporan
-   3. Catatan: 27 Nov: Piring yang dibawa pelayan hampir tidak terdeteksi; butuh data (`NOTULEN.md`). Laporan: panel Makanan (meja dapat makanan, belum terlihat, rata-rata, tercepat, terlama; 26 Nov)
+   3. Catatan: 27 Nov: Piring yang dibawa pelayan hampir tidak terdeteksi; butuh data (`DATA.md`). Laporan: panel Makanan (meja dapat makanan, belum terlihat, rata-rata, tercepat, terlama; 26 Nov)
 7. **R7**: Lama duduk dan perputaran meja
    1. Status: Jalan
    2. Tampil di: Laporan

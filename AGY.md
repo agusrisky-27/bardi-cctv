@@ -7,7 +7,7 @@ Diperbarui 2 Des 2026. Sejak Desember, user lebih banyak memakai **agy (Antigrav
 ## Baca dulu (urut)
 1. `CLAUDE.md`: aturan wajib, struktur, logika, perintah. Aturan di sana berlaku penuh.
 2. `rancangan_ide/STATUS_PROJECT.md`: posisi project terbaru.
-3. `rancangan_ide/RANCANGAN_DAPUR_POS.md`: rancangan dapur (CCTV 2), POS, fungsi web dan Telegram, urutan kerja.
+3. `rancangan_ide/TARGET_DESEMBER.md`: rencana harian dan target mingguan sampai 31 Des.
 4. `rancangan_ide/LANDASAN_TEORI.md`: teori + sumber terverifikasi + bukti angka (untuk laporan magang).
 5. Skill project di `.agents/skills/` (agy membacanya otomatis): `rcis-lanjutan` untuk memulai, lalu skill sesuai tugas.
 
@@ -18,7 +18,7 @@ Balas dalam Bahasa Indonesia sederhana (skill `rcis-jawaban-jelas`).
 ### 1. Demo Jumat 4 Des 2026
 - Jalankan dengan `RCIS_DEMO_KEEP=1 bash scripts/uji.sh demo` (database `rcis_demo` tidak dikosongkan).
 - Jangan menjalankan `uji.sh` / `bersihkan.sh` / `demo.py` saat user sedang demo.
-- Bahan penjelasan: `RANCANGAN_DAPUR_POS.md` bagian 1 dan 5, `LANDASAN_TEORI.md` bagian 7.
+- Bahan penjelasan: `LANDASAN_TEORI.md` bagian 7.
 
 ### 2. Data dapur untuk CCTV 2 (dikerjakan agy)
 Tujuan: fitur D3 (piring menunggu di meja saji) bisa diuji dan dibuka.
@@ -36,16 +36,15 @@ Tujuan: fitur D3 (piring menunggu di meja saji) bisa diuji dan dibuka.
 Terpasang (`.pt` + CoreML). v4 di `models/backup/restaurant_detector_kaggle_v4_2026-11-26.*`. Hasil di `DOKUMENTATION.md` 3 Des. Sisa: uji ulang R6 (makanan) dan R19 (tanpa pelayan) di klip 12 Juli.
 
 ### 4. POS tahap A
-Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). Uji `party_size` RCIS vs jumlah tamu POS. Rancangan: `RANCANGAN_DAPUR_POS.md` bagian 3.
+Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). Uji `party_size` RCIS vs jumlah tamu POS. Rancangan: `~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` (arsip di luar repo, hanya di Mac Risky) bagian 3.
 
 ### 5. Uji jalan 1 jam + rapikan tampilan web (permintaan user 2 Des)
 - Uji 1 jam: mesin + web + bot jalan bersama seperti di restoran. Catat suhu/CPU/RAM (`pmset -g therm`, `ps`), baris yang masuk ke database, dan alert Telegram yang terkirim. Bandingkan beberapa angka dengan hitungan manual. Pakai database `rcis_demo`, bukan `rcis` asli.
 - Tampilan web: user menilai web belum layak dipasarkan (berantakan, sulit untuk staf yang tidak paham teknologi). Brainstorm dulu dengan user sebelum mengubah: satu layar = satu tugas, kata-kata sehari-hari, mode tablet tanpa video. Gambar alur RCIS tanpa/dengan POS: artifact "Alur RCIS dan POS" (link di chat user, privat). Pilihan tampilan (2 Des): artifact "Pilihan Tampilan RCIS" berisi 6 pola (A kokpit, B denah meja tablet, C daftar tugas, D laporan bercerita, E peristiwa + foto, F ringkas 3 lokasi di HP). Usulan: F untuk HP, A untuk Beranda, B untuk tablet, D untuk Laporan, E untuk Peringatan. **Keputusan user 2 Des: tampilan web sekarang DIPERTAHANKAN**, tidak dirombak ke pola mana pun. Perbaikan hanya kecil dan atas permintaan user.
 
 ### 6. Menunggu keputusan user
-- D4 (piring keluar per jam): dipertahankan atau dihapus.
 - PR #11 (Ryan, branch `fitur/dapur-parkiran`): konflik, belum di-merge.
-- Tablet layar staf: perlu atau tidak (`RANCANGAN_DAPUR_POS.md` bagian 5).
+- Tablet layar staf: perlu atau tidak (`~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` (arsip di luar repo, hanya di Mac Risky) bagian 5).
 
 ## Selesai kerja
 Commit kecil per perubahan, tanpa melewati hook. Push hanya bila user minta. Catat di `DOKUMENTATION.md`. Bila status besar berubah, perbarui `rancangan_ide/STATUS_PROJECT.md` dan file ini.

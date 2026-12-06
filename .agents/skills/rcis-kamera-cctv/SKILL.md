@@ -53,4 +53,4 @@ Kalau login ditolak terus: berhenti setelah 2–3 kali (perangkat Hikvision meng
 
 - Penyebab paling sering = Wi-Fi kamera, bukan mesin. Pakai sub-stream `/102`. Ukur stream mentah dulu (`ffprobe -rtsp_transport tcp ...` oleh user) sebelum menyalahkan kode.
 - Mesin menyambung ulang terus (`max_reconnect_attempts` 0); kamera RTSP dibatasi `max_fps` 12 (Mac Air tanpa kipas).
-- Detail riwayat masalah kamera: `CLAUDE.md` bagian Status, `rancangan_ide/ANALISIS_9_CASE.md` bagian 7.
+- Detail riwayat masalah kamera: `CLAUDE.md` bagian Status, `~/Documents/RANCANGAN_RCIS/ANALISIS_9_CASE.md` bagian 7 (arsip di luar repo).

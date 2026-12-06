@@ -12,7 +12,7 @@ Kalau isi file ini bertentangan dengan `CLAUDE.md`, **`CLAUDE.md` yang menang**.
 2. `rancangan_ide/STATUS_PROJECT.md`: posisi project, model, dataset.
 3. `rancangan_ide/FITUR.md`: daftar fitur (kode R/D/P/U) dan statusnya.
 4. `rancangan_ide/UNGGAH_ROBOFLOW.md`: isi Roboflow sekarang + cara unggah tanpa dobel.
-5. `rancangan_ide/NOTULEN.md`: data/video yang dicari tim.
+5. `rancangan_ide/DATA.md`: data/video yang dicari tim.
 6. Issue GitHub terbuka: `gh issue list --state open` (sumber kebenaran status bug).
 7. `git log --oneline -15` dan `git status` sebelum mulai.
 
@@ -35,7 +35,7 @@ Jangan membaca seluruh repo. Baca file yang disebut di tugas saja (pakai offset/
 | A7 | Git: commit kecil per perubahan, **tanpa** trailer `Co-Authored-By`, **tanpa** `--no-verify`, **tanpa** `--force`. **Push hanya jika user minta.** |
 | A8 | Sebelum menghapus / mematikan / memasang sesuatu: jelaskan fungsi + dampak, tunggu konfirmasi. |
 | A9 | Proteksi panas MacBook Air M4 (tanpa kipas): cek `pmset -g therm` sebelum dan selama kerja berat. Menghangat = turunkan beban 2× (naikkan `--stride`, kurangi paralel). Masih panas = 3×. Peringatan termal = hentikan, istirahat 5 menit. |
-| A10 | Balas user dalam Bahasa Indonesia sederhana. MD untuk manusia: gaya `rancangan_ide/TELEGRAM.md` (judul bernomor, daftar bernomor, tanpa tabel). |
+| A10 | Balas user dalam Bahasa Indonesia sederhana. MD untuk manusia: gaya `rancangan_ide/PANDUAN_DASHBOARD.md` (judul bernomor, daftar bernomor, tanpa tabel). |
 | A11 | Pisahkan **terverifikasi** (sebut perintah/output/file:baris) dari **dugaan**. Angka di laporan dihitung ulang dari artefak terakhir. |
 
 ### 2.2 Aturan tambahan untuk pekerjaan model dan akurasi
@@ -254,7 +254,7 @@ YOLO bawaan COCO melewatkan orang gelap/di tepi (±30% frame) dan menggabungkan 
 Prosedur restoran baru (tulis di `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` atau file baru `rancangan_ide/RESTORAN_BARU.md` gaya TELEGRAM):
 1. Pasang CCTV, jalankan 10 menit, lihat denah. Meja ≥ 90% dikenali (M8) = selesai.
 2. Kalau gagal: gambar meja manual sekali (`scripts/draw_zones.py --camera N`, jenis `table`) supaya bisa langsung dipakai.
-3. Lalu ambil 50–100 frame restoran itu (`scripts/sample_frames.py`), label meja lengkap (boleh pre-label LocateAnything di Colab, lihat `rancangan_ide/LOCATEANYTHING_VS_YOLO.md`, tetap audit B6), masuk dataset versi berikut, training sekali (B3).
+3. Lalu ambil 50–100 frame restoran itu (`scripts/sample_frames.py`), label meja lengkap (boleh pre-label LocateAnything di Colab, lihat `rancangan_ide/LANDASAN_TEORI.md` bagian 3.2, tetap audit B6), masuk dataset versi berikut, training sekali (B3).
 4. Setelah model kenal mejanya, hapus meja gambar dari `zones_cctvN.yaml` supaya meja otomatis aktif lagi.
 
 #### T5.2 Akurasi gender/usia (issue #2, BUTUH KEPUTUSAN USER)
@@ -283,7 +283,7 @@ Sekarang 36% orang tertebak, anak 0/7. Pilihan: (a) beri tanda "perkiraan" di La
 | P2/P3 | Slot parkir / parkir penuh | uji coba | video parkiran dengan slot jelas | Prioritas rendah: user menilai parkiran sudah bagus (6 Des). Label "uji coba" baru dilepas setelah uji 1 jam di parkiran asli + hitung manual (B5). |
 | – | Foto untuk "makanan terlambat" | belum ada | – | Mesin menyimpan foto meja **diburamkan** (`blur_faces`) saat sesi melewati `RCIS_FOOD_LATE_MINUTES`, bot mengirim foto itu. Test dulu. Tanya user apakah mau. |
 | – | Filter CCTV di bot Telegram | belum | – | `/rekap` dan `/status` per CCTV (`StatsService` sudah punya parameter `$camera`). |
-| – | POS tahap A | menunggu CSV dari restoran | – | `RANCANGAN_DAPUR_POS.md` bagian 3. Bandingkan `party_size` vs jumlah tamu POS = bukti akurasi terkuat untuk laporan magang. |
+| – | POS tahap A | menunggu CSV dari restoran | – | `~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` bagian 3 (arsip). Bandingkan `party_size` vs jumlah tamu POS = bukti akurasi terkuat untuk laporan magang. |
 | – | Uji jalan 1 jam | belum | – | `AGY.md` tugas 5, pakai `rcis_demo`. |
 | – | Mesin di mini PC Intel (ASUS NUC 14 Essential, N150) | ide | keputusan user | Ekspor OpenVINO (`export(format='openvino')`), tambah pemuatan model OpenVINO di samping `.mlpackage`/`.pt`, `input_size` 640, ukur FPS 1 CCTV. Belum diukur, jangan janji 4 CCTV. |
 

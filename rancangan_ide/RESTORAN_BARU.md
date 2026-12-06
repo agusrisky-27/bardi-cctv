@@ -18,7 +18,7 @@ Ditulis 6 Des 2026 (PEKERJAAN.md T5.1, issue #4). Untuk tim dan agen AI. Isinya 
    1. Ambil 50–100 frame dari CCTV restoran itu: `python scripts/sample_frames.py FOLDER_VIDEO`. Pilih jam ramai dan jam sepi.
    2. Unggah ke Roboflow privat (cara di `UNGGAH_ROBOFLOW.md`, tanpa dobel).
    3. Beri label lengkap: semua meja, semua piring berisi makanan, semua pelayan. Frame yang tidak bisa dilabel lengkap jangan dipakai.
-   4. Boleh memakai label awal dari LocateAnything di Colab (`LOCATEANYTHING_VS_YOLO.md`), tetapi tetap dicek manusia di minimal 20 frame acak.
+   4. Boleh memakai label awal dari LocateAnything di Colab (`LANDASAN_TEORI.md` bagian 3.2), tetapi tetap dicek manusia di minimal 20 frame acak.
    5. Masukkan ke versi dataset berikutnya bersama perbaikan lain, lalu training **sekali** di Kaggle/Colab.
 3. Setelah model baru dipasang dan mejanya muncul di denah, hapus meja gambar dari `configs/zones_cctvN.yaml` supaya meja otomatis aktif lagi.
 

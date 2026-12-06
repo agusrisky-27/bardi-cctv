@@ -5,11 +5,10 @@ Rancangan sistem RCIS (*Restaurant CCTV Intelligence System*): cara kerja, lokas
 Dokumen terkait (semua di folder `rancangan_ide/`, kecuali CLAUDE.md):
 
 1. `FITUR.md`: satu-satunya daftar fitur: cara memilih fitur per CCTV, semua fitur per lokasi, dan statusnya.
-2. `NOTULEN.md`: video dan data yang perlu dicari tim data.
+2. `DATA.md`: video dan data yang dicari tim data, dataset siap training (usia, parkiran), dan video YouTube untuk uji.
 3. `ALAT_DAN_BAHAN.md`: alat yang perlu dibeli, harga, dan perkiraan biaya.
 4. `PEMBAGIAN_TUGAS.md`: pembagian kerja 3 orang (2 build, 1 data).
-5. `DATA_TRAINING.md`: dataset yang siap di-training (usia, parkiran) dan video YouTube untuk uji.
-6. `CLAUDE.md` (folder utama): aturan wajib untuk AI agent.
+5. `CLAUDE.md` (folder utama): aturan wajib untuk AI agent.
 
 ---
 

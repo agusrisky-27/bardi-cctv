@@ -17,9 +17,9 @@ description: >-
 ## Peta dokumen
 | Pertanyaan user | Baca |
 |---|---|
-| Dapur (CCTV 2), fitur D1–D10, data dapur | `rancangan_ide/RANCANGAN_DAPUR_POS.md` bagian 4, `rancangan_ide/FITUR.md` |
-| POS, gabung dengan CCTV | `RANCANGAN_DAPUR_POS.md` bagian 2–3 |
-| Fungsi web, tablet, Telegram | `RANCANGAN_DAPUR_POS.md` bagian 5, `rancangan_ide/PANDUAN_DASHBOARD.md` |
+| Dapur, fitur D1, D2, D11, D12, D13 | `rancangan_ide/FITUR.md`, `src/rcis/kitchen.py` |
+| POS, gabung dengan CCTV | `~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` bagian 2–3 (arsip di luar repo) |
+| Fungsi web, Telegram | `rancangan_ide/PANDUAN_DASHBOARD.md` (Telegram bagian 5) |
 | Teori, metode penelitian, daftar pustaka, laporan | `rancangan_ide/LANDASAN_TEORI.md` |
 | Unggah data ke Roboflow | `rancangan_ide/UNGGAH_ROBOFLOW.md`, skill `rcis-data-training` |
 | Demo | skill `rcis-jalankan-dan-test` |

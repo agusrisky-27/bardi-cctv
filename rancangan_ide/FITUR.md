@@ -138,7 +138,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 16. **R28**: Jenis kelamin dan kelompok usia pengunjung
    1. Status: Dikembangkan
    2. Tampil di: Laporan
-   3. Catatan: 27 Nov: Akurasi di kamera belum diukur (validasi 75–81%). Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa)
+   3. Catatan: 27 Nov: Akurasi di kamera belum diukur (validasi 75–81%). Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa). 6 Des: Sekarang dihitung **per sesi meja** (bukan per kunjungan) memakai kolom `table_sessions.composition` (JSON hitungan saat meja paling penuh; staf tidak dihitung; tamu bolak-balik tidak dobel).
 17. **R29**: Komposisi tamu per jam dan per hari (usia, jenis kelamin)
    1. Status: Dikembangkan
    2. Tampil di: Laporan

@@ -1,16 +1,16 @@
-# Status Project RCIS (per Rabu, 2 Desember 2026)
+# Status Project RCIS (per Minggu, 6 Desember 2026)
 
-Catatan final posisi project: apa yang sudah jadi, buktinya, apa yang belum, dan langkah berikutnya. Untuk tim, mentor, dan AI agent (Claude, agy) yang melanjutkan. Detail harian ada di `DOKUMENTATION.md`; daftar semua kode fitur di `rancangan_ide/FITUR.md`.
+Catatan final posisi project: apa yang sudah jadi, buktinya, apa yang belum, dan langkah berikutnya. Untuk tim, mentor, dan AI agent (Claude, agy) yang melanjutkan. Detail harian ada di `DOKUMENTATION.md`; daftar semua kode fitur di `rancangan_ide/FITUR.md`; daftar kerja agen ada di `rancangan_ide/PEKERJAAN.md`.
 
 ## 1. Ringkasan
 
 RCIS (*Restaurant CCTV Intelligence System*) mengubah video CCTV restoran menjadi angka dan peringatan untuk pemilik/manajer: orang di dalam, meja kosong/terisi, lama duduk, ukuran rombongan, waktu makanan datang, pelayan ada atau tidak, dapur, dan parkiran. Semua berjalan lokal (mesin Python di MacBook Air M4, dashboard Laravel + MySQL, bot Telegram), tanpa cloud dan tanpa pengenalan wajah.
 
-1. **Repo**: GitHub `agusrisky-27/bardi-cctv`, **public**, branch `main`, 83 commit, kontributor utama Risky; Ryan (PR #11) belum di-merge
-2. **Test**: 158 test Python (`pytest --collect-only`) + 66 test Laravel (`php artisan test --list-tests`)
-3. **Model terpasang**: Model restoran **v4** (CoreML), YOLO11s orang (CoreML), gender + usia (CoreML), YOLO11n-pose (R15), kendaraan (opsional)
-4. **Dataset terbaru**: Roboflow `object-direction-4hzkg` **versi 7** (7.454 gambar), siap ditraining; belum ditraining
-5. **Demo**: `bash scripts/uji.sh demo` (Mac) / `python scripts/demo.py` (Windows), database `rcis_demo`; data disimpan sampai presentasi Jumat 4 Des (`RCIS_DEMO_KEEP=1`)
+1. **Repo**: GitHub `agusrisky-27/bardi-cctv`, **public**, branch `main`, 122 commit, kontributor utama Risky; Ryan (PR #11) belum di-merge
+2. **Test**: 190 test Python + 68 test Laravel (460 assertion) lulus (6 Des)
+3. **Model terpasang**: Model restoran **v7** (CoreML, cadangan v4), model staf `staff_classifier` (`.pt` + CoreML 128 FP16, 6 Des), YOLO11s orang (CoreML), gender + usia (CoreML), YOLO11n-pose (R15), kendaraan (opsional)
+4. **Dataset terbaru**: Roboflow `object-direction-4hzkg` **versi 7** (7.454 gambar), sudah ditraining; dataset v8 sedang disiapkan (menunggu labeling)
+5. **Demo**: `bash scripts/uji.sh demo` (Mac) / `python scripts/demo.py` (Windows), database `rcis_demo`; `RCIS_DEMO_KEEP=1` = data demo lama tidak dikosongkan (dipakai saat presentasi 4 Des)
 6. **Issue terbuka**: 10 (#1–#10), lihat bagian 7
 
 ## 2. Arsitektur singkat
@@ -47,7 +47,7 @@ CCTV (RTSP) / video demo
 4. **R6**: Waktu tunggu makanan + papan tugas
    1. Tampil di: Beranda, Laporan
    2. Status: Siap (dibuka agy 1 Des)
-   3. Bukti / catatan: Piring terdeteksi 63/89 (71%) di A5 15 Jul, 35 deteksi salah (issue #1)
+   3. Bukti / catatan: Piring terdeteksi 63/89 (71%) di A5 15 Jul, 35 deteksi salah (issue #1). Deteksi piring di potongan meja yang menunggu makanan (T3.3, `345158d`) sudah ada kodenya, tetapi **mati bawaan** (`models.table_crop_max: 0`) sampai panas Mac dan M4 diukur.
 5. **R7**: Lama duduk
    1. Tampil di: Laporan
    2. Status: Siap
@@ -67,7 +67,7 @@ CCTV (RTSP) / video demo
 9. **R28**: Jenis kelamin + usia (anak/dewasa)
    1. Tampil di: Laporan
    2. Status: Siap (dibuka agy 1 Des)
-   3. Bukti / catatan: 150 orang: gender ditebak 36%, benar 84%; usia benar 88%, **anak 0/7**; dihitung per kunjungan (bisa dobel) (issue #2, #10)
+   3. Bukti / catatan: 150 orang: gender ditebak 36%, benar 84%; usia benar 88%, **anak 0/7** (issue #2). Sejak 6 Des (`a35a571`), dihitung **per sesi meja** (bukan per kunjungan) melalui kolom `table_sessions.composition` (JSON hitungan saat meja paling penuh; staf tidak dihitung; tamu bolak-balik tidak dobel), dan Laporan/PDF/Excel sudah memakai angka ini. Migrasi `2026_12_06_000000_table_session_composition` belum dijalankan di database asli `rcis` (perlu backup + `php artisan migrate`).
 10. **R14**: Lama meja dibersihkan
    1. Tampil di: –
    2. Status: Sedang dikembangkan
@@ -120,7 +120,7 @@ CCTV (RTSP) / video demo
 1. Laporan: perbandingan dengan periode sebelumnya (U9), grafik pelanggan duduk per jam, log per jam, meja + riwayat, "Yang perlu diketahui".
 2. Unduh Excel (CSV, hanya fitur yang dicentang + siap) dan Simpan PDF (dokumen bertabel).
 3. Menu **Peringatan**: riwayat alert 30 hari, saring rentang/CCTV/jenis, foto buram dibuka sebagai pop-up.
-4. Bot Telegram: `/status /tugas /rekap /meja N /diam N /bersih /bantuan`; mesin offline > 5 menit; rekap harian 17:30.
+4. Bot Telegram: `/status /tugas /rekap /meja N /diam N /bersih /bantuan` serta `/status N` dan `/rekap N` per CCTV (`698f100`, 6 Des); mesin offline > 5 menit; rekap harian 22:30.
 5. Tombol admin "Kenali ulang meja" (kalibrasi cepat), tambah/ubah CCTV dari dashboard, akun admin/petugas.
 
 ## 4. Model dan data
@@ -146,6 +146,15 @@ CCTV (RTSP) / video demo
 7. **Kendaraan**: `vehicle_detector.pt`
    1. Hasil: mAP50 0,969 (validasi); lemah untuk kamera dekat
    2. Status: Opsional, bawaan tetap YOLO COCO
+8. **Klasifikasi staf (pelayan vs tamu)**: `models/staff_classifier.pt` + CoreML `models/staff_classifier.mlpackage` (128, FP16)
+   1. Hasil: Training awal di Colab (40 epoch): akurasi validasi top-1 0,941. Uji CoreML vs `.pt` di 19 potongan orang A5 12 Jul (di memori): label sama 19/19, selisih P(staf) maks 0,007. Mesin memuat CoreML (opsional: tanpa file = aturan lama persis). Angka per restoran (Baba Bistro / Social Monkey) dan M1/M3 dengan gold set belum diukur.
+   2. Status: **Terpasang 6 Des** (siang). Notebook `colab/train_staff_classifier.ipynb` dan `colab/train_staff_classifier_kaggle.ipynb` juga diperbarui untuk potongan per restoran, tamu maksimal 2× staf per restoran, dan validasi kedua Social Monkey (kaos hitam, frame DVR 04:45–05:30 7 Nov dikeluarkan dari training).
+9. **Detektor orang khusus CCTV**: `person_detector` (`colab/train_person_detector.ipynb` + `_kaggle`)
+   1. Hasil: Label guru YOLO11x 1280 + TTA di frame dataset sendiri (tanpa 12 Jul) + kotak `waiter`, murid YOLO11s 960 (`c984b6e`).
+   2. Status: **Notebook selesai 6 Des**, menunggu hasil training user.
+10. **Alat ukur gold set**: `src/rcis/replay.py`, `scripts/rekam_deteksi.py`, `scripts/lembar_label.py`, `scripts/putar_ulang.py` (`0c52abd`)
+   1. Hasil: Uji asap 10–30 frame A5 12 Jul berhasil dengan suhu normal; siap dipakai menghitung skor M1–M7 + Wilson 95%.
+   2. Status: **Alat selesai 6 Des**, gold set belum diisi user.
 
 **Dataset restoran (Roboflow, privat):**
 
@@ -212,11 +221,11 @@ Lainnya:
 3. Label v7 belum sempurna: sebagian piring kecil/tertutup dan staf ch02 di balik kasir masih tanpa label.
 4. PR #11 Ryan (`fitur/dapur-parkiran`) konflik dengan `main`; Ryan belum tercatat di Contributors sampai PR di-merge.
 
-## 8. Langkah berikutnya
+## 8. Langkah berikutnya (sesuai `rancangan_ide/RENCANA_7DES.md`)
 
-1. **Risky:** training model restoran v7 di Kaggle (`PIN = 7`, Secret `ROBOFLOW_API_KEY` workspace `riskynotrisk`), unduh `best.pt`.
-2. **Claude:** pasang `best.pt`, ekspor CoreML, bandingkan dengan v4 di klip uji 12 Juli (meja, piring, pelayan). Dipasang hanya kalau lebih baik.
-3. **Rekan/agy:** unggah video satu channel Social Monkey (ch03 atau ch14, ±1–2 jam, sebaiknya hari selain 7 Nov) ke Drive `deteksi/social_monkey/` untuk demo CCTV 2; putuskan dapur pindah ke CCTV 3 atau jadi 4 CCTV.
-4. Presentasi Jumat 4 Des dengan data `rcis_demo` (Laporan "Kemarin"); setelah itu `rcis_demo` boleh dikosongkan.
-5. Selesaikan konflik + merge PR #11 (Ryan); data dapur → `dapur-cctv` → training `MODEL="dapur"` → uji D3/D4.
-6. Gender/usia per sesi meja (#10) dan putuskan R6/R28 tetap "siap" atau dikunci lagi.
+1. **Malam 6 Des (Risky):** tunggu training `train_person_detector` selesai, unduh `person_detector.pt` ke folder Downloads, simpan output sel terakhir ("bawaan vs baru"), dan kirim isi `staff_classifier_hasil.txt` (atau screenshot sel 10) dari notebook staf.
+2. **Pagi 7 Des (pasang model orang):** pindahkan `person_detector.pt` ke `models/`, ekspor ke CoreML 960 FP16, bandingkan dengan YOLO11s bawaan di beberapa frame 12 Juli (di memori, tanpa menyimpan gambar), lalu isi `detection.model_path` di `configs/detection.yaml` jika lebih baik (parkiran tetap memakai YOLO bawaan); cek panas Mac sebelum dan sesudah.
+3. **Bagikan model ke tim (Risky):** unggah `staff_classifier.pt` dan `person_detector.pt` ke folder Drive `deteksi`, pastikan `restaurant_detector.pt` di Drive sama dengan v7 (19.210.330 byte), dan kabari rekan untuk menghapus model lama di `models/` lalu menjalankan `python scripts/ambil_data.py`.
+4. **Siang 7 Des (gold set 12 Juli):** pilih 20 klip A5 12 Juli, rekam deteksi sekali (`scripts/rekam_deteksi.py`) sambil memantau suhu, buat lembar gambar per orang (`scripts/lembar_label.py`, disimpan di luar repo dan dihapus setelah selesai), Risky menandai staf/tamu/tidak jelas serta data meja (jam duduk, jumlah orang, jam piring datang), lalu hitung M1–M7 memakai `scripts/putar_ulang.py` (aturan lama vs aturan baru + model staf pada beberapa ambang seperti 0,6 / 0,7 / 0,8) untuk memilih ambang terbaik dengan ketepatan staf (M1) ≥ 90% dan tangkapan tertinggi.
+5. **Sore 7 Des (database dan keputusan):** backup database asli `rcis` lalu jalankan `php artisan migrate` (kolom `table_sessions.composition`) setelah Risky menyetujui; minta keputusan Risky untuk lisensi AGPL-3.0, tindak lanjut R28 gender/usia, percobaan ReID tracker, serta komentar dan penutupan GitHub issue (#3, #5, #9, #10).
+6. **Dataset v8 (jika masih ada waktu):** cari frame di luar 12 Juli tempat model mengira tamu sebagai pelayan (contoh negatif) dan pelayan yang terlewat, unggah ke Roboflow privat untuk dilabel (termasuk pelayan kaos hitam Social Monkey), lalu lakukan training v8 sekali setelah label lengkap.

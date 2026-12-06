@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\DB;
 class TelegramBot
 {
     public const HELP = "Perintah RCIS:\n"
-        ."/status - kondisi sekarang\n"
+        ."/status - kondisi sekarang (/status 2 = CCTV 2)\n"
         ."/tugas - meja yang perlu diurus\n"
-        ."/rekap - rekap hari ini\n"
+        ."/rekap - rekap hari ini (/rekap 2 = CCTV 2 saja)\n"
         ."/meja 2 - riwayat meja 2 hari ini\n"
         ."/bersih - meja yang sudah dibersihkan hari ini\n"
         ."/diam 30 - matikan peringatan 30 menit\n"
@@ -60,9 +60,9 @@ class TelegramBot
         $arg = $parts[1] ?? null;
 
         return match ($cmd) {
-            '/status' => $this->status($now),
+            '/status' => $this->status($now, max(1, (int) ($arg ?? 1))),
             '/tugas' => $this->tasks($now),
-            '/rekap' => $this->report($now),
+            '/rekap' => $this->report($now, $arg === null ? null : max(1, (int) $arg)),
             '/meja' => $this->table($arg, $now),
             '/bersih' => $this->cleaning($now),
             '/diam' => $this->mute((int) ($arg ?: 30), $now),
@@ -198,11 +198,11 @@ class TelegramBot
             json_decode($live->tables_json ?? '[]', true) ?: []);
     }
 
-    private function status(CarbonImmutable $now): string
+    private function status(CarbonImmutable $now, int $cam = 1): string
     {
-        $live = DB::table('live_status')->where('id', 1)->first();
+        $live = DB::table('live_status')->where('id', $cam)->first();
         if (! $live) {
-            return 'Belum ada data dari mesin. Pastikan mesin CCTV sudah jalan.';
+            return "Belum ada data dari mesin CCTV $cam. Pastikan mesin CCTV sudah jalan.";
         }
         $tables = $this->tables($live, $now);
         $busy = count(array_filter($tables, fn ($t) => $t['status'] !== 'kosong'));
@@ -210,7 +210,7 @@ class TelegramBot
         $engine = $updated->diffInMinutes($now, true) >= $this->cfg('offline_minutes')
             ? 'OFFLINE sejak '.$updated->format('H:i') : 'online';
 
-        return "📍 Sekarang ({$now->format('H:i')})\n"
+        return "📍 CCTV $cam, sekarang ({$now->format('H:i')})\n"
             ."Orang di dalam: {$live->people_now}\n"
             ."Meja terisi: $busy dari ".count($tables)."\n"
             .($this->on('R6') ? "Menunggu makanan: {$live->tables_waiting_food}\n" : '')
@@ -232,10 +232,11 @@ class TelegramBot
             array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows));
     }
 
-    public function report(CarbonImmutable $now): string
+    /** $cam null = all CCTVs together (daily report), a number = that CCTV only (/rekap 2). */
+    public function report(CarbonImmutable $now, ?int $cam = null): string
     {
-        $s = $this->stats->stats('today', $now);
-        $last = $this->stats->stats('today', $now->subWeek());
+        $s = $this->stats->stats('today', $now, null, $cam);
+        $last = $this->stats->stats('today', $now->subWeek(), null, $cam);
         $series = $s['series'];
         $peak = $series['in'] ? max($series['in']) : 0;
         $busiest = $peak ? $series['labels'][array_search($peak, $series['in'], true)].':00 ('.$peak.' orang)' : '-';
@@ -243,7 +244,7 @@ class TelegramBot
         $wait = $s['avg_food_wait_seconds'] === null ? '-' : round($s['avg_food_wait_seconds'] / 60).' mnt';
         $day = $now->locale('id');
 
-        return "📊 Rekap {$day->translatedFormat('l, j M Y')} (s.d. {$now->format('H:i')})\n"
+        return "📊 Rekap".($cam ? " CCTV $cam" : '')." {$day->translatedFormat('l, j M Y')} (s.d. {$now->format('H:i')})\n"
             .($this->on('R1') ? "Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\nJam tersibuk: $busiest\n" : '')
             ."Pelanggan duduk: {$s['customers']} orang ({$s['parties']} meja terlayani)\n"
             .'Meja dipakai: '.collect($s['tables'])->sum('sessions')." kali\n"

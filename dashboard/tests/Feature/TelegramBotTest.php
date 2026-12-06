@@ -49,6 +49,24 @@ class TelegramBotTest extends TestCase
         $this->assertStringContainsString('Mesin: online', $text);
     }
 
+    public function test_status_and_rekap_take_a_cctv_number(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $this->live('2026-11-19 13:59:58', [], 5);
+        $this->live('2026-11-19 13:59:58', [$this->table('meja_1', 'terisi', 60)], 9, cam: 2);
+        DB::table('table_sessions')->insert([
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00', 'party_size' => 2],
+            ['camera_id' => 2, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00', 'party_size' => 4],
+        ]);
+        $bot = $this->bot();
+        $this->assertStringContainsString('Orang di dalam: 5', $bot->reply('/status', $now));  // default CCTV 1
+        $this->assertStringContainsString('Orang di dalam: 9', $bot->reply('/status 2', $now));
+        $this->assertStringContainsString('CCTV 2', $bot->reply('/status 2', $now));
+        $this->assertStringContainsString('Pelanggan duduk: 4 orang', $bot->reply('/rekap 2', $now));
+        $this->assertStringContainsString('Pelanggan duduk: 6 orang', $bot->reply('/rekap', $now));  // all CCTVs
+        $this->assertStringContainsString('Belum ada data', $bot->reply('/status 7', $now));
+    }
+
     public function test_ongoing_features_send_no_alerts(): void
     {
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');

@@ -52,7 +52,7 @@ Ditulis 6 Des 2026. Tujuan akhir 31 Des: di restoran cukup colok CCTV dan mini P
 8. Dapur (disetujui Risky 6 Des): fitur tetap D1, D2, D11 + dua baru:
    1. D12: orang di dapur di luar jam buka (peringatan Telegram, foto buram; mesin sudah mendeteksi, tinggal jadi fitur yang bisa dicentang + menu Peringatan).
    2. D13: beban dapur per jam di Laporan (pelanggan duduk per jam ÷ rata-rata pegawai dapur per jam).
-9. Fitur yang tidak disepakati (dapur D3, D4, D5 + ide D6–D10, lalu ruang makan dan parkiran setelah disepakati) dihapus dari kode/dashboard dan dicatat di satu file `.md` arsip di folder `Documents` Risky. BELUM dikerjakan: tunggu daftar ruang makan dan parkiran disetujui sekaligus.
+9. Fitur yang tidak disepakati (dapur D3, D4, D5 + ide D6–D10, lalu parkiran setelah disepakati; ruang makan TIDAK ada yang dihapus, keputusan Risky 6 Des: semua fitur ruang makan dibutuhkan dan akan diselesaikan) dihapus dari kode/dashboard dan dicatat di satu file `.md` arsip di folder `Documents` Risky. BELUM dikerjakan: tunggu daftar ruang makan dan parkiran disetujui sekaligus.
 
 Selesai jika: angka M1–M7 ada, mini PC sudah dipilih, restoran uji sudah setuju.
 

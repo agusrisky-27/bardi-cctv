@@ -182,7 +182,7 @@
     $f = $c['features'];
     $loc = $c['location'];
     // numbers in the "now" strip per ticked feature
-    $cols = array_sum(array_intersect_key(['R2' => $staff ? 2 : 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'D3' => 2, 'P2' => 1, 'P8' => 3], array_flip($f)));
+    $cols = array_sum(array_intersect_key(['R2' => $staff ? 2 : 1, 'R4' => 2, 'R6' => 1, 'D1' => 1, 'D2' => 1, 'P2' => 1, 'P8' => 3], array_flip($f)));
     $plan = in_array('R4', $f, true);
     // 'uji coba' features (config rcis.features trial): shown, but numbers are not proven yet
     $uji = fn (string $code) => in_array($code, $trial, true) ? ' <span class="tag trial">uji coba</span>' : '';
@@ -239,10 +239,6 @@
       @if (in_array('P2', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="slot_used">-</div><div class="l"><i></i>Slot parkir terisi{!! $uji('P2') !!}</div><div class="hint">Slot terisi / total slot.</div></div>@endif
       @if (in_array('D1', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Pegawai di dapur</div></div>@endif
       @if (in_array('D2', $f, true))<div data-live="empty_cell"><div class="v num" data-live="kitchen_empty">-</div><div class="l">Menit dapur kosong</div></div>@endif
-      @if (in_array('D3', $f, true))
-        <div style="--c: var(--saffron)"><div class="v num" data-live="plates_waiting">-</div><div class="l"><i></i>Piring menunggu diantar{!! $uji('D3') !!}</div></div>
-        <div data-live="plate_cell"><div class="v num" data-live="plate_wait_max">-</div><div class="l">Menit piring terlama</div></div>
-      @endif
       @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
       @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Piring belum ada di meja.</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div><div class="hint">Siap untuk tamu baru.</div></div>@endif
@@ -364,7 +360,7 @@ const fmtTime = t => String(t ?? '').slice(11, 16);
 const mins = s => Math.floor((s || 0) / 60);
 const fmtSeat = s => s < 60 ? 'baru duduk' : s < 3600 ? `${mins(s)} mnt` : `${Math.floor(s / 3600)} j ${Math.floor(s % 3600 / 60)} m`;
 let LATE = 20;
-const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes')), PLATE_LATE = @json((float) config('rcis.plate_late_minutes'));
+const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes'));
 
 // kosong / menunggu_makanan / terisi from the engine; "terlambat" = waiting longer than the Telegram limit.
 // R6 still ongoing (food not reliable yet): a table is only kosong or terisi.
@@ -506,10 +502,7 @@ async function loadLive() {
     setText(p, 'veh_besar', on ? (veh.bus ?? 0) + (veh.truk ?? 0) : '-');
     setText(p, 'tables_waiting_food', on ? (l.tables_waiting_food ?? 0) : '-');
     setText(p, 'kitchen_empty', on ? mins(veh.empty_seconds) : '-');
-    setText(p, 'plates_waiting', on ? (veh.plates_waiting ?? 0) : '-');
-    setText(p, 'plate_wait_max', on ? mins(veh.plate_wait_max) : '-');
     part(p, 'empty_cell')?.classList.toggle('warn', on && mins(veh.empty_seconds) >= KITCHEN_EMPTY);
-    part(p, 'plate_cell')?.classList.toggle('warn', on && mins(veh.plate_wait_max) >= PLATE_LATE);
     const banner = part(p, 'full_banner');
     if (banner) banner.hidden = !(on && veh.full);
     const night = part(p, 'night_banner');  // P7: the engine sets after_hours only while the restaurant is closed

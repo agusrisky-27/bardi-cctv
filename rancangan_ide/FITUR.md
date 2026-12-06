@@ -157,22 +157,20 @@ Kamera di atas meja saji. Area masak tidak dianalisis karena tertutup badan pega
    1. Status: Jalan
    2. Tampil di: Beranda, Telegram
    3. Catatan: `kitchen_empty_minutes` 5
-3. **D3**: Piring menunggu di meja saji terlalu lama
-   1. Status: Dikembangkan (29 Nov: belum ada video meja saji untuk uji)
-   2. Tampil di: Beranda, Telegram
-   3. Catatan: `plate_late_minutes` 5. Meja saji = zona `pass`; tanpa zona = seluruh gambar
-4. **D4**: Piring keluar per jam dan per hari
-   1. Status: Dikembangkan (sama dengan D3)
-   2. Tampil di: Laporan
-5. **D11**: Jam dapur paling sibuk
+3. **D11**: Jam dapur paling sibuk
    1. Status: Jalan (3 Des)
    2. Tampil di: Laporan
    3. Catatan: Jam dengan rata-rata pegawai tertinggi (dari `kitchen_staff`, per jam dalam rentang yang dipilih). Demo: `data/videos/dapur_demo` (jam simulasi dari `scripts/buat_klip_demo.py`): rata-rata orang per klip (YOLO11s, 10 frame) 07 1,8 / 09 1,7 / 11 3,7 / **12 5,4** / 13 3,7 / 15 1,6 / 18 3,7 / 21 1,7
-6. **D5**: Lama piring menunggu diambil pelayan
-   1. Status: Sedang dikembangkan (3 Des, user)
-   2. Catatan: Tampil di form CCTV, belum bisa dicentang. Butuh deteksi piring meja saji yang benar (D3)
+4. **D12**: Orang di dapur di luar jam buka
+   1. Status: Jalan (6 Des)
+   2. Tampil di: Telegram (foto buram), menu Peringatan
+   3. Catatan: Peringatan "di luar jam buka" yang sama dengan ruang makan; di CCTV dapur hanya dikirim bila D12 dicentang (`camera.after_hours_people`)
+5. **D13**: Beban dapur per jam
+   1. Status: Jalan (6 Des)
+   2. Tampil di: Laporan
+   3. Catatan: Pelanggan duduk (semua CCTV ruang makan) ÷ rata-rata pegawai dapur (D1) di jam yang sama. Hanya bermakna bila CCTV ruang makan dan dapur di restoran yang sama (demo: dapur = video YouTube)
 
-Piring dapur sementara dikenali detektor restoran (`plate_food`). Model khusus dapur (`MODEL = "dapur"`) dipakai otomatis begitu `models/kitchen_detector.pt` ada.
+Piring di meja saji (D3, D4, D5) dihapus 6 Des 2026 (keputusan Risky, tanpa video meja saji untuk bukti). Arsip + cara menghidupkan lagi: `~/Documents/RANCANGAN_RCIS/FITUR_DIHAPUS.md`.
 
 ### 2.4 Parkiran
 
@@ -183,16 +181,17 @@ CCTV "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, m
    2. Tampil di: Laporan
    3. Catatan: Garis gerbang = `doors` di `configs/zones_cctv3.yaml`
 2. **P2**: Slot parkir terisi atau kosong
-   1. Status: Disembunyikan
+   1. Status: Uji coba (3 Des), dipertahankan dan diperbaiki (6 Des, Risky)
    2. Tampil di: Beranda
    3. Catatan: Slot = zona `slot`, digambar sekali. **2 Des (user): dengan sudut kamera seperti video demo (miring, mobil saling menutupi) slot sangat sulit; pertimbangkan lagi saat ada kamera parkiran asli (sebaiknya tinggi, menghadap slot dari atas/depan)**
 3. **P3**: Peringatan parkir penuh
-   1. Status: Disembunyikan
+   1. Status: Uji coba (3 Des), dipertahankan (6 Des, Risky: pemilik perlu tahu parkiran penuh). Tanpa garis slot pun bisa: isi `parking_capacity` (jumlah kendaraan saat penuh)
    2. Tampil di: Beranda, Telegram
    3. Catatan: Tanpa slot: `parking_capacity`. Foto diburamkan seluruhnya. Ikut catatan sudut kamera P2 (2 Des)
 4. **P8**: Kendaraan di parkiran sekarang
    1. Status: Jalan
    2. Tampil di: Beranda
+   3. Catatan: Hanya motor, mobil, bus/truk. Sepeda tidak dihitung (6 Des): YOLO bawaan ikut mendeteksi sepeda supaya kotak "motor" yang sebenarnya sepeda (skor sepeda lebih tinggi, IoU ≥ 0,5) dibuang, lalu semua sepeda dibuang (`camera.drop_bicycles`). Belum diukur di kamera parkir asli
 5. **P9**: Jam parkir paling ramai
    1. Status: Jalan (3 Des)
    2. Tampil di: Laporan
@@ -208,96 +207,7 @@ Kamera luar ruang kena hujan dan gelap malam, dan motor yang parkir rapat bisa t
 
 ## 3. Rekomendasi fitur (belum dibuat)
 
-Prioritas: **Tinggi** = data dan model sudah ada, kerja kecil, langsung berguna untuk manajer. **Sedang** = perlu zona, data beberapa minggu, atau fitur lain dulu. **Rendah** = perlu training baru atau alat tambahan.
-
-### 3.1 Ruang makan
-
-1. **R30**: Usia dan jenis kelamin per meja / rombongan
-   1. Prioritas: Tinggi
-   2. Kenapa berguna: Tahu tipe rombongan yang datang, misalnya keluarga dengan anak
-   3. Butuh: R28 (sudah ada)
-2. **R23**: Saran meja untuk tamu baru
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Pelayan langsung tahu meja bersih yang kosong
-   3. Butuh: R4, R14 (sudah ada)
-3. **R16**: Tamu menunggu meja di pintu
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Tamu tidak dibiarkan berdiri lama saat penuh
-   3. Butuh: Zona pintu
-4. **R17**: Tamu pergi tanpa duduk
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Menghitung pelanggan yang hilang karena penuh/tidak dilayani
-   3. Butuh: Zona pintu, R3
-5. **R21**: Antrean kasir dan lama antre
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Tahu kapan kasir perlu tambahan orang
-   3. Butuh: Zona kasir
-6. **R25**: Kursi terbuang: meja besar diisi 1–2 orang
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Atur ulang susunan meja
-   3. Butuh: Data 2 minggu
-7. **R26**: Saran jumlah pelayan per jam
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Jadwal shift sesuai ramainya restoran
-   3. Butuh: Data 4 minggu
-8. **R27**: Perkiraan ramai besok
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Siapkan bahan dan pegawai
-   3. Butuh: Data 4 minggu
-9. **R20**: Tamu memanggil dengan angkat tangan
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Pelayan cepat datang
-   3. Butuh: Model pose siap pakai, mudah salah
-10. **R22**: Coffee shop: dari pesan sampai minuman diterima
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Lama layanan untuk kafe
-   3. Butuh: Mungkin training
-11. **R31**: Usia dan jenis kelamin dengan menu yang dipesan
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Menu laris per kelompok tamu
-   3. Butuh: R28 + kasir/POS
-
-### 3.2 Dapur
-
-1. **D5**: Rata-rata waktu pelayan mengambil piring
-   1. Prioritas: Tinggi
-   2. Kenapa berguna: Makanan tidak dingin di meja saji
-   3. Butuh: Model sama dengan D3 (sudah ada)
-2. **D6**: Piring kotor menumpuk di area cuci
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Tahu kapan area cuci perlu bantuan
-   3. Butuh: Training + video area cuci
-3. **D7**: Lama masak per menu
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Menu yang lama dimasak terlihat
-   3. Butuh: Tablet dapur atau POS: kamera tidak tahu kapan pesanan mulai dimasak
-4. **D8**: Status pesanan untuk pembeli di restoran karcis
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Pembeli tidak bolak-balik bertanya
-   3. Butuh: D7 + layar
-5. **D9**: Asap atau api
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Peringatan dini kebakaran
-   3. Butuh: Training
-6. **D10**: Kepatuhan seragam dapur: topi koki dan masker
-   1. Prioritas: Sedang
-   2. Kenapa berguna: SOP kebersihan (standar sistem AI dapur 明厨亮灶 di China)
-   3. Butuh: Training dataset publik topi koki/masker; video demo `uji_18` sudah memperlihatkannya
-
-### 3.3 Parkiran
-
-1. **P4**: Rata-rata lama parkir
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Tahu perputaran parkir, dan motor/mobil yang dititip lalu ditinggal lama (3 Des, user: catat saja dulu)
-   3. Butuh: P2 (slot) yang andal
-2. **P6**: Kendaraan menghalangi jalan masuk atau pintu darurat
-   1. Prioritas: Rendah
-   2. Kenapa berguna: Keamanan, jalur darurat tetap kosong
-   3. Butuh: Zona larangan; 3 Des (user): sangat sulit dengan sudut CCTV seperti sekarang
-3. **P5**: Tamu baru tiba di parkiran
-   1. Prioritas: Sedang
-   2. Kenapa berguna: Pelayan siap menyambut
-   3. Butuh: P1 (sudah ada)
+Tidak dikerjakan (keputusan Risky 6 Des 2026). Daftar ide lama (R16–R31, D5–D10, P4–P6) dipindah ke `~/Documents/RANCANGAN_RCIS/FITUR_DIHAPUS.md`.
 
 ---
 

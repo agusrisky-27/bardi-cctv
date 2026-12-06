@@ -31,7 +31,7 @@ ZONES = [None, ROOT / "configs/demo_ruang_makan_sm.yaml", None, ROOT / "configs/
 DINING = ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R18", "R19", "R28"]
 # CCTV 2 = entrance + front tables (user 2026-12-03): door line counts R1; no R19, waiters are rarely in view there
 CAMERAS = ((1, "ruang_makan", DINING), (2, "ruang_makan", [c for c in DINING if c != "R19"]),
-           (3, "dapur", ["D1", "D2", "D3", "D4", "D11"]), (4, "parkiran", ["P1", "P2", "P3", "P7", "P8", "P9"]))
+           (3, "dapur", ["D1", "D2", "D11", "D12", "D13"]), (4, "parkiran", ["P1", "P2", "P3", "P7", "P8", "P9"]))
 
 
 def apply_layout(cur, ph: str = "%s") -> None:

@@ -160,3 +160,12 @@ def test_photo_alert_goes_to_every_chat_in_the_list(monkeypatch):
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "123, -456")  # same list format the Laravel bot reads
     telegram_sender_from_env()("alert", b"jpg")
     assert sent == ["123", "-456"]
+
+
+def test_after_hours_people_alert_can_be_switched_off(tmp_path):
+    """Kitchen CCTV without D12 ticked: nobody gets 'people after hours' (the kitchen still knows it is closed for D2)."""
+    a, sec, storage, sent = _setup(tmp_path, open_hour=8, close_hour=22, after_hours_people=False)
+    night = datetime(2026, 11, 9, 23).timestamp()
+    _step(a, sec, _det(1, 200, 700), night)
+    assert storage.conn.execute("SELECT COUNT(*) FROM alerts").fetchone()[0] == 0
+    assert sec._after_hours(night)

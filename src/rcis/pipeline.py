@@ -14,7 +14,7 @@ import numpy as np
 import supervision as sv
 
 from rcis.analytics import RestaurantAnalytics, load_zones
-from rcis.camera import vehicle_counts
+from rcis.camera import drop_bicycles, vehicle_counts
 from rcis.config.settings import AppConfig, camera_rotation
 from rcis.detection.yolo_detector import YOLODetector
 from rcis.gender import GenderVoter
@@ -157,7 +157,7 @@ class VideoAnalyticsPipeline:
         storage = Storage.from_env()
         storage.camera_id, storage.live_only = self.camera, self.live_only
         if self.location == "dapur":
-            self.kitchen = Kitchen(cfg, [z.polygon for z in zones if z.kind == "pass"], storage)
+            self.kitchen = Kitchen(cfg, storage)
         elif self.location == "parkiran":  # gate lines count vehicles here, not people at a door
             self.parking = Parking(cfg, [z for z in zones if z.kind == "slot"], doors, self.detector.names, storage,
                                    (meta.width, meta.height))
@@ -206,6 +206,8 @@ class VideoAnalyticsPipeline:
         # 1. Detection
         t_det_start = time.perf_counter()
         raw_detections = self.detector.detect(frame)
+        if self.count_vehicles:  # parking: motorised vehicles only
+            raw_detections = drop_bicycles(raw_detections, self.detector.names)
         det_ms = (time.perf_counter() - t_det_start) * 1000.0
 
         # 2. Tracking
@@ -240,9 +242,8 @@ class VideoAnalyticsPipeline:
         if self.analytics is not None:
             t_now = self._clock(frame_data)
             alerts = []
-            if self.kitchen is not None:  # plates on the pass, not food on tables; staff are not guests
-                plates = None if food is None else food.xyxy
-                alerts = self.kitchen.update(t_now, len(tracked_detections), plates,
+            if self.kitchen is not None:  # people only; staff are not guests
+                alerts = self.kitchen.update(t_now, len(tracked_detections),
                                              self.security is None or not self.security._after_hours(t_now))
                 food = waiters = tables = None
             if self.parking is not None:
@@ -258,8 +259,6 @@ class VideoAnalyticsPipeline:
                     self.security.alert(kind, None, t_now, frame, tracked_detections.xyxy, text, 0,
                                         blur_all=self.parking is not None)
             self.analytics.draw(annotated_frame, tracked_detections, roles=self.kitchen is None and self.parking is None)
-            if self.kitchen is not None:
-                self.kitchen.draw(annotated_frame)
         if frame_data.notice:  # demo: a DVR gap was cut, say so instead of silently jumping in time
             (tw, th), _ = cv2.getTextSize(frame_data.notice, cv2.FONT_HERSHEY_SIMPLEX, 1.1, 2)
             x = max(0, (annotated_frame.shape[1] - tw) // 2)

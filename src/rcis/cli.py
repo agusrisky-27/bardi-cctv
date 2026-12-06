@@ -11,7 +11,7 @@ import os
 import signal
 import sys
 
-from rcis.camera import apply_features, apply_location, location_max_fps, rtsp_env, video_port, zones_file
+from rcis.camera import after_hours_people, apply_features, apply_location, location_max_fps, rtsp_env, video_port, zones_file
 from rcis.config.settings import AppConfig, load_dotenv
 from rcis.pipeline import VideoAnalyticsPipeline
 from rcis.storage import Storage
@@ -174,6 +174,7 @@ def main() -> int:
     db.close()
     location, features = settings or (None, None)
     off = apply_features(config.models, features)
+    config.security.after_hours_people = after_hours_people(location, features)
     config.analytics.max_fps = location_max_fps(location, config.analytics.max_fps)
     if apply_location(config.detection, location, config.models):
         logger.info("CCTV %d parkiran: mendeteksi kendaraan (%s, kelas %s)", args.camera,

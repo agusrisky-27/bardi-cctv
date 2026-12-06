@@ -93,12 +93,16 @@ CCTV (RTSP) / video demo
 2. **D2**: Dapur kosong di jam buka
    1. Status: Siap
    2. Bukti: Kosong terdeteksi 2/2
-3. **D3**: Lama piring menunggu diantar
-   1. Status: Sedang dikembangkan
-   2. Bukti: Butuh video meja saji + `kitchen_detector` (issue #7)
-4. **D4**: Piring keluar per jam
-   1. Status: Sedang dikembangkan
-   2. Bukti: Sama dengan D3. Arti: jumlah piring yang diambil dari meja saji (pass) tiap jam = berapa masakan yang dikeluarkan dapur per jam; masih dipertimbangkan Risky
+3. **D11**: Jam dapur paling sibuk
+   1. Status: Siap (3 Des)
+4. **D12**: Orang di dapur di luar jam buka
+   1. Status: Siap (6 Des)
+   2. Bukti: Test `test_after_hours_people_alert_can_be_switched_off`, `test_kitchen_after_hours_alert_follows_d12`; belum diuji di kamera dapur asli
+5. **D13**: Beban dapur per jam (pelanggan duduk ÷ pegawai dapur)
+   1. Status: Siap (6 Des)
+   2. Bukti: Test `test_kitchen_load_per_hour_counts_seated_guests_of_every_dining_cctv`; bermakna hanya bila ruang makan dan dapur di restoran yang sama
+
+D3/D4/D5 (piring di meja saji) dihapus 6 Des (keputusan Risky): arsip `~/Documents/RANCANGAN_RCIS/FITUR_DIHAPUS.md`.
 
 ### Parkiran
 

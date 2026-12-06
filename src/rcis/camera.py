@@ -8,15 +8,16 @@ from __future__ import annotations
 
 from collections import Counter
 import os
-from pathlib import Path
 from typing import Optional
+
+import numpy as np
+import supervision as sv
 
 from rcis.config.settings import DetectionConfig, ModelsConfig
 
 TABLE_FEATURES = {"R4", "R6", "R7", "R11", "R14", "R15", "R18", "R19"}  # need the restaurant detector (tables, food, waiters)
-PLATE_FEATURES = {"D3", "D4"}  # kitchen pass plates: same detector (food class) or models/kitchen_detector.pt
 GENDER_FEATURES = {"R28"}  # gender + age group classifiers
-COCO_VEHICLES = [2, 3, 5, 7]  # car, motorcycle, bus, truck in YOLO bawaan (COCO)
+COCO_VEHICLES = [1, 2, 3, 5, 7]  # bicycle, car, motorcycle, bus, truck in YOLO bawaan (COCO); bicycles: drop_bicycles
 COCO_MODEL = "models/yolo11s.mlpackage"  # YOLO bawaan: knows vehicles even when people use a CCTV-trained model
 VEHICLE_NAMES = {"car": "mobil", "motorcycle": "motor", "bus": "bus", "truck": "truk",
                  "mobil": "mobil", "motor": "motor", "truk": "truk"}  # COCO names + our Kaggle model's names
@@ -54,7 +55,7 @@ def apply_features(models: ModelsConfig, features: Optional[set[str]]) -> list[s
     if features is None:
         return []
     off = []
-    if not features & (TABLE_FEATURES | PLATE_FEATURES):
+    if not features & TABLE_FEATURES:
         models.restaurant_path = models.staff_path = ""
         off.append("detektor meja/piring/pelayan + staf")
     if not features & GENDER_FEATURES:
@@ -66,11 +67,7 @@ def apply_features(models: ModelsConfig, features: Optional[set[str]]) -> list[s
 def apply_location(det: DetectionConfig, location: Optional[str], models: Optional[ModelsConfig] = None) -> Optional[str]:
     """Parking CCTV detects vehicles instead of people. Returns the model used, None = unchanged.
     Tested 2026-11-20: YOLO bawaan is better from low/close cameras (our parking videos), our Kaggle model
-    (parking_model_path) is better from high cameras looking down. Default: YOLO bawaan, still on CoreML.
-    Kitchen CCTV: plates come from models/kitchen_detector.pt once it is trained, else the restaurant model."""
-    if location == "dapur" and models is not None and models.restaurant_path and Path(models.kitchen_path).exists():
-        coreml = Path(models.kitchen_path).with_suffix(".mlpackage")  # Neural Engine: the .pt on the GPU heats the Mac
-        models.restaurant_path = str(coreml) if coreml.exists() else models.kitchen_path
+    (parking_model_path) is better from high cameras looking down. Default: YOLO bawaan, still on CoreML."""
     if location != "parkiran":
         return None
     if det.parking_model_path:
@@ -88,6 +85,26 @@ def vehicle_counts(class_ids, names: dict) -> dict[str, int]:
     c = Counter(VEHICLE_NAMES.get(str(names.get(int(i), "")), "") for i in class_ids)
     c.pop("", None)
     return dict(c)
+
+
+def after_hours_people(location: Optional[str], features: Optional[set[str]]) -> bool:
+    """'People after hours' alert (Security). Kitchen: only with D12 ticked. Other rooms / not set up: on, as before."""
+    return location != "dapur" or features is None or "D12" in features
+
+
+def drop_bicycles(det: sv.Detections, names: dict, iou: float = 0.5) -> sv.Detections:
+    """Parking counts motorised vehicles only. COCO may read one bicycle as bicycle AND motorcycle: a motorcycle box
+    on a more confident bicycle box is dropped, then every bicycle box. Our parking model has no bicycle class."""
+    bike = np.array([names.get(int(c)) == "bicycle" for c in det.class_id]) if len(det) else np.zeros(0, bool)
+    if not bike.any():
+        return det
+    keep = ~bike
+    moto = np.flatnonzero(np.array([names.get(int(c)) == "motorcycle" for c in det.class_id]))
+    if len(moto):
+        overlap = sv.box_iou_batch(det.xyxy[moto], det.xyxy[bike])  # (motorcycles, bicycles)
+        stronger = det.confidence[bike][None, :] > det.confidence[moto][:, None]
+        keep[moto[((overlap >= iou) & stronger).any(axis=1)]] = False
+    return det[keep]
 
 
 def location_max_fps(location: Optional[str], max_fps: float) -> float:

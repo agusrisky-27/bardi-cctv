@@ -31,34 +31,36 @@ def test_unticked_features_switch_their_models_off():
     assert apply_features(m, {"R6", "R28"}) == []  # food wait needs tables, R28 needs gender + age
     assert m.restaurant_path and m.gender_path and m.age_path
 
-    m = ModelsConfig(restaurant_path="models/r.pt")
-    apply_features(m, {"D1", "D3"})  # kitchen plates need the plate detector, no gender / age
-    assert m.restaurant_path and m.gender_path == "" and m.age_path == ""
+    m = ModelsConfig(restaurant_path="models/r.pt", staff_path="models/s.mlpackage")
+    apply_features(m, {"D1", "D2", "D11", "D12", "D13"})  # kitchen counts people only: no table/plate model
+    assert m.restaurant_path == "" and m.staff_path == "" and m.gender_path == ""
 
 
-def test_kitchen_uses_trained_plate_model_only_when_present(tmp_path):
-    from rcis.camera import apply_location
-    from rcis.config.settings import DetectionConfig
+def test_kitchen_after_hours_alert_follows_d12():
+    from rcis.camera import after_hours_people
 
-    m = ModelsConfig(restaurant_path="models/r.pt", kitchen_path=str(tmp_path / "kitchen_detector.pt"))
-    apply_location(DetectionConfig(), "dapur", m)
-    assert m.restaurant_path == "models/r.pt"  # not trained yet: restaurant model's plate class
-    (tmp_path / "kitchen_detector.pt").write_bytes(b"x")
-    apply_location(DetectionConfig(), "dapur", m)
-    assert m.restaurant_path == m.kitchen_path
+    assert after_hours_people("dapur", {"D1", "D12"})
+    assert not after_hours_people("dapur", {"D1", "D2"})
+    assert after_hours_people("dapur", None)  # not set up in the web yet: everything on
+    assert after_hours_people("ruang_makan", {"R2"})  # dining room: unchanged
 
 
-def test_kitchen_prefers_the_coreml_copy_of_its_model(tmp_path):
-    # .pt on the GPU made the fanless Mac hot (2026-11-21); the exported CoreML model runs on the Neural Engine
-    from rcis.camera import apply_location
-    from rcis.config.settings import DetectionConfig
+def test_bicycle_is_not_counted_as_a_motorbike():
+    """COCO sometimes reads a bicycle as a motorcycle too: drop that motorcycle box, and never count bicycles."""
+    import numpy as np
+    import supervision as sv
+    from rcis.camera import drop_bicycles
 
-    pt = tmp_path / "kitchen_detector.pt"
-    pt.write_bytes(b"x")
-    (tmp_path / "kitchen_detector.mlpackage").mkdir()
-    m = ModelsConfig(restaurant_path="models/r.pt", kitchen_path=str(pt))
-    apply_location(DetectionConfig(), "dapur", m)
-    assert m.restaurant_path == str(tmp_path / "kitchen_detector.mlpackage")
+    names = {1: "bicycle", 2: "car", 3: "motorcycle"}
+    det = sv.Detections(xyxy=np.array([[0, 0, 100, 100], [2, 2, 100, 100], [300, 0, 400, 100], [500, 0, 700, 100],
+                                       [800, 0, 900, 100], [801, 1, 900, 100]], float),
+                        confidence=np.array([0.8, 0.4, 0.7, 0.9, 0.3, 0.9]), class_id=np.array([1, 3, 3, 2, 1, 3]))
+    out = drop_bicycles(det, names)
+    # bicycle (0.8) wins over the motorcycle box on it; a real motorbike elsewhere stays; a car stays;
+    # a weak bicycle box on a strong motorbike (rider + bike) keeps the motorbike
+    assert out.xyxy.tolist() == [[300, 0, 400, 100], [500, 0, 700, 100], [801, 1, 900, 100]]
+    assert len(drop_bicycles(sv.Detections.empty(), names)) == 0
+    assert len(drop_bicycles(det, {0: "motor", 1: "mobil", 2: "truk"})) == len(det)  # our model: no bicycle class
 
 
 def test_gender_voter_with_empty_path_is_off():
@@ -99,12 +101,12 @@ def test_parking_camera_detects_vehicles_instead_of_people():
     assert apply_location(d, "dapur") is None and d.target_classes == [0]  # kitchen: still people
 
     apply_location(d, "parkiran")  # default: YOLO bawaan (COCO car, motorcycle, bus, truck), still CoreML
-    assert d.target_classes == [2, 3, 5, 7] and d.model_path == "models/yolo11s.mlpackage"
+    assert d.target_classes == [1, 2, 3, 5, 7] and d.model_path == "models/yolo11s.mlpackage"
     assert d.confidence_threshold <= 0.25  # small motorbikes far from the camera
 
     d = DetectionConfig(model_path="models/person_detector.mlpackage", target_classes=[0])
     apply_location(d, "parkiran")  # people model has no vehicles: parking always uses YOLO bawaan (COCO)
-    assert d.model_path == "models/yolo11s.mlpackage" and d.target_classes == [2, 3, 5, 7]
+    assert d.model_path == "models/yolo11s.mlpackage" and d.target_classes == [1, 2, 3, 5, 7]
 
     d = DetectionConfig(parking_model_path="models/vehicle_detector.pt")
     apply_location(d, "parkiran")  # our Kaggle model: motor, mobil, truk

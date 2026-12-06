@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from rcis.camera import rtsp_env, zones_file  # noqa: E402
 from rcis.config.settings import camera_rotation, load_dotenv  # noqa: E402
 
-KINDS = ("door", "cashier", "queue", "staff", "restricted", "area", "pass", "slot")  # no "table": tables are detected; pass = kitchen pass counter, slot = parking slot
+KINDS = ("door", "cashier", "queue", "staff", "restricted", "area", "slot")  # no "table": tables are detecteder, slot = parking slot
 
 
 def grab_frame(source: str, camera: int = 1) -> np.ndarray:

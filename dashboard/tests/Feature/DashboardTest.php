@@ -580,7 +580,7 @@ class DashboardTest extends TestCase
         $this->actingAs($user)->getJson('/live?cam=2')->assertJson(['counts' => ['motor' => 2, 'mobil' => 1]]);
     }
 
-    public function test_stats_age_kitchen_plates_and_parking_gate(): void
+    public function test_stats_age_and_parking_gate(): void
     {
         $now = CarbonImmutable::parse('2026-11-21 15:00:00');
         DB::table('visits')->insert([
@@ -591,11 +591,6 @@ class DashboardTest extends TestCase
         ]);
         DB::table('table_sessions')->insert(['table_zone' => 'meja_1', 'seated_at' => '2026-11-21 10:07:00', 'party_size' => 3,
             'composition' => '{"anak":1,"dewasa":1}']);  // third guest: age not read
-        DB::table('kitchen_plates')->insert([
-            ['ready_at' => '2026-11-21 12:00:00', 'picked_at' => '2026-11-21 12:01:00', 'wait_seconds' => 60],
-            ['ready_at' => '2026-11-21 12:10:00', 'picked_at' => '2026-11-21 12:13:00', 'wait_seconds' => 180],
-            ['ready_at' => '2026-11-20 12:10:00', 'picked_at' => '2026-11-20 12:13:00', 'wait_seconds' => 999], // yesterday
-        ]);
         DB::table('vehicle_crossings')->insert([
             ['vehicle' => 'motor', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 11:00:00'],
             ['vehicle' => 'motor', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 11:30:00'],
@@ -605,9 +600,7 @@ class DashboardTest extends TestCase
         $s = app(StatsService::class)->stats('today', $now);
 
         $this->assertSame(['anak' => 1, 'dewasa' => 1, 'unknown' => 1], $s['age']);  // only child / adult since 2026-11-26
-        $this->assertSame(2, $s['kitchen']['plates']);
-        $this->assertEqualsWithDelta(120.0, $s['kitchen']['avg_wait_seconds'], 0.01);
-        $this->assertSame(2, $s['kitchen']['series'][12]);
+        $this->assertArrayNotHasKey('plates', $s['kitchen']);  // D3/D4 dropped 6 Dec 2026
         $this->assertSame(['motor' => 2], $s['parking']['in']);
         $this->assertSame(['mobil' => 1], $s['parking']['out']);
         $this->assertSame([2, 0, 1], [$s['parking']['series']['in'][11], $s['parking']['series']['in'][13], $s['parking']['series']['out'][13]]);
@@ -619,14 +612,35 @@ class DashboardTest extends TestCase
         $this->assertEqualsWithDelta(120.0, app(StatsService::class)->stats('today', $now)['avg_clean_seconds'], 0.01);
     }
 
+    public function test_kitchen_load_per_hour_counts_seated_guests_of_every_dining_cctv(): void
+    {
+        // D13 (6 Dec): seated guests per hour (all dining CCTVs) / average kitchen staff that hour (this kitchen CCTV)
+        DB::table('table_sessions')->insert([
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-21 12:05:00', 'party_size' => 4],
+            ['camera_id' => 1, 'table_zone' => 'meja_2', 'seated_at' => '2026-11-21 12:30:00', 'party_size' => 2],
+            ['camera_id' => 2, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-21 12:40:00', 'party_size' => 3],
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-21 13:00:00', 'party_size' => 2],
+        ]);
+        DB::table('kitchen_staff')->insert([
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 11:00:00', 'people_avg' => 2, 'people_max' => 2],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 12:00:00', 'people_avg' => 2, 'people_max' => 2],
+            ['camera_id' => 3, 'minute_at' => '2026-11-21 12:01:00', 'people_avg' => 4, 'people_max' => 5],
+        ]);
+
+        $load = app(StatsService::class)->stats('today', CarbonImmutable::parse('2026-11-21 15:00:00'), null, 3)['kitchen']['load'];
+
+        $this->assertSame([0, 9, 2], [$load['guests'][11], $load['guests'][12], $load['guests'][13]]);
+        $this->assertSame([2.0, 3.0, null], [$load['staff'][11], $load['staff'][12], $load['staff'][13]]);
+        $this->assertSame([0.0, 3.0, null], [$load['per_staff'][11], $load['per_staff'][12], $load['per_staff'][13]]);
+    }
+
     public function test_kitchen_and_parking_tabs_show_new_numbers_and_no_feature_is_coming_soon(): void
     {
         $user = User::factory()->create();
-        $this->camera(1, 'dapur', ['D1', 'D2', 'D3', 'D4']);
+        $this->camera(1, 'dapur', ['D1', 'D2', 'D12', 'D13']);
         $this->camera(2, 'parkiran', ['P1', 'P2', 'P3', 'P8']);
-        // 2026-12-03: plates on the pass (D3) shown as 'uji coba' (no pass counter in the demo kitchen video yet)
         $this->actingAs($user)->get('/?cam=1')->assertOk()
-            ->assertSee('data-live="kitchen_empty"', false)->assertSee('data-live="plates_waiting"', false)->assertSee('uji coba')
+            ->assertSee('data-live="kitchen_empty"', false)->assertDontSee('data-live="plates_waiting"', false)
             ->assertSee('data-today="veh_in"', false)
             ->assertDontSee('Belum dihitung mesin');
         foreach (config('rcis.features') as $features) {
@@ -634,11 +648,13 @@ class DashboardTest extends TestCase
                 $this->assertNotSame('segera', $f['show'], $code);
             }
         }
-        $this->actingAs($user)->get('/laporan?cam=1')->assertOk()->assertSee('id="c_kitchen"', false)->assertDontSee('id="n_male"', false);
+        $this->assertArrayNotHasKey('D3', config('rcis.features.dapur'));  // plates on the pass dropped 6 Dec 2026
+        $this->actingAs($user)->get('/laporan?cam=1')->assertOk()->assertSee('id="kitchen_load"', false)
+            ->assertDontSee('id="c_kitchen"', false)->assertDontSee('id="n_male"', false);
         $this->actingAs($user)->get('/laporan?cam=2')->assertOk()->assertSee('id="c_parking"', false);
         DB::table('live_status')->insert(['id' => 1, 'updated_at' => now(),
-            'counts_json' => json_encode(['plates_waiting' => 2, 'plate_wait_max' => 400, 'empty_seconds' => null])]);
-        $this->actingAs($user)->getJson('/live?cam=1')->assertJson(['counts' => ['plates_waiting' => 2, 'plate_wait_max' => 400]]);
+            'counts_json' => json_encode(['empty_seconds' => 400])]);
+        $this->actingAs($user)->getJson('/live?cam=1')->assertJson(['counts' => ['empty_seconds' => 400]]);
     }
 
     public function test_report_has_one_tab_per_cctv_and_shows_only_that_cctv(): void
@@ -647,7 +663,7 @@ class DashboardTest extends TestCase
         $this->ready('R1', 'R28');
         $this->camera(1, 'ruang_makan', ['R1', 'R28']);
         $this->camera(2, 'ruang_makan', ['R11']);
-        $this->camera(3, 'dapur', ['D1', 'D2', 'D4']);
+        $this->camera(3, 'dapur', ['D1', 'D2', 'D13']);
         $this->camera(4, 'parkiran', ['P1']);
         $this->actingAs($user)->get('/laporan')->assertOk()  // CCTV 1 by default
             ->assertSee('data-cam="1"', false)->assertSee('data-cam="2"', false)->assertSee('data-cam="3"', false)->assertSee('data-cam="4"', false)
@@ -656,9 +672,9 @@ class DashboardTest extends TestCase
             ->assertDontSee('id="c_kitchen"', false)->assertDontSee('id="c_parking"', false);
         $this->actingAs($user)->get('/laporan?cam=2')->assertOk()  // second dining CCTV: its own ticks only (no R28)
             ->assertSee('Meja dan riwayatnya')->assertDontSee('id="n_male"', false);
-        $this->actingAs($user)->get('/laporan?cam=3')->assertOk()  // kitchen: staff per hour (D1), empty minutes (D2), plates (D4, uji coba)
-            ->assertSee('id="c_kitchen_staff"', false)->assertSee('id="kitchen_empty"', false)->assertSee('id="c_kitchen"', false)
-            ->assertSee('uji coba')->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_parking"', false);
+        $this->actingAs($user)->get('/laporan?cam=3')->assertOk()  // kitchen: staff per hour (D1), empty minutes (D2), load (D13)
+            ->assertSee('id="c_kitchen_staff"', false)->assertSee('id="kitchen_empty"', false)->assertSee('id="kitchen_load"', false)
+            ->assertDontSee('Meja dan riwayatnya')->assertDontSee('id="c_parking"', false);
         $this->actingAs($user)->get('/laporan?cam=9')->assertOk()->assertSee('id="n_male"', false);  // unknown = first CCTV
     }
 

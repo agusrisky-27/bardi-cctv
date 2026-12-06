@@ -49,14 +49,14 @@ Ditulis 6 Des 2026. Tujuan akhir 31 Des: di restoran cukup colok CCTV dan mini P
 5. Daftar fitur yang dibuka ditetapkan dari angka gold set. Yang < 80% tetap "uji coba".
 6. **Keputusan Risky:** mini PC apa (Mac mini, N150, atau NUC yang ada), lisensi AGPL, gender/usia, restoran tempat uji lapangan.
 7. Model baru diunggah ke Drive `deteksi`.
-8. Dapur (disetujui Risky 6 Des): fitur tetap D1, D2, D11 + dua baru:
+8. Dapur (disetujui Risky 6 Des, SELESAI 6 Des malam): fitur tetap D1, D2, D11 + dua baru:
    1. D12: orang di dapur di luar jam buka (peringatan Telegram, foto buram; mesin sudah mendeteksi, tinggal jadi fitur yang bisa dicentang + menu Peringatan).
    2. D13: beban dapur per jam di Laporan (pelanggan duduk per jam ÷ rata-rata pegawai dapur per jam).
 9. R1 pengunjung hari ini (disetujui Risky 6 Des):
    1. CCTV 2 Social Monkey: garis pintu sudah ada (`configs/demo_ruang_makan_sm.yaml`); Risky menghitung manual orang masuk di klip 15 menit, dibandingkan dengan angka sistem.
    2. CCTV 1 Baba Bistro A5: tangga tidak terlihat di gambar (kamera "Floor2-Stair" kemungkinan dipasang di atas tangga). Dari rekaman deteksi gold set, dicari tempat pertama muncul tamu yang akhirnya duduk; di sana digambar garis masuk. Kalau tidak ada tempat yang jelas: perkiraan dari orang yang pertama muncul di tepi gambar (kode baru + test), berlabel "perkiraan".
    3. Kode garis pintu sudah ada dan dipakai untuk kamera yang pintunya terlihat (`doors` di file zona, `scripts/draw_zones.py`).
-10. Fitur yang tidak disepakati (dapur D3, D4, D5 + ide D6–D10, lalu parkiran setelah disepakati; ruang makan TIDAK ada yang dihapus, keputusan Risky 6 Des: semua fitur ruang makan dibutuhkan dan akan diselesaikan) dihapus dari kode/dashboard dan dicatat di satu file `.md` arsip di folder `Documents` Risky. BELUM dikerjakan: tunggu daftar ruang makan dan parkiran disetujui sekaligus.
+10. SELESAI 6 Des malam: D3, D4, D5 dihapus dari kode/dashboard. Semua ide yang belum dibuat tidak dikerjakan. Ruang makan dan parkiran tidak ada yang dihapus; P2/P3 tetap uji coba dan diperbaiki, sepeda tidak dihitung. Arsip: `~/Documents/RANCANGAN_RCIS/FITUR_DIHAPUS.md`.
 
 Selesai jika: angka M1–M7 ada, mini PC sudah dipilih, restoran uji sudah setuju.
 
@@ -96,7 +96,7 @@ Selesai jika: orang lain bisa memasang dari panduan tanpa bertanya.
 
 Fokus Desember = ruang makan. Dapur dan parkiran TIDAK dihapus: fitur hitung orang/kendaraan tetap jalan apa adanya (dapur D1, D2, D11; parkiran P8, P1, P9, P7) dan cukup dicek sekali di kamera restoran uji bila ada.
 
-1. Dapur D3/D4, parkiran P2/P3, bersih meja R14/R15: tetap "uji coba" sampai ada video asli.
+1. Parkiran P2/P3, bersih meja R14/R15: tetap "uji coba" sampai ada video asli. Dapur D3/D4 dihapus 6 Des.
 2. Jenis kelamin/usia tetap bertanda "perkiraan" kecuali training ulang lulus.
 3. Dataset v8 dan training ulang: hanya kalau gold set menunjukkan model sekarang < 80%.
 4. POS, HTTPS, akses dari luar restoran.

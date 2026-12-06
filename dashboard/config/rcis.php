@@ -8,12 +8,11 @@ return [
     'engine_secret' => (string) env('RCIS_ENGINE_SECRET', ''),
     'engine_link_seconds' => 3600,
     // Sample kitchen clip shown in the CCTV 2 tab until a kitchen camera is installed (not analysed yet)
-    // Ongoing features shown anyway, e.g. RCIS_PREVIEW=D3,D4 (user 29 Nov: see the whole kitchen while untested). Off by default.
+    // Ongoing features shown anyway, e.g. RCIS_PREVIEW=R14,R15 (user 29 Nov: see features while untested). Off by default.
     'preview' => array_values(array_filter(explode(',', (string) env('RCIS_PREVIEW', '')))),
     'kitchen_video' => env('RCIS_KITCHEN_VIDEO', base_path('../data/videos/dapur_contoh.mp4')),
-    // Red numbers on the kitchen tab: keep equal to kitchen_empty_minutes / plate_late_minutes in configs/detection.yaml
+    // Red number on the kitchen tab: keep equal to kitchen_empty_minutes in configs/detection.yaml
     'kitchen_empty_minutes' => (float) env('RCIS_KITCHEN_EMPTY_MINUTES', 5),
-    'plate_late_minutes' => (float) env('RCIS_PLATE_LATE_MINUTES', 5),
     // scripts/uji.sh demo|video: database rcis_demo, shown in the sidebar so nobody mistakes it for real data
     'demo' => (bool) env('RCIS_DEMO', false),
     // uji.sh demo: the CCTV being watched; uji.sh runs that engine and pauses the others (less heat on the fanless Mac)
@@ -59,10 +58,10 @@ return [
         'dapur' => [
             'D1' => ['label' => 'Pegawai di dapur sekarang', 'show' => 'beranda'],
             'D2' => ['label' => 'Dapur kosong di jam buka', 'show' => 'beranda'],
-            'D3' => ['label' => 'Lama piring menunggu diantar', 'show' => 'beranda', 'trial' => true],
-            'D4' => ['label' => 'Piring keluar per jam', 'show' => 'laporan', 'trial' => true],
             'D11' => ['label' => 'Jam dapur paling sibuk (rata-rata pegawai per jam)', 'show' => 'laporan'],
-            'D5' => ['label' => 'Lama piring menunggu diambil pelayan', 'show' => 'laporan', 'ready' => false],
+            // D3/D4/D5 (plates on the pass) dropped 6 Dec 2026 (user): ~/Documents/RANCANGAN_RCIS/FITUR_DIHAPUS.md
+            'D12' => ['label' => 'Orang di dapur di luar jam buka (peringatan + foto buram ke Telegram)', 'show' => 'telegram'],
+            'D13' => ['label' => 'Beban dapur per jam: pelanggan duduk per pegawai dapur', 'show' => 'laporan'],
         ],
         'parkiran' => [
             'P8' => ['label' => 'Kendaraan di parkiran sekarang: motor, mobil, bus/truk', 'show' => 'beranda'],

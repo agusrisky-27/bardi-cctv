@@ -77,7 +77,6 @@ class StatsService
         $ins = $atDoor ? $door->where('direction', 'in')->countBy(fn ($c) => $key($c->crossed_at))
             : $visits->countBy(fn ($v) => $key($v->entered_at));
         $perBucket = fn (Collection $rows, string $col) => array_map(fn ($l) => $rows->countBy(fn ($r) => $key($r->$col))->get($l, 0), $labels);
-        $plates = $in('kitchen_plates', 'picked_at')->get(['picked_at', 'wait_seconds']);
         $staff = $in('kitchen_staff', 'minute_at')->get(['minute_at', 'people_avg', 'people_max']);  // one row per minute
         $vehicles = $in('vehicle_crossings', 'crossed_at')->get(['vehicle', 'direction', 'crossed_at']);
         $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
@@ -105,6 +104,13 @@ class StatsService
         $seated = fn ($s) => $s->left_at
             ? CarbonImmutable::parse($s->left_at)->diffInSeconds(CarbonImmutable::parse($s->seated_at), true) : null;
         $byGroup = $sessions->groupBy(fn ($s) => self::group((int) $s->party_size));
+        // D1: average people in the kitchen per hour/day (null = no minute recorded)
+        $staffSeries = array_map(fn ($l) => ($v = $staff->filter(fn ($r) => $key($r->minute_at) === $l)->avg('people_avg')) === null
+            ? null : round((float) $v, 1), $labels);
+        // D13: guests seated at every dining CCTV (not only this tab's camera) per kitchen person, same hour/day
+        $allSeated = DB::table('table_sessions')->where('seated_at', '>=', $start)->where('seated_at', '<', $end)
+            ->whereNotNull('party_size')->get(['seated_at', 'party_size']);
+        $guests = array_map(fn ($l) => (int) $allSeated->filter(fn ($r) => $key($r->seated_at) === $l)->sum('party_size'), $labels);
 
         $s = [
             'range' => $range, 'start' => $start, 'end' => $end, 'bucket' => $bucket, 'previous' => $previous,
@@ -124,12 +130,11 @@ class StatsService
             'gender' => ['male' => $male, 'female' => $female, 'unknown' => max(0, $seatedPeople - $male - $female)],
             'age' => array_merge($ages = array_map(fn ($a) => $count(self::AGE_STORED[$a]), array_combine(self::AGES, self::AGES)),
                 ['unknown' => max(0, $seatedPeople - array_sum($ages))]),
-            // Kitchen pass (D3 / D4): plates taken by a waiter, per hour/day by the time they left the pass
-            'kitchen' => ['plates' => $plates->count(), 'avg_wait_seconds' => $avgOrNull($plates, 'wait_seconds'),
-                'series' => $perBucket($plates, 'picked_at'),
-                // D1: average people per hour/day (null = no minute recorded); D2: minutes nobody was seen
-                'staff_series' => array_map(fn ($l) => ($v = $staff->filter(fn ($r) => $key($r->minute_at) === $l)->avg('people_avg')) === null
-                    ? null : round((float) $v, 1), $labels),
+            // Kitchen (people only since 6 Dec 2026): D1 staff per hour/day, D2 minutes nobody was seen, D13 load
+            'kitchen' => [
+                'staff_series' => $staffSeries,
+                'load' => ['guests' => $guests, 'staff' => $staffSeries,
+                    'per_staff' => array_map(fn ($g, $st) => $st ? round($g / $st, 1) : null, $guests, $staffSeries)],
                 'staff_avg' => $avgOrNull($staff, 'people_avg'),
                 'staff_max' => $staff->isEmpty() ? null : (int) $staff->max('people_max'),
                 'empty_minutes' => $staff->where('people_max', 0)->count(),
@@ -271,7 +276,7 @@ class StatsService
             'visitors' => $p['visitors'], 'avg_food_wait_seconds' => $p['avg_food_wait_seconds'],
             'customers' => $p['customers'], 'parties' => $p['parties'], 'avg_party' => $p['avg_party'],
             'avg_seated_seconds' => $p['avg_seated_seconds'], 'avg_clean_seconds' => $p['avg_clean_seconds'],
-            'plates' => $p['kitchen']['plates'], 'vehicles_in' => array_sum($p['parking']['in']),
+            'vehicles_in' => array_sum($p['parking']['in']),
         ];
     }
 

@@ -77,10 +77,6 @@ class ExportController extends Controller
                 }
                 $row(['Usia: tidak diketahui', $s['age']['unknown']]);
             }
-            if ($on('D4')) {
-                $row(['Piring keluar dari dapur', $s['kitchen']['plates']]);
-                $row(['Rata-rata piring menunggu diantar (menit)', $min($s['kitchen']['avg_wait_seconds'])]);
-            }
             if ($on('P1')) {
                 foreach (['in' => 'masuk', 'out' => 'keluar'] as $dir => $label) {
                     foreach ($s['parking'][$dir] as $vehicle => $n) {
@@ -94,7 +90,7 @@ class ExportController extends Controller
                 'Pelanggan duduk' => $on('R11') ? $s['seated_series']['people'] : null,
                 'Meja terlayani' => $on('R11') ? $s['seated_series']['parties'] : null,
                 'Masuk' => $on('R1') ? $s['series']['in'] : null, 'Keluar' => $on('R1') ? $s['series']['out'] : null,
-                'Piring keluar' => $on('D4') ? $s['kitchen']['series'] : null,
+                'Pelanggan per pegawai dapur' => $on('D13') ? $s['kitchen']['load']['per_staff'] : null,
                 'Kendaraan masuk' => $on('P1') ? $s['parking']['series']['in'] : null,
                 'Kendaraan keluar' => $on('P1') ? $s['parking']['series']['out'] : null,
             ], fn ($v) => $v !== null);

@@ -587,3 +587,25 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 11. **Pelayan CCTV 2 (Social Monkey, kaos hitam; permintaan user):** notebook staf sekarang membuat potongan per restoran, membatasi tamu 2× staf per restoran, dan mengeluarkan frame DVR 04:45–05:30 7 Nov (61 kotak pelayan dari 595, termasuk klip demo CCTV 2) dari training sebagai validasi Social Monkey. Hasil dilaporkan terpisah: ketepatan staf + Wilson 95%, tangkapan, dan tamu dicap staf (tamu berbaju hitam).
 12. **Model staf pertama terpasang (siang):** `staff_classifier.pt` dari Colab (40 epoch, akurasi validasi top-1 0,941) → `models/staff_classifier.pt` + CoreML `models/staff_classifier.mlpackage` (128, FP16, venv `/tmp/cml`). CoreML vs `.pt` di 19 potongan orang A5 12 Jul (di memori): label sama 19/19, selisih P(staf) maks 0,007. Mesin memuat CoreML. Angka per restoran (Baba Bistro / Social Monkey) belum diterima dari user; M1/M3 belum diukur dengan gold set.
 13. **Menunggu user:** training 2 notebook baru, label gold set 12 Jul, labeling dataset v8 (contoh negatif tamu, pelayan terlewat, piring), keputusan LICENSE AGPL, gender/usia (T5.2), ReID.
+
+### Minggu, 6 Desember 2026 (malam): target Desember dan fitur disepakati
+
+1. **Target akhir Desember** (permintaan user): `rancangan_ide/TARGET_DESEMBER.md` berisi kekurangan project per 6 Des dan target mingguan sampai 31 Des. Tujuannya RCIS siap pasang di mini PC, lalu diuji di restoran asli.
+2. **Keputusan fitur (user):**
+   1. Ruang makan: tidak ada yang dihapus.
+   2. R11 berganti nama "Jumlah orang per meja" di Laporan, PDF, Excel, dan form CCTV.
+   3. Dapur: D1, D2, D11 tetap, ditambah D12 dan D13. D3, D4, D5 (piring di meja saji) dihapus karena tidak ada video meja saji untuk bukti.
+   4. Parkiran: semua fitur yang sudah ada tetap, termasuk P2/P3 sebagai "uji coba".
+   5. Ide yang belum dibuat tidak dikerjakan.
+   6. Arsip fitur yang dihapus beserta cara menghidupkannya lagi: `~/Documents/RANCANGAN_RCIS/FITUR_DIHAPUS.md` (di luar repo).
+3. **D12, orang di dapur di luar jam buka:** memakai alert `after_hours` yang sudah ada. Di CCTV dapur alert ini hanya dikirim kalau D12 dicentang (`camera.after_hours_people` → `SecurityConfig.after_hours_people`). Dapur tetap tahu jam tutup untuk D2.
+4. **D13, beban dapur per jam (Laporan):** pelanggan duduk dari semua CCTV ruang makan dibagi rata-rata pegawai dapur di jam yang sama (`StatsService` `kitchen.load`). Jam tanpa pegawai tercatat ditulis "-". Angkanya juga masuk kolom Excel "Pelanggan per pegawai dapur".
+5. **Sepeda di parkiran:** YOLO bawaan sekarang ikut mendeteksi sepeda (kelas COCO 1). Kotak "motor" yang menumpuk sepeda (IoU ≥ 0,5) dengan skor lebih rendah dari skor sepeda dibuang, lalu semua kotak sepeda dibuang (`camera.drop_bicycles`). Sepeda tidak masuk P1/P3/P7/P8. Belum diuji di video yang berisi sepeda.
+6. **Kode dapur yang dihapus:**
+   1. Pencocokan piring, alert `plate_waiting`, dan gambar piring di `kitchen.py`.
+   2. `kitchen_path` dan `plate_*` di settings.
+   3. Zona `pass` di `draw_zones.py`.
+   4. Angka piring di Beranda dan Laporan.
+   5. Tabel `kitchen_plates` dibiarkan (skema tidak diubah), tetapi tidak ditulis lagi.
+7. **R1 pengunjung:** kode garis pintu sudah ada (CCTV 2 memakainya). Untuk CCTV 1 A5, tempat masuk tamu dicari dari rekaman deteksi gold set 7 Des. Satu frame 12 Juli sudah dilihat: tangga tidak tampak di gambar.
+8. **Diuji:** 185 test Python + 69 test Laravel lulus. Jumlah test Python turun dari 190 karena test piring dapur ikut dihapus.

@@ -101,9 +101,6 @@ class AnalyticsConfig(BaseModel):
     staff_waiter_ratio: float = Field(default=0.6, ge=0.0, le=1.0)  # ...and in at least this share of detector rounds
     food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
     # Kitchen CCTV (rcis.kitchen): plates on the pass counter, empty kitchen in opening hours
-    plate_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate on the pass this long = ready (not a hand passing)
-    plate_gone_seconds: float = Field(default=3.0, gt=0.0)  # unseen this long = taken by a waiter (arms hide plates briefly)
-    plate_late_minutes: float = Field(default=5.0, ge=0.0)  # D3 alert: plate waiting longer than this (0 = off)
     kitchen_empty_minutes: float = Field(default=5.0, ge=0.0)  # D2 alert: nobody in the kitchen this long while open (0 = off)
     # Parking CCTV (rcis.parking)
     slot_confirm_seconds: float = Field(default=3.0, ge=0.0)  # vehicle in a slot this long = occupied (passing cars do not count)
@@ -146,7 +143,6 @@ class ModelsConfig(BaseModel):
     # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows
     pose_path: str = "models/yolo11n-pose.pt"
     # Kitchen CCTV: plate model from colab/train_kitchen_and_table_state.ipynb (MODEL="dapur"); missing = restaurant model
-    kitchen_path: str = "models/kitchen_detector.pt"
 
 
 class SecurityConfig(BaseModel):
@@ -158,6 +154,7 @@ class SecurityConfig(BaseModel):
     after_hours_cooldown_seconds: float = Field(default=600.0, ge=0.0)
     open_hour: Optional[int] = Field(default=None, ge=0, le=23)  # None = after-hours alert off
     close_hour: Optional[int] = Field(default=None, ge=0, le=23)
+    after_hours_people: bool = True  # "people after hours" alert; kitchen CCTV only with D12 (camera.after_hours_people)
     head_blur_fraction: float = Field(default=0.25, gt=0.0, le=1.0)  # top part of a person box that is blurred
 
 

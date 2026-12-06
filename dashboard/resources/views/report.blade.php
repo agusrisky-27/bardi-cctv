@@ -305,8 +305,8 @@
 
   @endif
 
-  @if ($active === 'dapur' && ! array_intersect(['D1', 'D2', 'D3', 'D4', 'D11'], $ticked))
-  <div class="empty">Laporan dapur tampil setelah fitur dapur (D1–D4) dicentang di CCTV ini.</div>
+  @if ($active === 'dapur' && ! array_intersect(['D1', 'D2', 'D11', 'D13'], $ticked))
+  <div class="empty">Laporan dapur tampil setelah fitur dapur (D1, D2, D11, D13) dicentang di CCTV ini.</div>
   @elseif ($active === 'dapur')
   <section class="stats" aria-label="Ringkasan dapur">
     @if ($on('D1'))
@@ -318,12 +318,6 @@
     @if ($on('D2'))
     <div><div class="v num" id="kitchen_empty">-</div><div class="l" title="Menit tanpa satu orang pun terlihat di dapur.">Dapur kosong</div></div>
     @endif
-    @if ($on('D4'))
-    <div><div class="v num" id="plates">-</div><div class="l">Piring keluar{!! $uji('D4') !!}</div></div>
-    @endif
-    @if ($on('D3'))
-    <div><div class="v num" id="plate_wait">-</div><div class="l">Rata-rata menunggu diantar{!! $uji('D3') !!}</div></div>
-    @endif
   </section>
   @if ($on('D1'))
   <section class="panel">
@@ -331,10 +325,14 @@
     <div class="chart"><canvas id="c_kitchen_staff" aria-label="Grafik rata-rata pegawai di dapur"></canvas></div>
   </section>
   @endif
-  @if ($on('D4'))
+  @if ($on('D13'))
   <section class="panel">
-    <div class="panelhead"><div><h2><span id="kitchen_title">Piring keluar dari dapur per jam</span>{!! $uji('D4') !!}</h2></div></div>
-    <div class="chart"><canvas id="c_kitchen" aria-label="Grafik piring keluar dari dapur"></canvas></div>
+    <div class="panelhead"><div><h2 id="kitchen_load_title">Beban dapur per jam</h2>
+      <p>Pelanggan duduk di semua CCTV ruang makan dibagi rata-rata pegawai dapur pada jam yang sama.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Waktu</th><th>Pelanggan duduk</th><th>Pegawai dapur (rata-rata)</th><th>Pelanggan per pegawai</th></tr></thead>
+      <tbody id="kitchen_load"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
+    </table></div>
   </section>
   @endif
   @endif
@@ -604,16 +602,20 @@ async function loadStats() {
       drawDonut(s);
       hourLog(s, hourly);
     }
-    drawChart('c_kitchen', labels, [['Piring keluar', s.kitchen.series, '--series-1']], 'Belum ada piring keluar pada rentang ini.');
     drawChart('c_kitchen_staff', labels, [['Rata-rata pegawai', s.kitchen.staff_series, '--series-1']], 'Belum ada data pegawai dapur pada rentang ini.');
     drawChart('c_parking', labels, [['Masuk', s.parking.series.in, '--series-1'], ['Keluar', s.parking.series.out, '--series-2']],
       'Belum ada kendaraan lewat gerbang pada rentang ini.');
     const setHTML = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-    setHTML('kitchen_title', `Piring keluar dari dapur ${per}`);
+    setHTML('kitchen_load_title', `Beban dapur ${per}`);
+    const load = document.getElementById('kitchen_load');
+    if (load) {  // D13: only hours with guests or kitchen staff
+      const L = s.kitchen.load;
+      load.innerHTML = labels.map((l, i) => [l, L.guests[i], L.staff[i], L.per_staff[i]])
+        .filter(([, g, st]) => g > 0 || st != null)
+        .map(([l, g, st, ps]) => `<tr><td>${esc(l)}</td><td>${esc(g)}</td><td>${st == null ? '-' : esc(st)}</td><td>${ps == null ? '-' : esc(ps)}</td></tr>`)
+        .join('') || '<tr><td colspan="4" class="muted">Belum ada pelanggan atau data pegawai dapur pada rentang ini.</td></tr>';
+    }
     setHTML('parking_title', `Kendaraan masuk dan keluar ${per}`);
-    const plates = document.getElementById('plates');
-    if (plates) countUp(plates, esc(s.kitchen.plates));
-    const plateWait = document.getElementById('plate_wait'); if (plateWait) countUp(plateWait, dur(s.kitchen.avg_wait_seconds));
     setHTML('kitchen_staff_title', `Rata-rata pegawai di dapur ${per}`);
     const staffAvg = document.getElementById('staff_avg');
     if (staffAvg) {

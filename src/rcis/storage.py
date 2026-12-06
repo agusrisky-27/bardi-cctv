@@ -24,7 +24,7 @@ logger = logging.getLogger("rcis.storage")
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
                     "kitchen_plates", "kitchen_staff", "vehicle_crossings", "cleaning_events")
 # kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
-LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT INTO kitchen_plates",
+LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts",
                     "INSERT INTO kitchen_staff", "INSERT INTO vehicle_crossings")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
@@ -153,11 +153,6 @@ class Storage:
             (self.camera_id, track_id, _dt(entered_at), _dt(exited_at), entry_side, gender_est, gender_conf,
              round(exited_at - entered_at, 2), role, age_est, age_conf),
         )
-
-    def add_kitchen_plate(self, ready_at: float, picked_at: float) -> Optional[int]:
-        """One plate taken from the kitchen pass (D3 wait, D4 plates per hour)."""
-        return self._write("INSERT INTO kitchen_plates (camera_id, ready_at, picked_at, wait_seconds) VALUES (%s, %s, %s, %s)",
-                           (self.camera_id, _dt(ready_at), _dt(picked_at), round(picked_at - ready_at, 2)))
 
     def add_kitchen_staff(self, minute_at: float, people_avg: float, people_max: int) -> Optional[int]:
         """People in the kitchen during one minute (D1 per hour, D2 minutes empty)."""

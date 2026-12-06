@@ -105,7 +105,7 @@ class Security:
                 self._loiter_done.add(st.first_t)  # once per person; first_t survives tracker ID switches
                 self.alert("loitering", next(iter(st.zones), None), t, frame, persons,
                             f"Seseorang berada di area ini lebih dari {self.cfg.loiter_seconds / 60:.0f} menit", 0)
-        if now and self._after_hours(t):
+        if now and self.cfg.after_hours_people and self._after_hours(t):
             self.alert("after_hours", None, t, frame, persons, "Ada orang di luar jam operasional",
                         self.cfg.after_hours_cooldown_seconds)
 

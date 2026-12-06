@@ -107,3 +107,6 @@ data/riwayat/
 
 # catatan file yang sudah diunggah ke Roboflow (rancangan_ide/UNGGAH_ROBOFLOW.md)
 data/unggahan_roboflow/
+
+# PEKERJAAN.md B9: gold set + detection recordings (guest positions), never in git
+data/eval/

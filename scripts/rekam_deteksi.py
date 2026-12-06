@@ -1,0 +1,92 @@
+"""Run the models + tracker ONCE on a DVR clip folder and save the detections for scripts/putar_ulang.py.
+
+    PYTHONPATH=src .venv/bin/python scripts/rekam_deteksi.py data/videos/bababistro/Floor_utama_A5_12 \
+        --out data/eval/rekaman_12jul.pkl [--max-frames 3000] [--stride 2] [--sleep 0.02]
+
+Saved per frame (no pixels: privacy): time, raw person boxes, tracked boxes + IDs, restaurant detector output at a
+LOW threshold (0.15, replay applies the real ones), staff classifier votes. Fanless Mac: check `pmset -g therm`;
+warming up -> raise --stride / --sleep (CLAUDE.md rule 8). PEKERJAAN.md bagian 3.3.
+"""
+
+import argparse
+import pickle
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from rcis.config.settings import AppConfig, load_dotenv  # noqa: E402
+from rcis.pipeline import VideoAnalyticsPipeline  # noqa: E402
+from rcis.replay import Frame, boxes  # noqa: E402
+
+LOW = 0.15
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("source", help="folder of DVR clips (or one video file)")
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--max-frames", type=int, default=0)
+    ap.add_argument("--stride", type=int, default=2)
+    ap.add_argument("--sleep", type=float, default=0.0, help="pause per frame (s): less heat")
+    args = ap.parse_args()
+    out = Path(args.out).resolve()
+    if (ROOT / "data" / "eval") not in out.parents:
+        raise SystemExit("--out harus di data/eval/ (gitignored: berisi posisi tamu)")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    load_dotenv()
+    config = AppConfig.load()
+    config.camera.source_type = "file"
+    config.camera.file.path = args.source
+    config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
+    p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
+
+    last = {}
+    detect, track, rest = p.detector.detect, p.tracker.update, p.restaurant.detect
+    p.detector.detect = lambda f: last.__setitem__("raw", detect(f)) or last["raw"]
+    p.tracker.update = lambda d: last.__setitem__("trk", track(d)) or last["trk"]
+    p.restaurant.detect = lambda f: last.__setitem__("rest", rest(f)) or last["rest"]
+
+    frames = []
+    if not p.video_source.open():
+        raise SystemExit(f"Tidak bisa membuka {args.source}")
+    meta = p.video_source.metadata
+    try:
+        for fd in p.video_source.frames():
+            if fd.frame_index % args.stride:
+                continue
+            last.clear()
+            p.process_frame(fd)
+            trk = last["trk"]
+            tids = trk.tracker_id if trk.tracker_id is not None else []
+            frames.append(Frame(
+                t=p._clock(fd), raw=boxes(last["raw"]),
+                tracked=(*boxes(trk), tids.copy() if len(tids) else tids),
+                rest=tuple(boxes(d) for d in last["rest"]) if "rest" in last else None,
+                staff={int(t): p.staff.share(int(t)) for t in tids} if p.staff.available else {}))
+            if len(frames) % 300 == 0:
+                print(f"{len(frames)} frame", flush=True)
+            if args.max_frames and len(frames) >= args.max_frames:
+                break
+            if args.sleep:
+                time.sleep(args.sleep)
+    except KeyboardInterrupt:
+        print("Dihentikan: rekaman sejauh ini tetap disimpan.")
+    finally:
+        p.video_source.release()
+    thresholds = {"food_conf": 0.20, "waiter_conf": 0.5, "restaurant_conf": 0.35}
+    thresholds.update({k: getattr(AppConfig.load().models, k) for k in thresholds})
+    with open(out, "wb") as f:
+        pickle.dump({"meta": {"source": str(args.source), "size": (meta.width, meta.height), "stride": args.stride,
+                              "recorded": date.today().isoformat(), "thresholds": thresholds,
+                              "staff_model": p.staff.available}, "frames": frames}, f)
+    print(f"Tersimpan {len(frames)} frame -> {out.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

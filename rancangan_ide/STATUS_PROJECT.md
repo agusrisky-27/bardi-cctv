@@ -225,11 +225,6 @@ Lainnya:
 3. Label v7 belum sempurna: sebagian piring kecil/tertutup dan staf ch02 di balik kasir masih tanpa label.
 4. PR #11 Ryan (`fitur/dapur-parkiran`) konflik dengan `main`; Ryan belum tercatat di Contributors sampai PR di-merge.
 
-## 8. Langkah berikutnya (sesuai `rancangan_ide/RENCANA_7DES.md`)
+## 8. Langkah berikutnya
 
-1. **Malam 6 Des (Risky):** tunggu training `train_person_detector` selesai, unduh `person_detector.pt` ke folder Downloads, simpan output sel terakhir ("bawaan vs baru"), dan kirim isi `staff_classifier_hasil.txt` (atau screenshot sel 10) dari notebook staf.
-2. **Pagi 7 Des (pasang model orang):** pindahkan `person_detector.pt` ke `models/`, ekspor ke CoreML 960 FP16, bandingkan dengan YOLO11s bawaan di beberapa frame 12 Juli (di memori, tanpa menyimpan gambar), lalu isi `detection.model_path` di `configs/detection.yaml` jika lebih baik (parkiran tetap memakai YOLO bawaan); cek panas Mac sebelum dan sesudah.
-3. **Bagikan model ke tim (Risky):** unggah `staff_classifier.pt` dan `person_detector.pt` ke folder Drive `deteksi`, pastikan `restaurant_detector.pt` di Drive sama dengan v7 (19.210.330 byte), dan kabari rekan untuk menghapus model lama di `models/` lalu menjalankan `python scripts/ambil_data.py`.
-4. **Siang 7 Des (gold set 12 Juli):** pilih 20 klip A5 12 Juli, rekam deteksi sekali (`scripts/rekam_deteksi.py`) sambil memantau suhu, buat lembar gambar per orang (`scripts/lembar_label.py`, disimpan di luar repo dan dihapus setelah selesai), Risky menandai staf/tamu/tidak jelas serta data meja (jam duduk, jumlah orang, jam piring datang), lalu hitung M1–M7 memakai `scripts/putar_ulang.py` (aturan lama vs aturan baru + model staf pada beberapa ambang seperti 0,6 / 0,7 / 0,8) untuk memilih ambang terbaik dengan ketepatan staf (M1) ≥ 90% dan tangkapan tertinggi.
-5. **Sore 7 Des (database dan keputusan):** backup database asli `rcis` lalu jalankan `php artisan migrate` (kolom `table_sessions.composition`) setelah Risky menyetujui; minta keputusan Risky untuk lisensi AGPL-3.0, tindak lanjut R28 gender/usia, percobaan ReID tracker, serta komentar dan penutupan GitHub issue (#3, #5, #9, #10).
-6. **Dataset v8 (jika masih ada waktu):** cari frame di luar 12 Juli tempat model mengira tamu sebagai pelayan (contoh negatif) dan pelayan yang terlewat, unggah ke Roboflow privat untuk dilabel (termasuk pelayan kaos hitam Social Monkey), lalu lakukan training v8 sekali setelah label lengkap.
+Rencana besok dan target mingguan sampai 31 Des: `rancangan_ide/TARGET_DESEMBER.md` (bagian 0 dan 2).

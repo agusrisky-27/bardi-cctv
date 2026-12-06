@@ -2,6 +2,46 @@
 
 Ditulis 6 Des 2026. Tujuan akhir 31 Des: di restoran cukup colok CCTV dan mini PC, mesin menyala sendiri, dashboard dan Telegram jalan. Fitur yang dibuka hanya yang terbukti ≥ 80% benar; sisanya tetap berlabel "uji coba".
 
+## 0. Besok: Senin 7 Desember (urutan kerja)
+
+Menggantikan `RENCANA_7DES.md` (digabung ke sini 6 Des supaya file rencana tidak bertambah).
+
+### 0.1 Malam ini (Risky)
+
+1. Tunggu training `train_person_detector` selesai, unduh `person_detector.pt` ke folder Downloads, simpan output sel terakhir (angka "bawaan vs baru").
+2. Kirim isi `staff_classifier_hasil.txt` dari notebook staf (atau screenshot sel 10).
+3. Opsional, boleh mulai sekarang: tonton klip 12 Juli dan catat per meja: jam duduk, jumlah orang, jam piring datang. Tulis posisi mejanya saja (mis. "meja kiri dekat bar"); nomor meja sistem dicocokkan Claude nanti. Bagian ini tidak tergantung model.
+
+### 0.2 Pagi: pasang model orang (Claude, ±30 menit)
+
+1. `person_detector.pt` → `models/`, baca isinya (kelas, epoch, angka validasi), ekspor CoreML 960 FP16 (venv `/tmp/cml`, dibuat ulang kalau hilang).
+2. Bandingkan dengan YOLO11s bawaan di beberapa frame 12 Juli (di memori, tanpa menyimpan gambar). Lebih baik → isi `detection.model_path`. Parkiran tetap YOLO bawaan.
+3. Training gagal atau tidak lebih baik → tetap YOLO bawaan, gold set jalan terus.
+4. Cek panas Mac sebelum dan sesudah.
+
+### 0.3 Siang: gold set 12 Juli (paling penting)
+
+Gold set = kunci jawaban dari manusia untuk mengukur sistem (M1–M7). Rekaman deteksi harus memakai model yang dipakai mulai besok, karena label pelayan/tamu ditulis per nomor ID orang.
+
+1. **Rekam deteksi (Claude, ±20–30 menit, sekali saja):** `scripts/rekam_deteksi.py` pada 20 klip A5 12 Juli → `data/eval/rekaman_12jul.pkl`. Hanya angka, tanpa gambar.
+2. **Lembar foto (Claude):** `scripts/lembar_label.py` → folder di luar project (berisi wajah tamu), dihapus setelah selesai. Template kunci jawaban ditulis di `data/eval/`.
+3. **Kunci jawaban (Risky, ±1 jam):** isi `data/eval/gold_12jul.yaml`: `staf`, `tamu`, `tidak_jelas`, `tamu_sulit` (tamu berbaju gelap/bergaun) per ID, `orang_unik`, dan `sesi` per meja. Isi tanpa melihat tebakan sistem.
+4. **Hitung nilai (Claude, beberapa detik):** `scripts/putar_ulang.py`: aturan lama vs aturan baru + model staf, ambang 0,6 / 0,7 / 0,8. Pilih ambang dengan M1 ≥ 90% dan tangkapan staf tertinggi. Catat di `DOKUMENTATION.md`.
+5. **R1 CCTV 1 (Claude, dari rekaman yang sama):** cari tempat pertama muncul tamu yang akhirnya duduk → gambar garis masuk di sana. Kalau tidak jelas: perkiraan dari tepi gambar (kode baru + test).
+
+### 0.4 Sore: database dan keputusan (±30 menit)
+
+1. Database asli `rcis`: backup dulu, lalu `php artisan migrate` (Claude menjelaskan, Risky menyetujui). Isinya: kolom `composition` (usia/jenis kelamin per meja) + hapus tabel `kitchen_plates` dan kolom `greeted_at` dari fitur yang dihapus.
+2. Di form CCTV dapur, centang D12 dan D13.
+3. Keputusan Risky: mini PC apa, lisensi AGPL-3.0, gender/usia (tanda "perkiraan" / latih ulang), ReID tracker, komentar + tutup issue GitHub #3 #5 #9 #10, restoran untuk uji lapangan.
+4. Risky unggah `staff_classifier.pt` + `person_detector.pt` ke Drive `deteksi`; cek `restaurant_detector.pt` di Drive = v7 (19.210.330 byte).
+
+### 0.5 Selesai hari jika
+
+1. Model orang terpasang (atau ditolak dengan bukti angka).
+2. Angka M1–M7 aturan lama vs baru tercatat.
+3. Semua perubahan di-commit. Push hanya kalau Risky meminta.
+
 ## 1. Kekurangan project saat ini
 
 ### 1.1 Akurasi belum terbukti
@@ -42,7 +82,7 @@ Ditulis 6 Des 2026. Tujuan akhir 31 Des: di restoran cukup colok CCTV dan mini P
 
 ### Minggu 1 (7–13 Des): angka akurasi dan keputusan
 
-1. Model orang dipasang (atau ditolak dengan bukti angka). Rencana rinci di `RENCANA_7DES.md`.
+1. Model orang dipasang (atau ditolak dengan bukti angka). Rencana rinci di bagian 0.
 2. Gold set 20 klip 12 Juli selesai dilabel. Angka M1–M7 aturan lama vs aturan baru + model staf tercatat di `DOKUMENTATION.md`.
 3. Ambang model staf dipilih (M1 ketepatan staf ≥ 90%).
 4. Database asli dibackup lalu dimigrasi.

@@ -183,9 +183,10 @@ def test_refresh_of_a_busy_window_is_fast(tmp_path):
     centers = [(150 + 100 * (i % 8), 300 + 300 * (i // 8)) for i in range(8)]
     for _ in range(1000):
         a._table_rounds.append(np.array([_box(cx + rng.normal(0, 2), cy + rng.normal(0, 2), 80, 60) for cx, cy in centers]))
-    t0 = time.perf_counter()
+    # CPU time of this process, not wall time: other busy apps on the Mac no longer fail the test (issue #9)
+    t0 = time.process_time()
     a._refresh_tables(T0)
-    assert time.perf_counter() - t0 < 0.5
+    assert time.process_time() - t0 < 0.5
     assert len(a.tables) == 8
 
 

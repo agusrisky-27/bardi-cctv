@@ -1,4 +1,4 @@
-"""Download the models and the 3 demo videos from the team Google Drive folder 'deteksi' and put them in place.
+"""Download the models and the demo videos from the team Google Drive folder 'deteksi' and put them in place.
 
     python scripts/ambil_data.py                 # link from RCIS_DATA_DRIVE_URL in .env
     python scripts/ambil_data.py LINK_FOLDER     # or the link itself
@@ -15,9 +15,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Drive file name -> path in the project (scripts/uji.sh demo and scripts/demo.py use these paths)
+# Kitchen/parking = source videos; the demo clips with simulated hours are cut from them by scripts/buat_klip_demo.py
 VIDEOS = {
-    "cctv2_dapur.mp4": "data/videos/uji_18_dapur_guangzhou.mp4",
+    "uji_13_dapur_restoran.mp4": "data/videos/uji_13_dapur_restoran.mp4",
+    "uji_19_dapur_vietnam.mp4": "data/videos/uji_19_dapur_vietnam.mp4",
     "cctv3_parkiran.mp4": "data/videos/uji_16_parkir_mobil_jepang.mp4",
+    "uji_16_parkir_mobil_jepang.mp4": "data/videos/uji_16_parkir_mobil_jepang.mp4",
+    # CCTV 2 Social Monkey: the DVR clock said 05:04 (outside opening hours), the clip name sets the demo clock
+    "ch14_20261107050425.mp4": "data/videos/socialmonkey_ch14/ch14_20261107120425.mp4",
+    "ch14_20261107120425.mp4": "data/videos/socialmonkey_ch14/ch14_20261107120425.mp4",
 }
 CLIPS_ZIP, CLIPS_DIR = "cctv1_ruang_makan.zip", "data/videos/bababistro/Floor_utama_A5_12"
 
@@ -84,7 +90,9 @@ def main() -> int:
     placed = place(tmp, ROOT)
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"Selesai: {len(placed)} file baru.")
-    return 0
+    print("Membuat klip demo dapur/parkiran (jam simulasi)...")
+    import subprocess
+    return subprocess.call([sys.executable, str(ROOT / "scripts" / "buat_klip_demo.py")])
 
 
 if __name__ == "__main__":

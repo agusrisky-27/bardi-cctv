@@ -120,10 +120,13 @@ Skrip mengunduh folder Drive dari `RCIS_DATA_DRIVE_URL` (±3,2 GB) dan menaruh s
    1. Dipakai untuk: Orang (`yolo11s.pt`), meja/piring/pelayan (`restaurant_detector.pt`), jenis kelamin (`gender_classifier.pt`), usia (`age_classifier.pt`), bersih meja (`yolo11n-pose.pt`)
 2. **`cctv1_ruang_makan.zip`**: `data/videos/bababistro/Floor_utama_A5_12/` (321 klip)
    1. Dipakai untuk: CCTV 1 ruang makan: CCTV asli Baba Bistro kamera A5, 12 Juli. Nama klip `ch05_YYYYMMDDhhmmss.mp4` jangan diubah: jam di dashboard diambil dari nama file
-3. **`cctv2_dapur.mp4`**: `data/videos/uji_18_dapur_guangzhou.mp4`
-   1. Dipakai untuk: CCTV 2 dapur
+3. **`uji_13_dapur_restoran.mp4` dan `uji_19_dapur_vietnam.mp4`**: `data/videos/`
+   1. Dipakai untuk: bahan CCTV 3 dapur (jam sepi dan jam sibuk)
 4. **`cctv3_parkiran.mp4`**: `data/videos/uji_16_parkir_mobil_jepang.mp4`
-   1. Dipakai untuk: CCTV 3 parkiran
+   1. Dipakai untuk: bahan CCTV 4 parkiran
+5. **`ch14_20261107050425.mp4`** (boleh tidak ada): `data/videos/socialmonkey_ch14/ch14_20261107120425.mp4`
+   1. Dipakai untuk: CCTV 2 ruang makan Social Monkey. Namanya diganti otomatis ke jam 12:04, karena jam DVR-nya salah
+6. Setelah semua terunduh, skrip otomatis menjalankan `scripts/buat_klip_demo.py`. Skrip ini memotong video dapur dan parkiran menjadi klip berjam simulasi di `data/videos/dapur_demo/` dan `data/videos/parkir_demo/`.
 
 **Privasi:** klip ruang makan memperlihatkan wajah tamu Baba Bistro (izin pemilik hanya untuk project ini). Simpan hanya di laptopmu, jangan diunggah atau dibagikan ke mana pun, dan jangan tulis link Drive di repo, chat grup, atau tempat umum.
 

@@ -2,6 +2,8 @@
 
 Diperbarui 2 Des 2026. Sejak Desember, user lebih banyak memakai **agy (Antigravity)** karena kuota Claude habis. Isi file ini berlaku untuk agen apa pun yang dijalankan dari folder `~/Documents/cctv`.
 
+**Sejak 6 Des: daftar kerja lengkap (masalah, solusi, urutan, syarat selesai) ada di `rancangan_ide/PEKERJAAN.md`. Pakai itu untuk tugas baru; daftar di bawah tetap berlaku untuk data dapur dan uji 1 jam.**
+
 ## Baca dulu (urut)
 1. `CLAUDE.md`: aturan wajib, struktur, logika, perintah. Aturan di sana berlaku penuh.
 2. `rancangan_ide/STATUS_PROJECT.md`: posisi project terbaru.

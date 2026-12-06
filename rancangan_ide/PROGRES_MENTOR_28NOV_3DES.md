@@ -62,7 +62,7 @@ Setiap CCTV diberi jenis ruangan, lalu admin mencentang fitur yang mau dipakai. 
 1. Model restoran **v7** dilatih dengan data dari 2 restoran (Baba Bistro dan Social Monkey). Pada 164 gambar uji, deteksi piring yang salah turun dari 35 menjadi 20.
 2. Model makanan terpisah sudah dicoba. Hasilnya tidak lebih baik dari model utama, jadi tidak dipakai (eksperimen yang ditolak dengan bukti).
 3. Kamera sungguhan kedua (EZVIZ di kantor) berhasil tersambung, jadi sistem bukan hanya jalan di video.
-4. Saran mentor NVIDIA LocateAnything-3B sudah dibandingkan dengan YOLO: tidak cocok sebagai pengganti (±7,7 GB, butuh GPU NVIDIA, lisensi non-komersial), tetapi bisa membantu memberi label awal meja di restoran baru. Rincian: `rancangan_ide/LOCATEANYTHING_VS_YOLO.md`.
+4. Saran mentor NVIDIA LocateAnything-3B sudah dibandingkan dengan YOLO: tidak cocok sebagai pengganti (±7,7 GB, butuh GPU NVIDIA, lisensi non-komersial), tetapi bisa membantu memberi label awal meja di restoran baru. Alasan lengkap di bagian 6 nomor 6; rincian: `rancangan_ide/LOCATEANYTHING_VS_YOLO.md`.
 5. Dokumen untuk laporan magang: landasan teori dengan sumber terverifikasi (`LANDASAN_TEORI.md`) dan rancangan dapur yang digabung dengan kasir/POS (`RANCANGAN_DAPUR_POS.md`).
 
 ## 5. Hasil uji demo 3 Des
@@ -97,6 +97,13 @@ Setiap CCTV diberi jenis ruangan, lalu admin mencentang fitur yang mau dipakai. 
    4. Kalau meja dikembalikan ke tempatnya, namanya kembali menjadi meja 4 dan meja 6 (nomor lama, bukan nomor baru).
    5. Tidak perlu klik kalibrasi; daftar meja diperbarui otomatis setiap 5 menit, atau langsung lewat "Kenali ulang meja".
    6. Keterbatasan: kalau model masih melihat 2 meja terpisah, tetap 2 meja. Belum diuji dengan video asli karena belum ada rekaman meja digabung.
+6. **Kenapa tetap YOLO, tidak pakai NVIDIA LocateAnything-3B?**
+   1. **Terlalu berat untuk CCTV.** Model YOLO kita 19 MB, LocateAnything ±7,7 GB (sekitar 400 kali lebih besar). YOLO memproses puluhan gambar per detik di MacBook. LocateAnything butuh beberapa detik per gambar walaupun di GPU server (contoh model card: 4 gambar di A100 ±8 detik).
+   2. **Butuh GPU NVIDIA.** Model card hanya menyebut GPU NVIDIA dan Linux. Mac tidak disebut. Kalau dipaksakan di MacBook Air tanpa kipas, mesin akan panas.
+   3. **Lisensi non-komersial.** LocateAnything hanya boleh untuk riset atau akademik. Untuk laporan magang boleh, tetapi tidak boleh dipakai di produk yang dijual ke restoran.
+   4. **YOLO sudah terbukti di data kita.** Model v7 mencapai mAP50 0,903 di 164 gambar Baba Bistro. LocateAnything belum pernah diukur di data kita.
+   5. **Kelebihan LocateAnything:** bisa mencari benda apa saja cukup dengan menulis namanya, tanpa training. Karena itu model ini berguna sebagai **pembantu memberi label** untuk restoran baru: LocateAnything menandai meja di Colab, manusia mengecek di Roboflow, lalu YOLO dilatih ulang. Mesin di restoran tetap YOLO yang ringan.
+   6. Langkah berikutnya (kalau disetujui): uji LocateAnything di Colab memakai 164 gambar uji yang sama, lalu bandingkan angkanya dengan YOLO v7.
 
 ## 7. Yang perlu disampaikan jujur
 

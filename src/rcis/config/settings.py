@@ -142,7 +142,6 @@ class ModelsConfig(BaseModel):
     table_crop_max: int = Field(default=0, ge=0, le=8)
     # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows
     pose_path: str = "models/yolo11n-pose.pt"
-    # Kitchen CCTV: plate model from colab/train_kitchen_and_table_state.ipynb (MODEL="dapur"); missing = restaurant model
 
 
 class SecurityConfig(BaseModel):

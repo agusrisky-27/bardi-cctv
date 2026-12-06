@@ -606,6 +606,6 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
    2. `kitchen_path` dan `plate_*` di settings.
    3. Zona `pass` di `draw_zones.py`.
    4. Angka piring di Beranda dan Laporan.
-   5. Tabel `kitchen_plates` dibiarkan (skema tidak diubah), tetapi tidak ditulis lagi.
+   5. Lanjutan (permintaan user: "yang dihapus jangan tersisa di web/kode"): migrasi `2026_12_06_000001_drop_removed_features` menghapus tabel `kitchen_plates` dan kolom `table_sessions.greeted_at` (sisa R13). `rcis.sql` disunting tangan (tabel, kolom, baris migrasi 15) karena MariaDB sementara tidak dijalankan. `memdb.py` dan daftar tabel `storage.py` ikut diubah. Pilihan `MODEL = "dapur"` + api/asap dihapus dari `train_kitchen_and_table_state*.ipynb` (bawaan sekarang `parkir`). Label alert `plate_waiting`/`not_greeted` juga dihapus. DB asli belum dimigrasi: ikut migrasi 7 Des (backup dulu).
 7. **R1 pengunjung:** kode garis pintu sudah ada (CCTV 2 memakainya). Untuk CCTV 1 A5, tempat masuk tamu dicari dari rekaman deteksi gold set 7 Des. Satu frame 12 Juli sudah dilihat: tangga tidak tampak di gambar.
 8. **Diuji:** 185 test Python + 69 test Laravel lulus. Jumlah test Python turun dari 190 karena test piring dapur ikut dihapus.

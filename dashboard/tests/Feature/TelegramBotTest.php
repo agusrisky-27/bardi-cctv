@@ -71,13 +71,12 @@ class TelegramBotTest extends TestCase
     {
         $now = CarbonImmutable::parse('2026-11-19 14:00:00');
         $bot = $this->bot(false);
-        $late = ['greeted' => false] + $this->table('meja_1', 'menunggu_makanan', 30 * 60);  // old engine key: ignored
-        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6, R19 ready; R13 removed 2026-12-02; R18 full needs 2 min
+        $late = $this->table('meja_1', 'menunggu_makanan', 30 * 60);
+        $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6, R19 ready; R18 full needs 2 min
         $alerts = $bot->due($now);
         $this->assertCount(2, $alerts);
         $this->assertStringContainsString('menunggu makanan', $alerts[0]);
         $this->assertStringContainsString('tanpa pelayan', $alerts[1]);
-        $this->assertStringNotContainsString('belum disapa', implode("\n", $alerts));
         $this->assertStringContainsString('Menunggu makanan', $bot->reply('/status', $now));
         $this->assertStringContainsString('tunggu makanan', $bot->report($now));
         $this->assertStringContainsString('Pelanggan duduk: 0 orang (0 meja terlayani)', $bot->report($now));
@@ -152,7 +151,7 @@ class TelegramBotTest extends TestCase
 
     public function test_daily_report_has_visitors_and_no_service_score(): void
     {
-        DB::table('table_sessions')->insert(['table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00', 'greeted_at' => '2026-11-19 12:01:00',
+        DB::table('table_sessions')->insert(['table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00',
             'food_arrived_at' => '2026-11-19 12:15:00', 'wait_seconds' => 900, 'left_at' => '2026-11-19 13:00:00']);
 
         $report = $this->bot()->report(CarbonImmutable::parse('2026-11-19 17:31:00'));

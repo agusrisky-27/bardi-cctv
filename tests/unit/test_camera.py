@@ -71,8 +71,8 @@ def test_gender_voter_with_empty_path_is_off():
 def test_camera_settings_read_from_dashboard_table():
     s = memory_storage()
     assert s.camera_settings(2) is None  # not saved in the web yet
-    s.conn.execute("INSERT INTO cameras (id, location, features, updated_at) VALUES (2, 'dapur', ?, '2026-11-20 10:00:00')", (json.dumps(["D1", "D3"]),))
-    assert s.camera_settings(2) == ("dapur", {"D1", "D3"})
+    s.conn.execute("INSERT INTO cameras (id, location, features, updated_at) VALUES (2, 'dapur', ?, '2026-11-20 10:00:00')", (json.dumps(["D1", "D2"]),))
+    assert s.camera_settings(2) == ("dapur", {"D1", "D2"})
 
 
 def test_camera_settings_none_when_table_missing():

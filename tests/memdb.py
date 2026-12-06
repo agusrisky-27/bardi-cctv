@@ -17,7 +17,7 @@ CREATE TABLE zone_events (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGE
     enter_at TEXT NOT NULL, exit_at TEXT, seconds REAL, is_sitting INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE table_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, table_zone TEXT NOT NULL, seated_at TEXT NOT NULL,
     food_arrived_at TEXT, wait_seconds REAL, left_at TEXT, area TEXT, party_size INTEGER,
-    cleaned_at TEXT, clean_seconds REAL, greeted_at TEXT, composition TEXT);
+    cleaned_at TEXT, clean_seconds REAL, composition TEXT);
 CREATE TABLE alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, type TEXT NOT NULL, zone_name TEXT, created_at TEXT NOT NULL,
     snapshot_path_blurred TEXT);
 CREATE TABLE line_crossings (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, track_id INTEGER NOT NULL, direction TEXT NOT NULL,
@@ -26,8 +26,6 @@ CREATE TABLE line_crossings (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INT
 CREATE TABLE live_status (id INTEGER PRIMARY KEY, people_now INTEGER, tables_occupied INTEGER,
     tables_waiting_food INTEGER, count_in INTEGER,
     count_out INTEGER, fps REAL, tables_json TEXT, counts_json TEXT, updated_at TEXT NOT NULL);
-CREATE TABLE kitchen_plates (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, ready_at TEXT NOT NULL, picked_at TEXT NOT NULL,
-    wait_seconds REAL NOT NULL);
 CREATE TABLE kitchen_staff (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, minute_at TEXT NOT NULL,
     people_avg REAL NOT NULL, people_max INTEGER NOT NULL);
 CREATE TABLE vehicle_crossings (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, vehicle TEXT NOT NULL, direction TEXT NOT NULL,

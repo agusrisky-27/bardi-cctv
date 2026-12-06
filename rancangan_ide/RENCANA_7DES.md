@@ -38,7 +38,7 @@ Tujuannya: angka akurasi yang jujur (M1–M7) untuk pelayan vs tamu, makanan, da
 
 ## 5. Sore: database dan keputusan (±30 menit)
 
-1. **Database asli `rcis`:** backup dulu, lalu `php artisan migrate` (kolom `composition` untuk jenis kelamin/usia per meja). Claude menjelaskan dulu, Risky menyetujui.
+1. **Database asli `rcis`:** backup dulu, lalu `php artisan migrate` (kolom `composition` untuk jenis kelamin/usia per meja + hapus tabel `kitchen_plates` dan kolom `greeted_at` dari fitur yang dihapus). Claude menjelaskan dulu, Risky menyetujui.
 2. **Keputusan yang ditunggu dari Risky:**
    1. Lisensi AGPL-3.0 untuk repo (karena YOLO + BYTETracker AGPL).
    2. Jenis kelamin/usia (baru 36% orang tertebak): beri tanda "perkiraan", kunci lagi, atau latih ulang.

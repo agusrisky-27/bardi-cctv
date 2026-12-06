@@ -22,7 +22,7 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger("rcis.storage")
 
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
-                    "kitchen_plates", "kitchen_staff", "vehicle_crossings", "cleaning_events")
+                    "kitchen_staff", "vehicle_crossings", "cleaning_events")
 # kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
 LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts",
                     "INSERT INTO kitchen_staff", "INSERT INTO vehicle_crossings")
@@ -34,7 +34,7 @@ DEMO_DATABASE = "rcis_demo"  # scripts/uji.sh demo|video, emptied on every start
 XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
-                "table_sessions": "seated_at", "kitchen_plates": "ready_at", "kitchen_staff": "minute_at", "vehicle_crossings": "crossed_at",
+                "table_sessions": "seated_at", "kitchen_staff": "minute_at", "vehicle_crossings": "crossed_at",
                 "cleaning_events": "started_at"}
 VISIT_TABLES = {"visits": "entered_at"}
 

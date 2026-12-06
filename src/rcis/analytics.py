@@ -627,6 +627,19 @@ class RestaurantAnalytics:
                     self._food_seen.pop(z.name, None)
                     self._store("set_food_arrived", z.name, sess["seated_at"], t, t - sess["seated_at"])
 
+    def food_regions(self, n: int) -> List[np.ndarray]:
+        """Up to n table boxes (xyxy) whose guests still wait for food, taking turns between calls (T3.3)."""
+        if n <= 0:
+            return []
+        waiting = [z for z in self.zones if z.kind == "table"
+                   and not self.table_sessions.get(z.name, {"food_done": True}).get("food_done", True)]
+        if not waiting:
+            return []
+        self._crop_turn = getattr(self, "_crop_turn", -1) + 1
+        start = self._crop_turn % len(waiting)
+        picked = (waiting[start:] + waiting[:start])[:n]
+        return [np.array([*z.polygon.min(axis=0), *z.polygon.max(axis=0)], dtype=float) for z in picked]
+
     def _close_table(self, name: str) -> None:
         sess = self.table_sessions.pop(name)
         self._watch_cleaning(name, sess)

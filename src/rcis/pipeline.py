@@ -218,6 +218,11 @@ class VideoAnalyticsPipeline:
         food = waiters = tables = None
         if self.restaurant.available and self._processed % self.config.models.restaurant_every_n == 0:
             food, waiters, tables = self.restaurant.detect(frame)
+            regions = self.analytics.food_regions(self.config.models.table_crop_max) if self.analytics else []
+            if regions:  # far tables: plates too small at full frame
+                extra = self.restaurant.detect_food_in(frame, regions)
+                if len(extra):
+                    food = sv.Detections.merge([food, extra]).with_nms(threshold=0.5, class_agnostic=True)
         self._processed += 1
         self.gender.update(frame, tracked_detections)
         self.age.update(frame, tracked_detections)

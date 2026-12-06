@@ -140,6 +140,9 @@ class ModelsConfig(BaseModel):
     # the waiter-box rules alone decide. Voting uses the gender_* limits above; thresholds in analytics.STAFF_VOTE_*
     staff_path: str = "models/staff_classifier.mlpackage"
     staff_input_size: int = Field(default=128, ge=32)
+    # Second plate pass on crops of tables still waiting for food (PEKERJAAN.md T3.3): max tables per detector round.
+    # 0 = off (default) until heat and plate recall (M4) are measured with scripts/putar_ulang.py.
+    table_crop_max: int = Field(default=0, ge=0, le=8)
     # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows
     pose_path: str = "models/yolo11n-pose.pt"
     # Kitchen CCTV: plate model from colab/train_kitchen_and_table_state.ipynb (MODEL="dapur"); missing = restaurant model

@@ -29,6 +29,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("source", help="folder of DVR clips (or one video file)")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--detection-config", default="configs/detection.yaml")
     ap.add_argument("--max-frames", type=int, default=0)
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--sleep", type=float, default=0.0, help="pause per frame (s): less heat")
@@ -39,7 +40,7 @@ def main() -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
 
     load_dotenv()
-    config = AppConfig.load()
+    config = AppConfig.load(detection_config_path=args.detection_config)
     config.camera.source_type = "file"
     config.camera.file.path = args.source
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
@@ -79,7 +80,7 @@ def main() -> int:
     finally:
         p.video_source.release()
     thresholds = {"food_conf": 0.20, "waiter_conf": 0.5, "restaurant_conf": 0.35}
-    thresholds.update({k: getattr(AppConfig.load().models, k) for k in thresholds})
+    thresholds.update({k: getattr(AppConfig.load(detection_config_path=args.detection_config).models, k) for k in thresholds})
     with open(out, "wb") as f:
         pickle.dump({"meta": {"source": str(args.source), "size": (meta.width, meta.height), "stride": args.stride,
                               "recorded": date.today().isoformat(), "thresholds": thresholds,

@@ -40,10 +40,11 @@ def main() -> int:
     ap.add_argument("--gold")
     ap.add_argument("--zones", default="configs/demo_ruang_makan_a5.yaml")
     ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--detection-config", default="configs/detection.yaml")
     args = ap.parse_args()
     with open(args.recording, "rb") as f:
         rec = pickle.load(f)
-    cfg = AppConfig.load()
+    cfg = AppConfig.load(detection_config_path=args.detection_config)
     th = dict(rec["meta"]["thresholds"])
     tracking = None
     for item in args.set:

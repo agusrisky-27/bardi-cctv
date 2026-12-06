@@ -211,7 +211,7 @@
   @if ($on('R28') || $on('R6'))
   <section class="two swap">
     <div class="panel">
-      <div class="panelhead"><div><h2>Datang berapa orang</h2><p>Ukuran rombongan yang duduk di satu meja.</p></div></div>
+      <div class="panelhead"><div><h2>Jumlah orang per meja</h2><p>Sendiri, berdua, atau rombongan 3 orang ke atas di satu meja.</p></div></div>
       <div class="foodbox" id="group_nums"></div>
     </div>
     @if ($on('R28'))
@@ -254,7 +254,7 @@
   @endif
   @else
   <section class="panel">
-    <div class="panelhead"><div><h2>Datang berapa orang</h2><p>Ukuran rombongan yang duduk di satu meja.</p></div></div>
+    <div class="panelhead"><div><h2>Jumlah orang per meja</h2><p>Sendiri, berdua, atau rombongan 3 orang ke atas di satu meja.</p></div></div>
     <div class="foodbox" id="group_nums"></div>
   </section>
   @endif
@@ -469,7 +469,7 @@ function drawDonut(s) {
       items: [['Dewasa', s.age?.dewasa || 0, '--series-3'], ['Anak-anak', s.age?.anak || 0, '--series-4']],
     },
     groups: {
-      title: 'Ukuran rombongan', sub: 'Meja terlayani per ukuran kelompok.', center: 'Meja',
+      title: 'Jumlah orang per meja', sub: 'Meja terlayani per jumlah orang.', center: 'Meja',
       items: [['Sendiri (1)', s.groups?.sendiri || 0, '--series-1'], ['Berdua (2)', s.groups?.berdua || 0, '--series-2'], ['Rombongan (3+)', s.groups?.rombongan || 0, '--series-3']],
     },
   };

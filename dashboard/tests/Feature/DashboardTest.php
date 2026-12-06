@@ -315,7 +315,7 @@ class DashboardTest extends TestCase
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csv);
         $this->assertStringContainsString("'=meja;", $csv); // formula injection neutralised
         $this->assertStringNotContainsString('Kunjungan (orang masuk)', $csv);  // R1 removed 2026-12-01
-        $this->assertStringContainsString('Ukuran;"Meja terlayani"', $csv);
+        $this->assertStringContainsString('"Jumlah orang per meja";"Meja terlayani"', $csv);
         $this->assertStringContainsString('Berdua;1', $csv);
         $this->assertStringContainsString('ruangan;1;-;10,0', $csv); // still seated: no duration yet, plain dash
         $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
@@ -434,7 +434,7 @@ class DashboardTest extends TestCase
             ->assertSee('Pemberitahuan meja')->assertSee('data-live="tables_waiting_food"', false)
             ->assertSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
         $this->actingAs($user)->get('/laporan')->assertOk()
-            ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata makanan datang')->assertSee('Datang berapa orang')->assertSee('Meja dan riwayatnya')
+            ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata makanan datang')->assertSee('Jumlah orang per meja')->assertSee('Meja dan riwayatnya')
             ->assertDontSee('Rata-rata meja dibersihkan')->assertDontSee('id="c_series"', false)
             ->assertDontSee('Jenis kelamin pengunjung')
             ->assertSee('Pengunjung datang')->assertSee('id="visitors"', false)  // R1 total in Laporan (user 2026-12-02), not its hourly door chart

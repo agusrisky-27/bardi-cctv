@@ -106,9 +106,9 @@
   </table>
   @endif
 
-  <h2>4. Datang berapa orang</h2>
+  <h2>4. Jumlah orang per meja</h2>
   <table>
-    <thead><tr><th>Ukuran</th><th class="n">Meja terlayani</th></tr></thead>
+    <thead><tr><th>Jumlah orang per meja</th><th class="n">Meja terlayani</th></tr></thead>
     <tbody>
       @foreach (\App\Services\StatsService::GROUPS as $k => $label)
       <tr><td>{{ $label }}</td><td class="n">{{ $s['groups'][$k] }}</td></tr>
@@ -161,7 +161,7 @@
     <ul>
       <li>Pelanggan duduk = orang yang duduk di meja minimal 20 detik dan bukan pelayan. Orang yang keluar-masuk tanpa duduk lagi tidak dihitung dua kali.</li>
       <li>Meja terlayani = satu kelompok tamu duduk di meja sampai pergi. Jumlah orangnya = paling banyak orang yang duduk bersamaan.</li>
-      <li>Ukuran: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja).</li>
+      <li>Jumlah orang per meja: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja).</li>
       <li>Pesan bawa pulang dan tamu yang hanya berdiri di bar tidak terhitung. Tanpa pengenalan wajah; video tidak disimpan.</li>
     </ul>
   </footer>

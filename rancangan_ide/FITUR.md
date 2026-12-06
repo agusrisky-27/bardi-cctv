@@ -115,7 +115,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 10. **R10**: Pisahkan pelayan dan tamu
    1. Status: Sebagian
    2. Catatan: Dipakai fitur lain. Label PELAYAN/tamu di video tetap tampil; angka pelayan di Beranda disembunyikan (ikut R19). Tamu bergaun atau berbaju putih di dekat bar masih dikira pelayan (A5 12 Jul); perlu contoh negatif di training berikutnya
-11. **R11**: Ukuran kelompok per meja terlayani: sendiri, berdua, rombongan 3+ (28 Nov; dulu 3–4 dan 5+ dipisah)
+11. **R11**: Jumlah orang per meja (nama sejak 6 Des; dulu "ukuran rombongan"): sendiri, berdua, rombongan 3+ (28 Nov; dulu 3–4 dan 5+ dipisah)
    1. Status: Jalan
    2. Tampil di: Beranda, Laporan
    3. Catatan: 28 Nov: juga **pelanggan duduk** (= orang yang duduk di meja, dasar perbandingan dengan catatan pesanan restoran) dan rombongan per jam; jumlah orang disimpan sejak duduk

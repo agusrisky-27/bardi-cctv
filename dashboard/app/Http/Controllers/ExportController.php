@@ -114,7 +114,7 @@ class ExportController extends Controller
             }
             if ($on('R11')) {
                 $row([]);
-                $row(array_merge(['Ukuran', 'Meja terlayani'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
+                $row(array_merge(['Jumlah orang per meja', 'Meja terlayani'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
                 foreach (StatsService::GROUPS as $key => $label) {
                     $row(array_merge([explode(' ', $label)[0], $s['groups'][$key]], $on('R6') ? [$min($s['wait_by_group'][$key])] : []));
                 }

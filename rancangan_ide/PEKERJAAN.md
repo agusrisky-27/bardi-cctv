@@ -131,7 +131,7 @@ Syarat selesai bagian 3: gold set disetujui user, dua skrip jalan, angka M1–M8
 | T0.4 commit tertinggal | SELESAI | `b82cf96` |
 | Bagian 3 alat ukur | ALAT SELESAI | `0c52abd`: `src/rcis/replay.py`, `scripts/rekam_deteksi.py`, `scripts/lembar_label.py`, `scripts/putar_ulang.py`, `tests/unit/test_replay.py`. Tersisa: rekam klip 12 Jul penuh (cek suhu), user mengisi gold set, garis awal v7 |
 | T2.1 data detektor | MENUNGGU LABEL | labeling Roboflow untuk v8 |
-| T2.2 klasifikasi staf | KODE + NOTEBOOK SELESAI | `4f92f8d`, `441e3dd`: `colab/train_staff_classifier(.ipynb\|_kaggle.ipynb)`. Tersisa: user training, ekspor CoreML 128 ke `models/staff_classifier.mlpackage` (tanpa file = aturan lama) |
+| T2.2 klasifikasi staf | KODE + NOTEBOOK SELESAI | `4f92f8d`, `441e3dd`: `colab/train_staff_classifier(.ipynb\|_kaggle.ipynb)`. Sejak 6 Des malam: potongan per restoran (`bb_`/`sm_`), tamu ≤ 2× staf per restoran, validasi kedua Social Monkey (kaos hitam) = frame DVR 04:45–05:30 7 Nov dikeluarkan dari training (termasuk klip demo CCTV 2), angka dilaporkan per restoran. Tersisa: user training, ekspor CoreML 128 ke `models/staff_classifier.mlpackage` (tanpa file = aturan lama) |
 | T2.3 perilaku | TETAP | aturan lama dipakai di `staff_decision`; pintu `dapur` belum (belum ada garisnya) |
 | T2.4 aturan keputusan | KODE SELESAI | `staff_decision` + `tests/unit/test_staff_decision.py`. Tersisa: pilih ambang dengan replay setelah gold set + model staf ada |
 | T3.1 minuman | TIDAK DIKERJAKAN | keputusan user |

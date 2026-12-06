@@ -584,4 +584,5 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 8. **Detektor orang khusus CCTV (T4.1):** notebook `colab/train_person_detector.ipynb` + `_kaggle`: label guru YOLO11x 1280 + TTA di frame dataset sendiri (tanpa 12 Jul) + kotak `waiter`, audit, murid YOLO11s 960 (`c984b6e`). Belum dilatih.
 9. **Restoran baru (T5.1):** `rancangan_ide/RESTORAN_BARU.md`.
 10. **Diuji:** 190 test Python + 68 test Laravel (460 assertion) lulus. Data asli tidak disentuh. Semua commit belum di-push.
-11. **Menunggu user:** training 2 notebook baru, label gold set 12 Jul, labeling dataset v8 (contoh negatif tamu, pelayan terlewat, piring), keputusan LICENSE AGPL, gender/usia (T5.2), ReID.
+11. **Pelayan CCTV 2 (Social Monkey, kaos hitam; permintaan user):** notebook staf sekarang membuat potongan per restoran, membatasi tamu 2× staf per restoran, dan mengeluarkan frame DVR 04:45–05:30 7 Nov (61 kotak pelayan dari 595, termasuk klip demo CCTV 2) dari training sebagai validasi Social Monkey. Hasil dilaporkan terpisah: ketepatan staf + Wilson 95%, tangkapan, dan tamu dicap staf (tamu berbaju hitam).
+12. **Menunggu user:** training 2 notebook baru, label gold set 12 Jul, labeling dataset v8 (contoh negatif tamu, pelayan terlewat, piring), keputusan LICENSE AGPL, gender/usia (T5.2), ReID.

@@ -86,6 +86,8 @@ Selesai jika: orang lain bisa memasang dari panduan tanpa bertanya.
 
 ## 3. Yang tidak dikejar Desember
 
+Fokus Desember = ruang makan. Dapur dan parkiran TIDAK dihapus: fitur hitung orang/kendaraan tetap jalan apa adanya (dapur D1, D2, D11; parkiran P8, P1, P9, P7) dan cukup dicek sekali di kamera restoran uji bila ada.
+
 1. Dapur D3/D4, parkiran P2/P3, bersih meja R14/R15: tetap "uji coba" sampai ada video asli.
 2. Jenis kelamin/usia tetap bertanda "perkiraan" kecuali training ulang lulus.
 3. Dataset v8 dan training ulang: hanya kalau gold set menunjukkan model sekarang < 80%.

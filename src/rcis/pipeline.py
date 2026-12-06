@@ -167,6 +167,7 @@ class VideoAnalyticsPipeline:
         analytics = RestaurantAnalytics(cfg, (meta.width, meta.height), zones, doors, storage)
         analytics.gender_lookup = self.gender.pop
         analytics.age_lookup = self.age.pop
+        analytics.gender_now, analytics.age_now = self.gender.current, self.age.current  # per table session (#10)
         if self.staff.available:
             analytics.staff_votes, analytics.staff_forget = self.staff.share, self.staff.pop
         self.security = Security(self.config.security, analytics.storage)

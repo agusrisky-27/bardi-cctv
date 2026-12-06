@@ -54,10 +54,11 @@ class ReportExtrasTest extends TestCase
     public function test_guest_mix_per_hour_by_age_and_gender(): void
     {
         $now = CarbonImmutable::parse('2026-11-25 15:00:00');
-        $this->guest('2026-11-25 11:10:00', 'anak', 'female');
-        $this->guest('2026-11-25 11:20:00', 'dewasa', 'male');
-        $this->guest('2026-11-25 13:00:00', 'dewasa', null);
-        $this->guest('2026-11-25 13:30:00', 'lansia', null);  // stored before 2026-11-26: counted as adult
+        // per table session (issue #10), by the time the group sat down
+        DB::table('table_sessions')->insert([
+            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-25 11:10:00', 'party_size' => 2, 'composition' => '{"anak":1,"dewasa":1,"female":1,"male":1}'],
+            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-25 13:00:00', 'party_size' => 2, 'composition' => '{"dewasa":1,"lansia":1}'],  // lansia = adult
+        ]);
 
         $mix = app(StatsService::class)->stats('today', $now)['mix'];
 

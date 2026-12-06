@@ -72,12 +72,17 @@ class DashboardTest extends TestCase
         $this->visit('2026-11-09 10:00:00', '2026-11-09 11:00:00', 'male'); // same person back: new visit
         $this->visit('2026-11-09 08:00:00', '2026-11-09 12:00:00', role: 'staff'); // never counted
         $this->visit('2026-11-08 10:00:00', '2026-11-08 10:05:00');
+        // gender per table session (issue #10): the guest who came back is not counted twice
+        DB::table('table_sessions')->insert([
+            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-09 08:05:00', 'party_size' => 2, 'composition' => '{"male":1,"female":1}'],
+            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-09 10:05:00', 'party_size' => 1, 'composition' => '{"male":1}'],
+        ]);
 
         $s = app(StatsService::class)->stats('today', $now);
 
         $this->assertSame(3, $s['visitors']);
         $this->assertSame(2, $s['peak_people']); // 08:30-08:40 two people at once
-        $this->assertSame(['male' => 2, 'female' => 1, 'unknown' => 0], $s['gender']);
+        $this->assertSame(['male' => 2, 'female' => 1, 'unknown' => 0], $s['gender']);  // 3 seated guests
         $this->assertSame(2, $s['series']['in'][8]);
         $this->assertSame([1, 1, 0, 1], array_slice($s['series']['out'], 8, 4)); // 08:40, 09:00, -, 11:00
         $this->assertSame(['kiri' => 2, 'depan' => 1], $s['entry_sides']->all());
@@ -323,6 +328,7 @@ class DashboardTest extends TestCase
         $at = now()->toImmutable()->startOfDay()->addHours(12);
         $this->tableSession($at->format('Y-m-d H:i:s'), $at->addMinutes(45)->format('Y-m-d H:i:s'), 3, 'ruangan', 600, 'meja_4');
         $this->visit($at->format('Y-m-d H:i:s'), $at->addHour()->format('Y-m-d H:i:s'), 'male');
+        DB::table('table_sessions')->where('table_zone', 'meja_4')->update(['composition' => '{"male":1}']);  // per session (#10)
         $csv = $this->actingAs(User::factory()->create())->get('/export?range=today')->streamedContent();
         $this->assertStringContainsString('"Pelanggan duduk";3', $csv);
         $this->assertStringContainsString('"Meja terlayani";1', $csv);
@@ -583,6 +589,8 @@ class DashboardTest extends TestCase
             ['track_id' => 3, 'entered_at' => '2026-11-21 10:06:00', 'role' => 'customer', 'age_est' => null],
             ['track_id' => 4, 'entered_at' => '2026-11-21 10:06:00', 'role' => 'staff', 'age_est' => null],
         ]);
+        DB::table('table_sessions')->insert(['table_zone' => 'meja_1', 'seated_at' => '2026-11-21 10:07:00', 'party_size' => 3,
+            'composition' => '{"anak":1,"dewasa":1}']);  // third guest: age not read
         DB::table('kitchen_plates')->insert([
             ['ready_at' => '2026-11-21 12:00:00', 'picked_at' => '2026-11-21 12:01:00', 'wait_seconds' => 60],
             ['ready_at' => '2026-11-21 12:10:00', 'picked_at' => '2026-11-21 12:13:00', 'wait_seconds' => 180],

@@ -61,8 +61,6 @@ class StatsService
 
         $visits = $in('visits', 'entered_at')->where('role', 'customer')
             ->get(['entered_at', 'exited_at', 'entry_side', 'gender_est', 'age_est', 'total_seconds']);
-        $male = $visits->where('gender_est', 'male')->count();
-        $female = $visits->where('gender_est', 'female')->count();
 
         if ($bucket === 'hour') {
             $labels = array_map(fn ($h) => sprintf('%02d', $h), range(0, 23));
@@ -86,8 +84,16 @@ class StatsService
             : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
         $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds',
-            'clean_seconds', 'food_arrived_at']);
+            'clean_seconds', 'food_arrived_at', 'composition']);
         $sessions = $allSessions->whereNotNull('party_size'); // the engine saves the party size as people sit down
+        // R28/R29 per table session (issue #10): guests at the fullest moment, so a guest back from the toilet and
+        // staff never count; seated guests whose gender / age was not read are 'unknown'
+        $mixOf = fn ($s, array $keys) => array_sum(array_map(fn ($k) => (int) ((json_decode((string) $s->composition, true) ?: [])[$k] ?? 0), $keys));
+        $count = fn (array $keys, ?Collection $rows = null) => ($rows ?? $sessions)->sum(fn ($s) => $mixOf($s, $keys));
+        $perHour = fn (array $keys) => array_map(fn ($l) => $sessions->filter(fn ($s) => $key($s->seated_at) === $l)->sum(fn ($s) => $mixOf($s, $keys)), $labels);
+        $seatedPeople = (int) $sessions->sum('party_size');
+        $male = $count(['male']);
+        $female = $count(['female']);
         $avgOrNull = fn (Collection $rows, string $col) => ($v = $rows->whereNotNull($col)->avg($col)) === null ? null : round((float) $v, 1);
         // D11 / P9: busiest hour of the day over the whole range (07:00 any day counts as 07), [hour, value] or null
         $peak = function (Collection $byHour, string $as) {
@@ -108,17 +114,16 @@ class StatsService
                 'slowest_seconds' => ($v = $allSessions->whereNotNull('wait_seconds')->max('wait_seconds')) === null ? null : (float) $v],
             // R29: guests per hour/day by age group and gender (same data as R28)
             'mix' => [
-                'age' => array_map(fn ($a) => $perBucket($visits->whereIn('age_est', self::AGE_STORED[$a]), 'entered_at'), array_combine(self::AGES, self::AGES)),
-                'gender' => ['male' => $perBucket($visits->where('gender_est', 'male'), 'entered_at'),
-                    'female' => $perBucket($visits->where('gender_est', 'female'), 'entered_at')],
+                'age' => array_map(fn ($a) => $perHour(self::AGE_STORED[$a]), array_combine(self::AGES, self::AGES)),
+                'gender' => ['male' => $perHour(['male']), 'female' => $perHour(['female'])],
             ],
             'visitors' => $atDoor ? $door->where('direction', 'in')->count() : $visits->count(),
             'visitors_source' => $atDoor ? 'pintu' : 'jejak',
             'peak_people' => $this->peak($visits),
             'avg_dwell_seconds' => round((float) $visits->avg('total_seconds'), 1),
-            'gender' => ['male' => $male, 'female' => $female, 'unknown' => $visits->count() - $male - $female],
-            'age' => array_merge(array_map(fn ($a) => $visits->whereIn('age_est', self::AGE_STORED[$a])->count(), array_combine(self::AGES, self::AGES)),
-                ['unknown' => $visits->whereNotIn('age_est', array_merge(...array_values(self::AGE_STORED)))->count()]),
+            'gender' => ['male' => $male, 'female' => $female, 'unknown' => max(0, $seatedPeople - $male - $female)],
+            'age' => array_merge($ages = array_map(fn ($a) => $count(self::AGE_STORED[$a]), array_combine(self::AGES, self::AGES)),
+                ['unknown' => max(0, $seatedPeople - array_sum($ages))]),
             // Kitchen pass (D3 / D4): plates taken by a waiter, per hour/day by the time they left the pass
             'kitchen' => ['plates' => $plates->count(), 'avg_wait_seconds' => $avgOrNull($plates, 'wait_seconds'),
                 'series' => $perBucket($plates, 'picked_at'),

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
+import json
 import logging
 from pathlib import Path
 from typing import Callable, Deque, Dict, List, Optional, Sequence, Set, Tuple
@@ -21,6 +22,7 @@ import supervision as sv
 import yaml
 
 from rcis.config.settings import AnalyticsConfig
+from rcis.gender import AGE_MERGE
 from rcis.storage import Storage
 
 logger = logging.getLogger("rcis.analytics")
@@ -204,6 +206,9 @@ class RestaurantAnalytics:
         # track_id -> (gender label, confidence); wired to GenderVoter.pop by the pipeline
         self.gender_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
         self.age_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # age GenderVoter.pop
+        self.gender_now: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # GenderVoter.current
+        self.age_now: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
+        self._final_labels: Dict[int, Tuple[Optional[str], Optional[str]]] = {}  # tid -> (gender, age) of a closed visit
         self.staff_votes: Optional[Callable[[int], Tuple[int, float]]] = None  # staff GenderVoter.share: (votes, P(staf))
         self.staff_forget: Optional[Callable[[int], object]] = None  # staff GenderVoter.pop: frees the votes
         self._food_seen: Dict[str, float] = {}
@@ -550,7 +555,8 @@ class RestaurantAnalytics:
         for z in self.zones:
             if z.kind != "table":
                 continue
-            sitters = [st for st in self.tracks.values() if st.sitting and z.name in st.zones]
+            seated = {tid: st for tid, st in self.tracks.items() if st.sitting and z.name in st.zones}
+            sitters = list(seated.values())
             sess = self.table_sessions.get(z.name)
             if sitters:
                 self._cleaning.pop(z.name, None)  # guests (back) at the table: not waiting to be cleaned
@@ -560,13 +566,14 @@ class RestaurantAnalytics:
                     # food_blocked=None: decided on the first food-detection round (plate already there?)
                     self.table_sessions[z.name] = {
                         "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
-                        "party": len(sitters),
+                        "party": len(sitters), "crowd": list(seated),  # tracker ids at the fullest moment (issue #10)
                     }
                     self._store("set_party_size", z.name, seated_at, len(sitters))
                 else:
                     sess["last_occupied"] = t
                     if len(sitters) > sess["party"]:  # party size = most people seated at once; saved as it grows
                         sess["party"] = len(sitters)
+                        sess["crowd"] = list(seated)
                         self._store("set_party_size", z.name, sess["seated_at"], sess["party"])
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
@@ -640,10 +647,26 @@ class RestaurantAnalytics:
         picked = (waiting[start:] + waiting[:start])[:n]
         return [np.array([*z.polygon.min(axis=0), *z.polygon.max(axis=0)], dtype=float) for z in picked]
 
+    def _label(self, tid: int) -> Tuple[Optional[str], Optional[str]]:
+        """(gender, age) of a guest: live vote while in view, else the final vote of their closed visit."""
+        st = self.tracks.get(tid)
+        if st is None:
+            return self._final_labels.get(tid, (None, None))
+        g = (self.gender_now(tid) if self.gender_now else (None, None))[0] or st.gender[0]
+        a = (self.age_now(tid) if self.age_now else (None, None))[0] or st.age[0]
+        return g, AGE_MERGE.get(a, a)
+
     def _close_table(self, name: str) -> None:
         sess = self.table_sessions.pop(name)
         self._watch_cleaning(name, sess)
         self._store("close_table_session", name, sess["seated_at"], sess["last_occupied"], sess["party"])
+        counts: Dict[str, int] = {}
+        for tid in sess.get("crowd", []):
+            for label in self._label(tid):
+                if label:
+                    counts[label] = counts.get(label, 0) + 1
+            self._final_labels.pop(tid, None)
+        self._store("set_composition", name, sess["seated_at"], json.dumps(counts))
 
     def _expire(self, t: float, force: bool = False) -> None:
         for tid, st in list(self.tracks.items()):
@@ -656,6 +679,7 @@ class RestaurantAnalytics:
                 self._staff_gone.append((st.last_t, st.box))  # maybe hidden behind someone: see _covers
             if st.is_staff and st.crossings:  # staff known only after a while: their door crossings are not guests
                 self._store("mark_crossings_staff", st.crossings)
+            live = self._label(tid)  # before the lookups free the votes
             gender, conf = self.gender_lookup(tid) if self.gender_lookup else (None, None)  # also frees memory
             if gender is None:
                 gender, conf = st.gender
@@ -664,6 +688,8 @@ class RestaurantAnalytics:
                 self.staff_forget(tid)
             if age is None:
                 age, age_conf = st.age
+            if any(tid in s.get("crowd", []) for s in self.table_sessions.values()):  # its table closes later
+                self._final_labels[tid] = (gender or live[0], AGE_MERGE.get(age, age) or live[1])
             if st.last_t - st.first_t >= self.cfg.min_visit_seconds:
                 role = "staff" if st.is_staff else "customer"
                 if st.is_staff:

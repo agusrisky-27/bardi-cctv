@@ -217,6 +217,12 @@ class Storage:
         self._write("UPDATE table_sessions SET party_size = %s WHERE camera_id = %s AND table_zone = %s AND seated_at = %s",
                     (party_size, self.camera_id, table_zone, _dt(seated_at)))
 
+    def set_composition(self, table_zone: str, seated_at: float, composition: str) -> None:
+        """Gender / age counts of the guests at the fullest moment (JSON, issue #10). Own statement: a database
+        without the column (migration not run yet) loses only this, not the session close."""
+        self._write("UPDATE table_sessions SET composition = %s WHERE camera_id = %s AND table_zone = %s AND seated_at = %s",
+                    (composition, self.camera_id, table_zone, _dt(seated_at)))
+
     def set_food_arrived(self, table_zone: str, seated_at: float, arrived_at: float, wait_seconds: float) -> None:
         """Used by the food detector (restaurant stage). Only the first arrival counts."""
         self._write(

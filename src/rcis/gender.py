@@ -100,6 +100,13 @@ class GenderVoter:
             hist.append(res.probs.data.cpu().numpy())
         # crops go out of scope here: nothing is saved
 
+    def current(self, track_id: int) -> Tuple[Optional[str], Optional[float]]:
+        """Voted result so far for a track still in view (the votes are kept, unlike pop)."""
+        hist = self._history.get(track_id)
+        if not hist:
+            return None, None
+        return aggregate_votes(list(hist), self.names, self.cfg.gender_min_votes, self.cfg.gender_min_confidence)
+
     def share(self, track_id: int, label: str = "staf") -> Tuple[int, float]:
         """Live (votes so far, mean probability of label) for a track still in view; (0, 0.0) without votes."""
         hist = self._history.get(track_id)

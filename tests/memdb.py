@@ -17,7 +17,7 @@ CREATE TABLE zone_events (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGE
     enter_at TEXT NOT NULL, exit_at TEXT, seconds REAL, is_sitting INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE table_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, table_zone TEXT NOT NULL, seated_at TEXT NOT NULL,
     food_arrived_at TEXT, wait_seconds REAL, left_at TEXT, area TEXT, party_size INTEGER,
-    cleaned_at TEXT, clean_seconds REAL, greeted_at TEXT);
+    cleaned_at TEXT, clean_seconds REAL, greeted_at TEXT, composition TEXT);
 CREATE TABLE alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, type TEXT NOT NULL, zone_name TEXT, created_at TEXT NOT NULL,
     snapshot_path_blurred TEXT);
 CREATE TABLE line_crossings (id INTEGER PRIMARY KEY AUTOINCREMENT, camera_id INTEGER NOT NULL DEFAULT 1, track_id INTEGER NOT NULL, direction TEXT NOT NULL,

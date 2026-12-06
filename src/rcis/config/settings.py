@@ -136,6 +136,10 @@ class ModelsConfig(BaseModel):
     # Age group (anak / dewasa; the model's lansia is added to dewasa, gender.AGE_MERGE), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
     age_path: str = "models/age_classifier.mlpackage"
     age_input_size: int = Field(default=128, ge=32)
+    # Staff vs guest per track (staf / tamu), colab/train_staff_classifier*.ipynb (PEKERJAAN.md T2.2). Missing = off,
+    # the waiter-box rules alone decide. Voting uses the gender_* limits above; thresholds in analytics.STAFF_VOTE_*
+    staff_path: str = "models/staff_classifier.mlpackage"
+    staff_input_size: int = Field(default=128, ge=32)
     # R15 cleaning check: COCO pose model (wrists), no training; runs only inside cleaning windows
     pose_path: str = "models/yolo11n-pose.pt"
     # Kitchen CCTV: plate model from colab/train_kitchen_and_table_state.ipynb (MODEL="dapur"); missing = restaurant model

@@ -98,6 +98,7 @@ class VideoAnalyticsPipeline:
         self.restaurant = RestaurantDetector(self.config.models, self.detector.device, self.config.detection.input_size)
         self.gender = GenderVoter(self.config.models, self.detector.device)
         self.age = GenderVoter(self.config.models, self.detector.device, prefix="age")
+        self.staff = GenderVoter(self.config.models, self.detector.device, prefix="staff")
         self._processed = 0
         self._rotate_180 = camera_rotation() == 180
         self.security: Optional[Security] = None  # created with analytics (needs the DB)
@@ -166,6 +167,8 @@ class VideoAnalyticsPipeline:
         analytics = RestaurantAnalytics(cfg, (meta.width, meta.height), zones, doors, storage)
         analytics.gender_lookup = self.gender.pop
         analytics.age_lookup = self.age.pop
+        if self.staff.available:
+            analytics.staff_votes, analytics.staff_forget = self.staff.share, self.staff.pop
         self.security = Security(self.config.security, analytics.storage)
         if self.cleaning_windows:
             self.cleaning = CleaningWatch([Window.parse(w) for w in self.cleaning_windows], storage, self.security.sender,
@@ -218,6 +221,7 @@ class VideoAnalyticsPipeline:
         self._processed += 1
         self.gender.update(frame, tracked_detections)
         self.age.update(frame, tracked_detections)
+        self.staff.update(frame, tracked_detections)
 
         # 3. Visualization
         t_vis_start = time.perf_counter()

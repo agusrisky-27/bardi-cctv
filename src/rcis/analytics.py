@@ -34,6 +34,8 @@ GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter takin
 STAFF_HIDDEN_SECONDS = 10.0  # a waiter box on someone standing where staff vanished this recently = that staff's
 FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still there: the 3 s check goes on
 CROWD_IOU = 0.3  # person box this much on top of another one: whose uniform the waiter box shows is unclear
+# Staff classifier votes per track (models/staff_classifier, PEKERJAAN.md T2.2/T2.4): mean probability of 'staf'
+STAFF_MIN_VOTES, STAFF_VOTE_ON, STAFF_VOTE_OFF, STAFF_VOTE_HOLD = 5, 0.7, 0.3, 0.4
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
@@ -80,6 +82,7 @@ class TrackState:
     tables_visited: Set[str] = field(default_factory=set)
     is_staff: bool = False  # staff place (sticky) or waiter detector (share over the whole visit)
     staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
+    waiter_lock: bool = False  # sticky unless the staff classifier clearly says guest: waiter box >= 80% of rounds for 5 s
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
     age: Tuple[Optional[str], Optional[float]] = (None, None)  # same, for the age group (anak / dewasa; lansia counts as dewasa)
     door_pending: Dict[str, Tuple[str, float, int]] = field(default_factory=dict)  # door -> (direction, time, tracker id)
@@ -90,6 +93,23 @@ class TrackState:
 Door = Tuple[str, sv.LineZone]
 ROW_NAMES = {1: [""], 2: ["belakang", "depan"], 3: ["belakang", "tengah", "depan"]}  # top -> bottom of the image
 COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
+
+
+def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes: int, prob: float,
+                   was_staff: bool) -> bool:
+    """Staff or guest from three layers (PEKERJAAN.md T2.4). place = staff zone / many tables (behaviour, always wins);
+    votes/prob = staff classifier on this track's crops; waiter_lock / waiter_share = the 'waiter' detector box.
+    No classifier (votes 0) = exactly the old rules."""
+    if place:
+        return True
+    sure = votes >= STAFF_MIN_VOTES
+    if sure and prob <= STAFF_VOTE_OFF:
+        return False  # issue #3: a dark-dress guest scored 0.9 as 'waiter' by the detector
+    if waiter_lock:
+        return True
+    if sure and (prob >= STAFF_VOTE_ON or (was_staff and prob >= STAFF_VOTE_HOLD)):
+        return True
+    return waiter_share and (not sure or prob > STAFF_VOTE_HOLD)
 
 
 WAITER_INSIDE = 0.7  # share of a 'waiter' box inside a person box for that person to own it
@@ -184,6 +204,8 @@ class RestaurantAnalytics:
         # track_id -> (gender label, confidence); wired to GenderVoter.pop by the pipeline
         self.gender_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
         self.age_lookup: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None  # age GenderVoter.pop
+        self.staff_votes: Optional[Callable[[int], Tuple[int, float]]] = None  # staff GenderVoter.share: (votes, P(staf))
+        self.staff_forget: Optional[Callable[[int], object]] = None  # staff GenderVoter.pop: frees the votes
         self._food_seen: Dict[str, float] = {}
         self._food_last: Dict[str, float] = {}  # table -> last round a plate was seen on it
         self._staff_gone: List[Tuple[float, np.ndarray]] = []  # (last seen, box) of staff tracks that disappeared
@@ -251,17 +273,20 @@ class RestaurantAnalytics:
                         r.popleft()  # keep one round at or before the window start: covered = t - r[0][0]
                 st.staff_place = (
                     st.staff_place
-                    or (t - st.waiter_rounds[0][0] >= WAITER_LOCK_SECONDS if st.waiter_rounds else False)
-                    and sum(h for _, h in st.waiter_rounds) >= WAITER_LOCK_SHARE * len(st.waiter_rounds)
                     or 0 < self.cfg.staff_min_tables <= len(st.tables_visited)
                     or any(z.kind == "staff" and z.name in st.zones for z in self.zones)
                 )
-                # The waiter detector is not sticky: a dark-jacket guest called 'waiter' for a few seconds becomes
+                st.waiter_lock = st.waiter_lock or (
+                    (t - st.waiter_rounds[0][0] >= WAITER_LOCK_SECONDS if st.waiter_rounds else False)
+                    and sum(h for _, h in st.waiter_rounds) >= WAITER_LOCK_SHARE * len(st.waiter_rounds))
+                # The waiter share is not sticky: a dark-jacket guest called 'waiter' for a few seconds becomes
                 # a guest again once the share of waiter rounds drops (real waiters stay near 100%).
-                st.is_staff = st.staff_place or (
-                    st.waiter_hits >= self.cfg.staff_waiter_hits
-                    and st.waiter_checks >= 2 * self.cfg.staff_waiter_hits  # seen long enough: not a guest passing the counter
-                    and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
+                share = (st.waiter_hits >= self.cfg.staff_waiter_hits
+                         and st.waiter_checks >= 2 * self.cfg.staff_waiter_hits  # seen long enough: not a guest passing the counter
+                         and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
+                votes, prob = self.staff_votes(tid) if self.staff_votes else (0, 0.0)
+                st.is_staff = staff_decision(place=st.staff_place, waiter_lock=st.waiter_lock, waiter_share=share,
+                                             votes=votes, prob=prob, was_staff=st.is_staff)
                 for door, crossed_in, crossed_out in crossings:
                     if crossed_in[i] or crossed_out[i]:
                         way = "in" if crossed_in[i] else "out"
@@ -622,6 +647,8 @@ class RestaurantAnalytics:
             if gender is None:
                 gender, conf = st.gender
             age, age_conf = self.age_lookup(tid) if self.age_lookup else (None, None)
+            if self.staff_forget:
+                self.staff_forget(tid)
             if age is None:
                 age, age_conf = st.age
             if st.last_t - st.first_t >= self.cfg.min_visit_seconds:

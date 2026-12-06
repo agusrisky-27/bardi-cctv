@@ -55,8 +55,8 @@ def apply_features(models: ModelsConfig, features: Optional[set[str]]) -> list[s
         return []
     off = []
     if not features & (TABLE_FEATURES | PLATE_FEATURES):
-        models.restaurant_path = ""
-        off.append("detektor meja/piring/pelayan")
+        models.restaurant_path = models.staff_path = ""
+        off.append("detektor meja/piring/pelayan + staf")
     if not features & GENDER_FEATURES:
         models.gender_path = models.age_path = ""
         off.append("jenis kelamin/usia")

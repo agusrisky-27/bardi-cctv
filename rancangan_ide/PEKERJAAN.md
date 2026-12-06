@@ -189,10 +189,8 @@ Uji pakai replay (bagian 3.3) dengan beberapa ambang (0,6/0,7/0,8 dan 3/5/8 suar
 
 ### Fase 3: makanan dan minuman (R6 waktu tunggu makanan)
 
-#### T3.1 Kelas minuman (BUTUH KEPUTUSAN USER dulu)
-Usulan: tambah satu kelas **`drink`** = gelas/cangkir/botol/gelas jus di meja (isi atau kosong, karena isi sulit dilihat dari CCTV). Jangan membuat banyak kelas (piring kosong, mangkuk, sendok) karena labelnya mahal dan dari jauh mirip.
-- Kalau user setuju: R6 tetap dihitung dari `plate_food` saja. Tambah angka baru "minuman datang" (`drink_wait_seconds` di `table_sessions`, skema 3 tempat) dengan kode fitur baru di `FITUR.md` + `dashboard/config/rcis.php` (`'ready' => false` sampai diuji).
-- Kalau tidak: lewati T3.1.
+#### T3.1 Kelas minuman: TIDAK DIKERJAKAN (keputusan user 6 Des)
+Cukup makanan (`plate_food`). Alasan: gelas kecil dan bening dari sudut CCTV, mahal dilabel, dan waktu tunggu makanan (R6) yang paling berguna untuk restoran. Gelas tetap tidak dilabel (dianggap latar). Buka lagi hanya kalau restoran meminta angka minuman; data minuman bisa diambil dari POS.
 
 #### T3.2 Data piring (masuk dataset v8)
 1. Ambil frame dari **semua hari rekaman kecuali 12 Juli** (sumber: SSD rekan / `data/frames/ssd*`), pilih frame yang ada piring di meja, prioritas meja jauh dari kamera.
@@ -206,7 +204,7 @@ Piring jauh terlalu kecil di gambar 960 px. Solusi: setelah deteksi biasa, untuk
 3. Ukur panas (A9) dan M4/M5 dengan replay. Pasang bawaan hidup hanya kalau M4 naik dan suhu tetap normal.
 
 #### T3.4 Dataset v8 + satu kali training
-1. v8 = v7 + contoh negatif tamu (T2.1) + pelayan terlewat (T2.1) + piring (T3.2) + `drink` (T3.1, kalau disetujui).
+1. v8 = v7 + contoh negatif tamu (T2.1) + pelayan terlewat (T2.1) + piring (T3.2). Tanpa kelas minuman (T3.1).
 2. Unggah ke Roboflow privat sesuai `UNGGAH_ROBOFLOW.md` (tanpa dobel, tanpa 12 Juli). Tunjukkan jumlah per kelas ke user sebelum membuat versi.
 3. Update `PIN` di `colab/train_restaurant_detector.ipynb`. Kalau ada kelas baru, cek semua tempat nama kelas dipakai (`src/rcis/restaurant.py`, `configs/detection.yaml`) dan buat mesin tetap jalan dengan model lama (kelas `drink` tidak ada = fitur minuman mati).
 4. User training di Kaggle. Bandingkan v8 vs v7 di 164 frame 15 Juli **dan** gold 12 Juli (B4). Ekspor CoreML 960 FP16 (perintah di `CLAUDE.md`).
@@ -258,7 +256,7 @@ Sekarang 36% orang tertebak, anak 0/7. Pilihan: (a) beri tanda "perkiraan" di La
 | R28 | Gender/usia | siap (akurasi rendah) | T5.2, T5.3 | Lihat T5.2/T5.3. |
 | D3/D4 | Piring di meja saji / keluar per jam | uji coba | video meja saji dapur asli (issue #7) | Ikuti `AGY.md` tugas 2 (data dapur → `MODEL="dapur"`). |
 | D5 | Piring menunggu diambil pelayan | sedang dikembangkan | D3 + fase 2 | Setelah D3. |
-| P2/P3 | Slot parkir / parkir penuh | uji coba | video parkiran dengan slot jelas | Uji 1 jam di parkiran asli, hitung manual. |
+| P2/P3 | Slot parkir / parkir penuh | uji coba | video parkiran dengan slot jelas | Prioritas rendah: user menilai parkiran sudah bagus (6 Des). Label "uji coba" baru dilepas setelah uji 1 jam di parkiran asli + hitung manual (B5). |
 | – | Foto untuk "makanan terlambat" | belum ada | – | Mesin menyimpan foto meja **diburamkan** (`blur_faces`) saat sesi melewati `RCIS_FOOD_LATE_MINUTES`, bot mengirim foto itu. Test dulu. Tanya user apakah mau. |
 | – | Filter CCTV di bot Telegram | belum | – | `/rekap` dan `/status` per CCTV (`StatsService` sudah punya parameter `$camera`). |
 | – | POS tahap A | menunggu CSV dari restoran | – | `RANCANGAN_DAPUR_POS.md` bagian 3. Bandingkan `party_size` vs jumlah tamu POS = bukti akurasi terkuat untuk laporan magang. |
@@ -269,7 +267,7 @@ Sekarang 36% orang tertebak, anak 0/7. Pilihan: (a) beri tanda "perkiraan" di La
 
 ## 7. Keputusan yang harus ditanyakan ke user (jangan diputuskan agen)
 
-1. Kelas `drink` (gelas/minuman): ya/tidak, satu kelas atau lebih (T3.1).
+1. ~~Kelas `drink`~~: diputuskan TIDAK (6 Des, T3.1).
 2. Gender/usia: tanda "perkiraan", dikunci, atau training ulang (T5.2).
 3. Lisensi AGPL-3.0 (T0.3).
 4. ReID untuk tracking (T4.2).

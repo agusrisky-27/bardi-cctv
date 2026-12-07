@@ -65,6 +65,8 @@ def engine_commands(python: str, dining_zones: Path, empty_zones: Path, loop: bo
             continue
         cmd = [python, "-m", "rcis.cli", "--camera", str(n), "--video", str(video), "--realtime", "--web",
                "--zones", str(zones[n - 1])]
+        if n == 2 and ((ROOT / "models/staff_socialmonkey.mlpackage").exists() or (ROOT / "models/staff_socialmonkey.pt").exists()):
+            cmd += ["--staff-model", "models/staff_socialmonkey.mlpackage", "--staff-imgsz", "224"]
         cmds.append(cmd + (["--stride", "3"] if n > 1 else []) + (["--loop"] if loop else []))
     return cmds
 
@@ -83,8 +85,9 @@ def _prepare_database() -> None:
     cur.execute("CREATE DATABASE IF NOT EXISTS rcis_demo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
     subprocess.run(["php", "artisan", "migrate", "--force"], cwd=ROOT / "dashboard", check=True, stdout=subprocess.DEVNULL)
     cur.execute("USE rcis_demo")  # never empty the real database
-    for t in ANALYTICS_TABLES:
-        cur.execute(f"DELETE FROM {t}")
+    if os.environ.get("RCIS_DEMO_KEEP") != "1":
+        for t in ANALYTICS_TABLES:
+            cur.execute(f"DELETE FROM {t}")
     cur.execute("INSERT IGNORE INTO users SELECT * FROM rcis.users")  # same login as your own dashboard
     apply_layout(cur)
     c.commit()

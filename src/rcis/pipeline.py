@@ -229,7 +229,7 @@ class VideoAnalyticsPipeline:
         self._processed += 1
         self.gender.update(frame, tracked_detections)
         self.age.update(frame, tracked_detections)
-        self.staff.update(frame, tracked_detections)
+        self.staff.update(frame, tracked_detections, skip_crowded=True)
 
         # 3. Visualization
         t_vis_start = time.perf_counter()

@@ -614,3 +614,17 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
    2. `NOTULEN.md` + `DATA_TRAINING.md` digabung jadi `rancangan_ide/DATA.md` (bagian 1 = data yang dicari tim, bagian 2 = dataset siap training dan video uji).
    3. `TELEGRAM.md` pindah ke `PANDUAN_DASHBOARD.md` bagian 5. Aturan gaya MD untuk manusia sekarang "seperti `PANDUAN_DASHBOARD.md`".
    4. Referensi di `CLAUDE.md`, `AGY.md`, `.agents/`, notebook Colab, dan file rancangan lain ikut diganti. Isi `PANDUAN_DASHBOARD.md` yang masih menyebut D3/D4 diperbarui ke fitur dapur sekarang (D1, D2, D11, D12, D13).
+
+## 7 Desember 2026: Model orang & staf baru, aturan pelayan vs tamu, garis pintu, editor meja
+
+1. **Model orang baru (`person_detector.pt` → `person_detector.mlpackage` CoreML 960 FP16):** dipasang di `configs/detection.yaml`. Uji 20 frame 12 Juli vs `yolo11s` bawaan: deteksi lolos ambang tracker `≥ 0,35` naik dari 71 menjadi 99 (+39%), rata-rata skor 0,465 → 0,691, kecepatan 34,4 → 45,2 FPS.
+2. **CoreML tambahan:** `yolo11n-pose.mlpackage` (`PoseWrists` di `cleaning.py`) dan `vehicle_detector.mlpackage` diekspor agar seluruh model aktif memakai Neural Engine.
+3. **Model staf baru (`staff_classifier.pt` → `staff_classifier.mlpackage` CoreML 128 FP16, top1 val 0,923):** model 6 Des dicadangkan ke `models/backup/staff_classifier_2026-12-06.*`. Notebook `colab/train_staff_classifier*.ipynb` diperbaiki regex `chNN_202611...` dan penyeimbangan `bb` vs `sm` (`tamu ≤ 1,5 × staf`).
+4. **Aturan pelayan vs tamu (`analytics.py`, `gender.py`, `pipeline.py`):**
+   1. `STAFF_MIN_VOTES` diturunkan ke 3, `STAFF_VOTE_ON` 0,75, `STAFF_VOTE_HOLD` 0,50, serta pengaman duduk `has_sat` (tamu duduk ≥ 60 detik tidak dipromosikan oleh noise).
+   2. Saat `staff_classifier` aktif, `waiter_share` menunggu `STAFF_MIN_VOTES` agar tamu bergaun tidak berkedip `PELAYAN` di detik awal.
+   3. `GenderVoter.update(..., skip_crowded=True)` melewati kotak orang yang saling bertumpuk (`IoU ≥ 0,30`) saat voting staf agar pelayan yang berdempetan dengan tamu tidak diracuni suara `tamu`.
+   4. Hasil uji replay 1.500 frame 12 Juli (`rekaman_12jul_newstaff.pkl` + `gold_12jul.yaml`): ketepatan staf `M1 = 92,5%` (1.942/2.099), tangkapan staf `M2 = 79,3%` (1.942/2.449), tamu bergaun salah dicap staf `M3 = 0,0%` (0/485). Di CCTV 2 Social Monkey (`gold_socialmonkey.yaml`, 300 frame): `M2` masih `0,0%` (0/53) karena pelayan berkaos hitam mirip tamu.
+5. **Tracking & garis pintu `R1`:** `lost_track_buffer_frames` 50 → 150, `relink_max_distance` 0,3 → 0,4. Garis `pintu` ditambah di `configs/demo_ruang_makan_a5.yaml` (replay: 2 tamu masuk vs 12 `visits` tanpa pintu).
+6. **Editor Kotak Meja di web:** `/snapshot.jpg` di `src/rcis/web/__init__.py`, muat ulang zona pada `kenali_meja_cctvN` di `pipeline.py`, `POST /cctv/{cam}/meja` di `CameraController.php`, dan modal "Atur kotak meja" di `dashboard.blade.php`.
+7. **Diuji:** 185 test Python + 70 test Laravel (470 assertion) lulus; suhu Mac aman (`pmset -g therm`).

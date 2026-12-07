@@ -8,8 +8,9 @@ from rcis.analytics import staff_decision
 from tests.unit.test_restaurant import _det, _make
 
 
-def d(place=False, lock=False, share=False, votes=0, prob=0.0, was=False, sat=False):
-    return staff_decision(place=place, waiter_lock=lock, waiter_share=share, votes=votes, prob=prob, was_staff=was, has_sat=sat)
+def d(place=False, lock=False, share=False, votes=0, prob=0.0, was=False, sat=False, clf=False):
+    return staff_decision(place=place, waiter_lock=lock, waiter_share=share, votes=votes, prob=prob, was_staff=was,
+                          has_sat=sat, classifier_on=clf)
 
 
 def test_without_classifier_votes_the_old_rules_decide():
@@ -45,6 +46,29 @@ def test_seated_guest_is_not_promoted_to_staff_unless_already_confirmed():
     assert not d(lock=True, share=True, sat=True, was=False)
     assert d(lock=True, sat=True, was=True)
     assert d(place=True, sat=True, was=False)
+
+
+def test_active_classifier_waits_for_min_votes_before_waiter_share_flash():
+    assert not d(share=True, votes=1, prob=0.0, clf=True)
+    assert d(share=True, votes=0, prob=0.0, clf=False)
+
+
+def test_gender_voter_skips_crowded_boxes_when_requested():
+    import torch
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path="", gender_every_n=1), "cpu", prefix="staff")
+    v.available = True
+    v._model = type("M", (), {"predict": staticmethod(lambda crops, **kw: [
+        type("R", (), {"probs": type("P", (), {"data": torch.tensor([0.9, 0.1])})()})() for _ in crops
+    ])})()
+    v.names = ["staf", "tamu"]
+    frame = np.zeros((400, 800, 3), dtype=np.uint8)
+    det = sv.Detections(xyxy=np.array([[100, 50, 200, 350], [120, 50, 220, 350], [500, 50, 600, 350]], dtype=float),
+                        tracker_id=np.array([1, 2, 3]))
+    v.update(frame, det, skip_crowded=True)
+    assert v.share(1) == (0, 0.0) and v.share(2) == (0, 0.0)
+    assert v.share(3)[0] == 1
 
 
 def test_waiter_share_needs_the_classifier_not_to_doubt_it():

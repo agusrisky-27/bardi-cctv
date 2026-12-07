@@ -98,7 +98,7 @@ COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
 
 
 def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes: int, prob: float,
-                   was_staff: bool, has_sat: bool = False) -> bool:
+                   was_staff: bool, has_sat: bool = False, classifier_on: bool = False) -> bool:
     """Staff or guest from three layers (PEKERJAAN.md T2.4). place = staff zone / many tables (behaviour, always wins);
     votes/prob = staff classifier on this track's crops; waiter_lock / waiter_share = the 'waiter' detector box.
     Strict sticky rule (user 7 Des 2026): keep confirmed staff unless prob <= STAFF_VOTE_OFF; block promotion after
@@ -114,6 +114,8 @@ def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes:
         return True
     if sure and (prob >= STAFF_VOTE_ON or (was_staff and prob >= STAFF_VOTE_HOLD)):
         return True
+    if classifier_on and not sure:
+        return was_staff  # wait for STAFF_MIN_VOTES before brief waiter_share flashes PELAYAN on a guest
     return waiter_share and (not sure or prob >= STAFF_VOTE_HOLD)
 
 
@@ -294,7 +296,8 @@ class RestaurantAnalytics:
                          and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
                 votes, prob = self.staff_votes(tid) if self.staff_votes else (0, 0.0)
                 st.is_staff = staff_decision(place=st.staff_place, waiter_lock=st.waiter_lock, waiter_share=share,
-                                             votes=votes, prob=prob, was_staff=st.is_staff, has_sat=st.has_sat)
+                                             votes=votes, prob=prob, was_staff=st.is_staff, has_sat=st.has_sat,
+                                             classifier_on=self.staff_votes is not None)
                 for door, crossed_in, crossed_out in crossings:
                     if crossed_in[i] or crossed_out[i]:
                         way = "in" if crossed_in[i] else "out"

@@ -72,14 +72,21 @@ class GenderVoter:
         self.available = True
         logger.info("%s classifier loaded: %s (classes: %s)", prefix, path, self.names)
 
-    def update(self, frame: np.ndarray, detections: sv.Detections) -> None:
+    def update(self, frame: np.ndarray, detections: sv.Detections, skip_crowded: bool = False) -> None:
         """Classify a subset of tracks this frame (spread over frames) and store their probabilities."""
         if not self.available or len(detections) == 0 or detections.tracker_id is None:
             return
         self._n += 1
         frame_h = frame.shape[0]
+        crowded = np.zeros(len(detections), dtype=bool)
+        if skip_crowded and len(detections) > 1:
+            iou = sv.box_iou_batch(detections.xyxy, detections.xyxy)
+            np.fill_diagonal(iou, 0.0)
+            crowded = iou.max(axis=1) >= 0.3
         crops, tids = [], []
-        for xyxy, tid in zip(detections.xyxy, detections.tracker_id):
+        for idx, (xyxy, tid) in enumerate(zip(detections.xyxy, detections.tracker_id)):
+            if crowded[idx]:
+                continue  # overlapping people mix guest/staff clothes
             x1, y1, x2, y2 = (int(v) for v in xyxy)
             if (y2 - y1) < self.cfg.gender_min_height_ratio * frame_h:
                 continue  # too small to classify reliably

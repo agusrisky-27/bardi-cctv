@@ -103,6 +103,16 @@ def parse_args() -> argparse.Namespace:
         help="Path to zones YAML (overrides analytics.zones_path)",
     )
     parser.add_argument(
+        "--staff-model",
+        type=str,
+        help="Path to staff classifier model per restaurant/camera (overrides models.staff_path)",
+    )
+    parser.add_argument(
+        "--staff-imgsz",
+        type=int,
+        help="Input size for --staff-model (e.g. 224 for Social Monkey black-shirt logo)",
+    )
+    parser.add_argument(
         "--web",
         action="store_true",
         help="Serve live video and alert photos for the Laravel dashboard at http://127.0.0.1:PORT",
@@ -155,6 +165,10 @@ def main() -> int:
         config.analytics.zones_path = args.zones
     elif args.camera > 1:  # each CCTV sees another room: its own doors / slots / pass counter
         config.analytics.zones_path = zones_file(args.camera)
+    if args.staff_model:
+        config.models.staff_path = args.staff_model
+    if args.staff_imgsz:
+        config.models.staff_input_size = args.staff_imgsz
 
     if args.loop:
         config.camera.file.loop = True

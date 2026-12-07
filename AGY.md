@@ -13,6 +13,14 @@ Diperbarui 2 Des 2026. Sejak Desember, user lebih banyak memakai **agy (Antigrav
 
 Balas dalam Bahasa Indonesia sederhana (skill `rcis-jawaban-jelas`).
 
+## Proteksi Panas MacBook Air M4 (WAJIB setiap sesi)
+Perangkat utama MacBook Air M4 **tanpa kipas (*fanless*)**:
+1. Jangan menjalankan uji video, test berulang, atau proses berat jika user tidak meminta eksekusi.
+2. Cek suhu sebelum & selama kerja berat: `pmset -g therm; uptime; ps -eo %cpu,rss,comm -r | head -n 6`.
+3. Mulai menghangat / beban tinggi terus-menerus → turunkan beban **2×** (naikkan `--stride`, tambah `--sleep`, jangan paralel). Masih hangat → **3×** lebih pelan.
+4. Muncul peringatan termal di `pmset -g therm` → **hentikan segera**, beri jeda pendinginan **3–5 menit**, cek `pmset -g therm` lagi sebelum lanjut.
+5. Dilarang training model di Mac (hanya di Colab/Kaggle).
+
 ## Tugas berikutnya (urut prioritas)
 
 ### 1. Demo Jumat 4 Des 2026

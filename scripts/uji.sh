@@ -150,8 +150,12 @@ if [ "${1:-}" = "demo" ]; then  # CCTV 2-4 in the background, CCTV 1 in front; -
   DEMO_ZONES=("" configs/demo_ruang_makan_sm.yaml "$R/zones_kosong.yaml" configs/demo_parkiran_mobil.yaml)  # = ZONES in scripts/demo.py
   for n in 2 3 4; do
     [ -e "${DEMO[$((n - 1))]}" ] || continue
+    STAFF_ARGS=()
+    if [ "$n" = "2" ] && { [ -e models/staff_socialmonkey.mlpackage ] || [ -e models/staff_socialmonkey.pt ]; }; then
+      STAFF_ARGS=(--staff-model models/staff_socialmonkey.mlpackage --staff-imgsz 224)
+    fi
     PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" ${LOOP[@]+"${LOOP[@]}"} --realtime --stride 3 --web \
-      --zones "${DEMO_ZONES[$((n - 1))]}" >"$R/cctv$n.log" 2>&1 &
+      --zones "${DEMO_ZONES[$((n - 1))]}" ${STAFF_ARGS[@]+"${STAFF_ARGS[@]}"} >"$R/cctv$n.log" 2>&1 &
     DEMO_PIDS="${DEMO_PIDS:-} $!"; CAM_PID[$n]=$!
   done
   echo " Log CCTV 2-4 : data/run/cctv2.log … data/run/cctv4.log"

@@ -133,6 +133,24 @@
   .camform .locpick { max-width: 320px; }
   .camrow { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
   .camrow label:first-child { flex: 1 1 260px; max-width: 360px; }
+  .recal-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .te-dialog { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink);
+               padding: 18px; width: min(920px, 94vw); max-height: 92vh; overflow: auto; }
+  .te-dialog::backdrop { background: rgba(0,0,0,.65); }
+  .te-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .te-head p { color: var(--ink-3); font-size: 13px; margin-top: 2px; }
+  .te-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #111413; border: 1px solid var(--line);
+              border-radius: 8px; overflow: hidden; user-select: none; touch-action: none; cursor: crosshair; }
+  .te-stage img { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
+  .te-box { position: absolute; border: 2px solid var(--basil); background: color-mix(in srgb, var(--basil) 20%, transparent);
+            border-radius: 4px; pointer-events: none; }
+  .te-box span { position: absolute; left: 2px; top: 2px; font-size: 11px; font-weight: 600; padding: 1px 5px;
+                 border-radius: 3px; background: var(--surface); color: var(--ink); }
+  .te-del { position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong);
+            background: var(--chili); color: #fff; font: 700 12px/1 sans-serif; cursor: pointer; pointer-events: auto;
+            display: grid; place-items: center; }
+  .te-draft { position: absolute; border: 2px dashed var(--saffron); background: color-mix(in srgb, var(--saffron) 18%, transparent); pointer-events: none; }
+  .te-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
   .cleanrow { display: grid; gap: 10px; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); padding: 4px 0; }
   @media (max-width: 640px) { .cleanrow { grid-template-columns: 1fr 1fr; } }
   .camform fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 14px; display: grid; gap: 4px; }
@@ -285,10 +303,13 @@
           <h2>Denah meja</h2>
           @can('admin')
           {{-- tables moved or pushed together: the engine finds them again within seconds instead of the 5-minute refresh --}}
-          <form method="post" action="{{ route('cameras.recalibrate', $c['id']) }}" class="recal">
-            @csrf
-            <button class="btn ghost small" title="Pakai setelah meja dipindah atau disatukan. Nomor meja yang hanya bergeser sedikit tetap sama.">Kenali ulang meja</button>
-          </form>
+          <div class="recal-actions">
+            <button type="button" class="btn ghost small" data-open-te="{{ $c['id'] }}">Atur kotak meja</button>
+            <form method="post" action="{{ route('cameras.recalibrate', $c['id']) }}" class="recal">
+              @csrf
+              <button class="btn ghost small" title="Pakai setelah meja dipindah atau disatukan. Nomor meja yang hanya bergeser sedikit tetap sama.">Kenali ulang meja</button>
+            </form>
+          </div>
           @endcan
         </div>
         <div class="planbar">
@@ -561,4 +582,107 @@ document.querySelectorAll('[data-camform]').forEach(form => {
 showCam(active);
 setInterval(loadLive, 3000);
 </script>
+@can('admin')
+<dialog id="te_dialog" class="te-dialog">
+  <div class="te-head">
+    <div><h2 id="te_title">Atur kotak meja</h2><p>Klik dan tarik di gambar untuk menambah kotak meja, atau klik × untuk menghapus.</p></div>
+    <button type="button" class="btn ghost small" id="te_snap">Ambil foto baru</button>
+  </div>
+  <div class="te-stage" id="te_stage">
+    <img id="te_img" alt="Foto kamera untuk patokan meja">
+    <div id="te_boxes"></div>
+    <div id="te_draft" class="te-draft" hidden></div>
+  </div>
+  <div class="te-foot">
+    <span class="note" id="te_msg">Tarik di gambar untuk menggambar meja.</span>
+    <div class="recal-actions">
+      <button type="button" class="btn ghost small" id="te_clear">Hapus semua</button>
+      <button type="button" class="btn ghost small" id="te_close">Batal</button>
+      <button type="button" class="btn small" id="te_save">Simpan patokan meja</button>
+    </div>
+  </div>
+</dialog>
+<script>
+(() => {
+  const dlg = document.getElementById('te_dialog'), stage = document.getElementById('te_stage');
+  const img = document.getElementById('te_img'), boxWrap = document.getElementById('te_boxes');
+  const draft = document.getElementById('te_draft'), msg = document.getElementById('te_msg');
+  if (!dlg || !stage) return;
+  let cam = 1, boxes = [], drag = null;
+
+  const snapUrl = n => {
+    const p = document.querySelector(`[data-campanel="${n}"]`), base = engineBase(p?.dataset.engine);
+    return base ? `${base}/snapshot.jpg?${ENGINE_Q ? ENGINE_Q + '&' : ''}t=${Date.now()}` : '';
+  };
+  const renderBoxes = () => {
+    boxWrap.innerHTML = boxes.map((b, i) => `
+      <div class="te-box" style="left:${b.x1*100}%;top:${b.y1*100}%;width:${(b.x2-b.x1)*100}%;height:${(b.y2-b.y1)*100}%">
+        <span>${esc(b.name)}</span>
+        <button type="button" class="te-del" data-del="${i}" aria-label="Hapus ${esc(b.name)}">×</button>
+      </div>`).join('');
+    boxWrap.querySelectorAll('[data-del]').forEach(el => el.addEventListener('click', ev => {
+      ev.stopPropagation(); boxes.splice(Number(el.dataset.del), 1); renderBoxes();
+    }));
+  };
+  const loadSnap = n => {
+    const u = snapUrl(n);
+    if (!u) { img.removeAttribute('src'); msg.textContent = 'Video mesin belum aktif; Anda tetap bisa menggambar kotak meja.'; return; }
+    msg.textContent = 'Mengambil foto kamera…';
+    img.onload = () => { msg.textContent = `${boxes.length} kotak meja siap. Tarik di gambar untuk menambah.`; };
+    img.onerror = () => { img.removeAttribute('src'); msg.textContent = 'Foto belum tersedia (mesin CCTV belum aktif).'; };
+    img.src = u;
+  };
+  document.querySelectorAll('[data-open-te]').forEach(btn => btn.addEventListener('click', () => {
+    cam = Number(btn.dataset.openTe);
+    document.getElementById('te_title').textContent = `Atur kotak meja · CCTV ${cam}`;
+    const p = document.querySelector(`[data-campanel="${cam}"]`), cards = p ? [...p.querySelectorAll('.plan .t')] : [];
+    boxes = cards.map((el, i) => {
+      const s = el.style, x1 = parseFloat(s.left) / 100, y1 = parseFloat(s.top) / 100;
+      const x2 = x1 + parseFloat(s.width) / 100, y2 = y1 + parseFloat(s.height) / 100;
+      return {name: `meja_${i + 1}`, x1, y1, x2, y2};
+    }).filter(b => Number.isFinite(b.x1) && b.x2 > b.x1 && b.y2 > b.y1);
+    renderBoxes(); loadSnap(cam); dlg.showModal();
+  }));
+  const relPos = ev => {
+    const r = stage.getBoundingClientRect();
+    return {x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height))};
+  };
+  stage.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('[data-del]')) return;
+    drag = relPos(ev); stage.setPointerCapture(ev.pointerId);
+    draft.hidden = false; draft.style.left = `${drag.x*100}%`; draft.style.top = `${drag.y*100}%`;
+    draft.style.width = '0%'; draft.style.height = '0%';
+  });
+  stage.addEventListener('pointermove', ev => {
+    if (!drag) return;
+    const p = relPos(ev), x1 = Math.min(drag.x, p.x), y1 = Math.min(drag.y, p.y);
+    draft.style.left = `${x1*100}%`; draft.style.top = `${y1*100}%`;
+    draft.style.width = `${Math.abs(p.x - drag.x)*100}%`; draft.style.height = `${Math.abs(p.y - drag.y)*100}%`;
+  });
+  stage.addEventListener('pointerup', ev => {
+    if (!drag) return;
+    const p = relPos(ev), x1 = Math.min(drag.x, p.x), y1 = Math.min(drag.y, p.y);
+    const x2 = Math.max(drag.x, p.x), y2 = Math.max(drag.y, p.y);
+    drag = null; draft.hidden = true;
+    if (x2 - x1 >= 0.02 && y2 - y1 >= 0.02) {
+      boxes.push({name: `meja_${boxes.length + 1}`, x1, y1, x2, y2});
+      renderBoxes();
+    }
+  });
+  document.getElementById('te_snap').addEventListener('click', () => loadSnap(cam));
+  document.getElementById('te_clear').addEventListener('click', () => { boxes = []; renderBoxes(); });
+  document.getElementById('te_close').addEventListener('click', () => dlg.close());
+  document.getElementById('te_save').addEventListener('click', async () => {
+    msg.textContent = 'Menyimpan…';
+    const res = await fetch(`/cctv/${cam}/meja`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content},
+      body: JSON.stringify({tables: boxes}),
+    });
+    if (!res.ok) { msg.textContent = 'Gagal menyimpan kotak meja.'; return; }
+    dlg.close(); loadLive();
+  });
+})();
+</script>
+@endcan
 @endpush

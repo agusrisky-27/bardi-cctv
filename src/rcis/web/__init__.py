@@ -24,7 +24,7 @@ import time
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request, status
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 
 logger = logging.getLogger("rcis.web")
@@ -89,6 +89,20 @@ def create_app(live: Optional[LiveState] = None, password: Optional[str] = None,
         if not re.fullmatch(r"[A-Za-z0-9_\-]+\.jpg", name) or not path.is_file():
             raise HTTPException(404, "Foto tidak ditemukan")
         return FileResponse(path, headers={"Cache-Control": "no-store"})
+
+    @app.get("/snapshot.jpg", dependencies=[Depends(auth)])
+    def snapshot() -> Response:
+        if live is None:
+            raise HTTPException(404, "Snapshot hanya ada saat pipeline berjalan dengan --web")
+        live.viewed()
+        deadline = time.monotonic() + 0.6
+        _, jpeg = live.frame()
+        while jpeg is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+            _, jpeg = live.frame()
+        if jpeg is None:
+            raise HTTPException(404, "Belum ada frame kamera")
+        return Response(content=jpeg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
     @app.get("/video", dependencies=[Depends(auth)])
     def video() -> StreamingResponse:

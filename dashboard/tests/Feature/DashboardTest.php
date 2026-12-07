@@ -462,12 +462,53 @@ class DashboardTest extends TestCase
         config(['rcis.run_dir' => $dir]);
         $this->camera(1, 'ruang_makan', ['R4']);
         $admin = User::factory()->create(['role' => 'admin']);
-        $this->actingAs($admin)->get('/')->assertSee('Kenali ulang meja');
+        $this->actingAs($admin)->get('/')->assertSee('Kenali ulang meja')->assertSee('Atur kotak meja');
+        $this->actingAs(User::factory()->create(['role' => 'petugas']))->get('/')->assertDontSee('Atur kotak meja');
         $this->actingAs(User::factory()->create(['role' => 'petugas']))->post('/cctv/1/kenali-meja')->assertForbidden();
         $this->assertFileDoesNotExist("$dir/kenali_meja_cctv1");
         $this->actingAs($admin)->post('/cctv/1/kenali-meja')->assertRedirect('/?cam=1');
         $this->assertFileExists("$dir/kenali_meja_cctv1");  // the engine of CCTV 1 picks it up within a second
         @unlink("$dir/kenali_meja_cctv1");
+    }
+
+    public function test_admin_saves_custom_table_boxes_and_preserves_staff_zones_and_doors(): void
+    {
+        $runDir = sys_get_temp_dir().'/rcis_run_tbl_test';
+        $zonesDir = sys_get_temp_dir().'/rcis_zones_tbl_test';
+        @mkdir($runDir, 0775, true);
+        @mkdir($zonesDir, 0775, true);
+        @unlink("$runDir/kenali_meja_cctv2");
+        file_put_contents("$zonesDir/zones_cctv2.yaml", <<<YAML
+coordinate_format: normalized
+zones:
+  - {name: "bar", kind: "staff", polygon: [[0.1, 0.1], [0.2, 0.1], [0.2, 0.2], [0.1, 0.2]]}
+  - {name: "meja_lama", kind: "table", polygon: [[0.3, 0.3], [0.4, 0.3], [0.4, 0.4], [0.3, 0.4]]}
+doors:
+  - {name: "pintu", start: [0.7, 0.3], end: [0.5, 0.3]}
+YAML);
+        config(['rcis.run_dir' => $runDir, 'rcis.zones_dir' => $zonesDir]);
+
+        $petugas = User::factory()->create(['role' => 'petugas']);
+        $this->actingAs($petugas)->postJson('/cctv/2/meja', ['tables' => []])->assertForbidden();
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->postJson('/cctv/2/meja', [
+            'tables' => [
+                ['name' => 'meja_1', 'x1' => 0.1, 'y1' => 0.2, 'x2' => 0.3, 'y2' => 0.4],
+                ['name' => 'meja_2', 'x1' => 0.5, 'y1' => 0.5, 'x2' => 0.7, 'y2' => 0.7],
+            ],
+        ])->assertOk()->assertJson(['ok' => true, 'count' => 2]);
+
+        $saved = file_get_contents("$zonesDir/zones_cctv2.yaml");
+        $this->assertStringContainsString('name: "bar", kind: "staff"', $saved);
+        $this->assertStringContainsString('name: "pintu"', $saved);
+        $this->assertStringNotContainsString('meja_lama', $saved);
+        $this->assertStringContainsString('name: "meja_1", kind: "table"', $saved);
+        $this->assertStringContainsString('name: "meja_2", kind: "table"', $saved);
+        $this->assertFileExists("$runDir/kenali_meja_cctv2");
+
+        @unlink("$runDir/kenali_meja_cctv2");
+        @unlink("$zonesDir/zones_cctv2.yaml");
     }
 
     public function test_demo_switch_records_the_cctv_being_watched_only_in_demo_mode(): void

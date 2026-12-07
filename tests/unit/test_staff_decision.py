@@ -8,8 +8,8 @@ from rcis.analytics import staff_decision
 from tests.unit.test_restaurant import _det, _make
 
 
-def d(place=False, lock=False, share=False, votes=0, prob=0.0, was=False):
-    return staff_decision(place=place, waiter_lock=lock, waiter_share=share, votes=votes, prob=prob, was_staff=was)
+def d(place=False, lock=False, share=False, votes=0, prob=0.0, was=False, sat=False):
+    return staff_decision(place=place, waiter_lock=lock, waiter_share=share, votes=votes, prob=prob, was_staff=was, has_sat=sat)
 
 
 def test_without_classifier_votes_the_old_rules_decide():
@@ -39,6 +39,12 @@ def test_hysteresis_keeps_staff_until_the_vote_drops_below_hold():
     assert d(votes=8, prob=0.5, was=True)
     assert not d(votes=8, prob=0.5, was=False)
     assert not d(votes=8, prob=0.35, was=True)
+
+
+def test_seated_guest_is_not_promoted_to_staff_unless_already_confirmed():
+    assert not d(lock=True, share=True, sat=True, was=False)
+    assert d(lock=True, sat=True, was=True)
+    assert d(place=True, sat=True, was=False)
 
 
 def test_waiter_share_needs_the_classifier_not_to_doubt_it():

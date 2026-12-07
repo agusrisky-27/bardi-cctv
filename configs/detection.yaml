@@ -1,7 +1,7 @@
 # RCIS Person Detection & Tracking Configuration
 detection:
-  model_name: "yolo11s.pt" # small: more accurate than nano on far/occluded people, still real time on M4
-  model_path: "models/yolo11s.mlpackage" # Apple CoreML (Neural Engine), exported at 960 px. Delete it = falls back to models/yolo11s.pt (GPU)
+  model_name: "person_detector.pt" # trained on restaurant CCTV (7 Des 2026): >=0.35 hits 99 vs 71 (yolo11s), mean conf 0.691 vs 0.465
+  model_path: "models/person_detector.mlpackage" # Apple CoreML (Neural Engine), exported at 960 px FP16. Delete it = falls back to models/person_detector.pt
   
   # Compute target: "mps" (Apple Silicon Metal), "cpu", or "cuda"
   device: "mps"
@@ -18,13 +18,13 @@ detection:
   input_size: 960
   half_precision: false # PyTorch MPS handles FP32 natively; quantize=16 where supported
   # CCTV set as "Parkiran" in the dashboard detects vehicles. "" = YOLO bawaan (better for low/close cameras),
-  # "models/vehicle_detector.pt" = our Kaggle model (better for high cameras looking down). Tested 2026-11-20.
+  # "models/vehicle_detector.mlpackage" = our Kaggle model (CoreML, better for high cameras looking down). Tested 2026-11-20.
   parking_model_path: ""
 
 tracking:
   tracker_type: "bytetrack"
   track_activation_threshold: 0.35 # a new person needs this score; weaker boxes only continue a track
-  lost_track_buffer_frames: 50 # processed frames to keep a lost track (~5 s: 20 FPS camera / frame_stride 2)
+  lost_track_buffer_frames: 150 # processed frames to keep a lost track (~15 s at 10 FPS: holds seated guests across brief occlusions)
   minimum_matching_threshold: 0.80
   minimum_consecutive_frames: 3 # Minimum detections before confirming track
 
@@ -45,7 +45,7 @@ analytics:
   max_fps: 12                          # camera (RTSP): ~10 frames/s shown (20 FPS camera); the fanless MacBook Air got hot at ~24
   sitting_min_seconds: 20              # person box touching a detected table this long = seated (feet jump around, uji 2026-11-19); 5 -> 20 on 2026-11-26: standing at a table (waiter, chatting guest) made it 'menunggu makanan'
   visit_timeout_seconds: 20            # track unseen this long = person left (5 split seated guests into many visits, uji 2026-11-17)
-  relink_max_distance: 0.3             # new tracker ID within 0.3 frame heights of a just-lost one = same person (0 = off)
+  relink_max_distance: 0.4             # new tracker ID within 0.4 frame heights of a just-lost one = same person (0 = off)
   live_recent_seconds: 1               # dashboard "people now" counts only people seen in the last 1 s
   live_update_seconds: 5               # write "people now" etc. to MySQL for the dashboard (database: RCIS_MYSQL_* in .env)
   min_visit_seconds: 10                # ignore shorter tracks (edge / half-visible people; 2 counted many 3-7 s ghosts, uji 2026-11-17)
@@ -76,7 +76,7 @@ models:
   food_classes: ["plate_food"]
   waiter_classes: ["waiter"]
   table_classes: ["table"]
-  pose_path: "models/yolo11n-pose.pt"  # R15 bersih meja: pose COCO bawaan (tanpa training), hanya jalan di jendela jadwal
+  pose_path: "models/yolo11n-pose.mlpackage"  # R15 bersih meja: CoreML Neural Engine (missing = .pt), hanya jalan di jendela jadwal
   gender_path: "models/gender_classifier.mlpackage"  # CoreML (Neural Engine) since 2026-11-26; missing = .pt
   gender_input_size: 96
   gender_every_n: 3                    # classify each track every 3rd processed frame

@@ -248,10 +248,16 @@ class PoseWrists:
 
     def __call__(self, frame: np.ndarray, boxes: Sequence) -> List[Optional[np.ndarray]]:
         if self.model is None:
+            from pathlib import Path
             from ultralytics import YOLO
 
-            self.model = YOLO(self.path)
-        r = self.model.predict(frame, device=self.device, imgsz=640, conf=0.25, verbose=False)[0]
+            p = Path(self.path)
+            if not p.exists() and p.with_suffix(".pt").exists():
+                p = p.with_suffix(".pt")
+            self.path = str(p)
+            self.model = YOLO(self.path, task="pose")
+        kw = {"device": self.device} if self.path.endswith(".pt") else {}
+        r = self.model.predict(frame, imgsz=640, conf=0.25, verbose=False, **kw)[0]
         if r.keypoints is None or not len(r.boxes):
             return [None] * len(boxes)
         kb, kp = r.boxes.xyxy.cpu().numpy(), r.keypoints.data.cpu().numpy()  # kp: (n, 17, 3)

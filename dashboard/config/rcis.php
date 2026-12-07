@@ -19,6 +19,8 @@ return [
     'demo_switch_file' => base_path('../data/run/demo_active'),
     // request files for the engines, e.g. kenali_meja_cctvN (button "Kenali ulang meja")
     'run_dir' => base_path('../data/run'),
+    // normalized zone/door YAML files read by the engines (zones.yaml for CCTV 1, zones_cctvN.yaml for N > 1)
+    'zones_dir' => base_path('../configs'),
     // Blurred alert photos written by the engine (detection.yaml security.alerts_dir); the Peringatan page serves only files in here
     'alerts_dir' => env('RCIS_ALERTS_DIR', base_path('../data/alerts')),
     // Peringatan page: alert type -> label. Engine types (with photo) and Telegram bot types (TelegramBot::kept, no photo).

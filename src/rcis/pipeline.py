@@ -337,6 +337,10 @@ class VideoAnalyticsPipeline:
                 if now - self._last_signal >= 1.0:  # a stat once a second, not per frame
                     self._last_signal = now
                     if take_signal(self._recal_file) and self.analytics is not None:
+                        zp = Path(self.config.analytics.zones_path)
+                        if zp.exists():
+                            zones, doors = load_zones(zp, frame_data.frame.shape[1], frame_data.frame.shape[0])
+                            self.analytics.zones, self.analytics.doors = list(zones), list(doors)
                         self.analytics.recalibrate()
                         logger.info("Kenali ulang meja: meja dibangun ulang dari beberapa detik berikutnya.")
 

@@ -34,11 +34,14 @@ def test_video_server_auth(tmp_path):
     assert client.get("/alert-snapshot/a.jpg", auth=("x", "salah")).status_code == 401
     assert client.get("/alert-snapshot/a.jpg", auth=("x", "rahasia")).content == b"jpg"
     assert client.get("/alert-snapshot/..%2Frcis.db", auth=("x", "rahasia")).status_code == 404
+    assert client.get("/snapshot.jpg").status_code == 401
+    assert client.get("/snapshot.jpg", auth=("x", "rahasia")).content == b"\xff\xd8jpeg"
 
 
 def test_video_server_without_pipeline(tmp_path):
     client = TestClient(create_app(None, alerts_dir=tmp_path))
     assert client.get("/video").status_code == 404
+    assert client.get("/snapshot.jpg").status_code == 404
     assert client.get("/alert-snapshot/none.jpg").status_code == 404
 
 

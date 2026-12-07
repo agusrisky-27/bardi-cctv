@@ -37,7 +37,7 @@ STAFF_HIDDEN_SECONDS = 10.0  # a waiter box on someone standing where staff vani
 FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still there: the 3 s check goes on
 CROWD_IOU = 0.3  # person box this much on top of another one: whose uniform the waiter box shows is unclear
 # Staff classifier votes per track (models/staff_classifier, PEKERJAAN.md T2.2/T2.4): mean probability of 'staf'
-STAFF_MIN_VOTES, STAFF_VOTE_ON, STAFF_VOTE_OFF, STAFF_VOTE_HOLD = 5, 0.7, 0.3, 0.4
+STAFF_MIN_VOTES, STAFF_VOTE_ON, STAFF_VOTE_OFF, STAFF_VOTE_HOLD = 3, 0.75, 0.3, 0.5
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
@@ -98,20 +98,23 @@ COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
 
 
 def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes: int, prob: float,
-                   was_staff: bool) -> bool:
+                   was_staff: bool, has_sat: bool = False) -> bool:
     """Staff or guest from three layers (PEKERJAAN.md T2.4). place = staff zone / many tables (behaviour, always wins);
     votes/prob = staff classifier on this track's crops; waiter_lock / waiter_share = the 'waiter' detector box.
-    No classifier (votes 0) = exactly the old rules."""
+    Strict sticky rule (user 7 Des 2026): keep confirmed staff unless prob <= STAFF_VOTE_OFF; block promotion after
+    sitting >= GUEST_SAT_SECONDS (has_sat); require classifier >= 0.75 or non-doubted waiter signal."""
     if place:
         return True
     sure = votes >= STAFF_MIN_VOTES
     if sure and prob <= STAFF_VOTE_OFF:
         return False  # issue #3: a dark-dress guest scored 0.9 as 'waiter' by the detector
-    if waiter_lock:
+    if has_sat and not was_staff:
+        return False
+    if waiter_lock and (not sure or prob >= STAFF_VOTE_HOLD):
         return True
     if sure and (prob >= STAFF_VOTE_ON or (was_staff and prob >= STAFF_VOTE_HOLD)):
         return True
-    return waiter_share and (not sure or prob > STAFF_VOTE_HOLD)
+    return waiter_share and (not sure or prob >= STAFF_VOTE_HOLD)
 
 
 WAITER_INSIDE = 0.7  # share of a 'waiter' box inside a person box for that person to own it
@@ -291,7 +294,7 @@ class RestaurantAnalytics:
                          and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
                 votes, prob = self.staff_votes(tid) if self.staff_votes else (0, 0.0)
                 st.is_staff = staff_decision(place=st.staff_place, waiter_lock=st.waiter_lock, waiter_share=share,
-                                             votes=votes, prob=prob, was_staff=st.is_staff)
+                                             votes=votes, prob=prob, was_staff=st.is_staff, has_sat=st.has_sat)
                 for door, crossed_in, crossed_out in crossings:
                     if crossed_in[i] or crossed_out[i]:
                         way = "in" if crossed_in[i] else "out"

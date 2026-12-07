@@ -7,3 +7,6 @@ zones:
   # Behind the bar counter: whoever stands here is staff (sticky). Baristas' legs are hidden by the counter, so the
   # 'waiter' box only matches ~40% of the time (2026-11-26); guests ordering at the bar stand on the floor in front.
   - {name: "bar", kind: "staff", polygon: [[0.10, 0.30], [0.40, 0.24], [0.51, 0.26], [0.51, 0.34], [0.33, 0.46], [0.10, 0.46]]}
+doors:
+  # Bottom-left stair/entrance: guests enter from (0.04, 1.00) up into the dining area (verified on 12 Jul ID 12/13/16).
+  - {name: "pintu", start: [0.02, 0.72], end: [0.38, 0.96]}

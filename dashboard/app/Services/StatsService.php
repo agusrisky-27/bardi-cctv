@@ -156,7 +156,7 @@ class StatsService
                 'out' => array_map(fn ($l) => $outs->get($l, 0), $labels),
             ],
             'entry_sides' => $visits->countBy(fn ($v) => $v->entry_side ?? '?'),
-            'doors' => $in('line_crossings', 'crossed_at')->whereNotNull('door')->get(['door', 'direction'])
+            'doors' => $in('line_crossings', 'crossed_at')->whereNotNull('door')->where('role', 'customer')->get(['door', 'direction'])
                 ->groupBy('door')
                 ->map(fn (Collection $rows, $door) => [
                     'door' => $door,

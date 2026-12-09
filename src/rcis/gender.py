@@ -23,6 +23,7 @@ logger = logging.getLogger("rcis.gender")
 
 # User 2026-11-26: only child / adult. Elderly is too hard to guess from CCTV; its probability counts as adult.
 AGE_MERGE = {"lansia": "dewasa"}
+MIN_UPRIGHT_RATIO = 1.3  # skip_crowded (staff): bent-over / crouching / sideways-seated boxes pollute uniform votes
 
 
 def aggregate_votes(
@@ -82,7 +83,7 @@ class GenderVoter:
         if skip_crowded and len(detections) > 1:
             iou = sv.box_iou_batch(detections.xyxy, detections.xyxy)
             np.fill_diagonal(iou, 0.0)
-            crowded = iou.max(axis=1) >= 0.3
+            crowded = iou.max(axis=1) >= 0.55
         crops, tids = [], []
         for idx, (xyxy, tid) in enumerate(zip(detections.xyxy, detections.tracker_id)):
             if crowded[idx]:
@@ -90,6 +91,8 @@ class GenderVoter:
             x1, y1, x2, y2 = (int(v) for v in xyxy)
             if (y2 - y1) < self.cfg.gender_min_height_ratio * frame_h:
                 continue  # too small to classify reliably
+            if skip_crowded and (y2 - y1) < MIN_UPRIGHT_RATIO * max(x2 - x1, 1):
+                continue  # crouching / bending at a table or seated sideways: keep prior standing votes clean
             if (int(tid) + self._n) % self.cfg.gender_every_n:
                 continue
             crop = frame[max(y1, 0):y2, max(x1, 0):x2]
@@ -121,6 +124,26 @@ class GenderVoter:
             return 0, 0.0
         mean = np.mean(list(hist), axis=0)
         return len(hist), float(sum(p for n, p in zip(self.names, mean) if n == label))
+
+    def recent_share(self, track_id: int, n: int = 5, label: str = "staf") -> Tuple[int, float]:
+        """Recent (votes, mean probability of label) over the last `n` upright votes: detects ID swaps quickly."""
+        hist = self._history.get(track_id)
+        if not hist or label not in self.names:
+            return 0, 0.0
+        tail = list(hist)[-n:]
+        mean = np.mean(tail, axis=0)
+        return len(tail), float(sum(p for name, p in zip(self.names, mean) if name == label))
+
+    def merge(self, old_id: int, new_id: int) -> None:
+        """Carry a relinked track's vote history over to its new tracker ID."""
+        old = self._history.pop(old_id, None)
+        if not old:
+            return
+        dst = self._history.setdefault(new_id, deque(maxlen=self.cfg.gender_max_history))
+        for item in reversed(old):
+            if len(dst) >= (dst.maxlen or len(old) + len(dst)):
+                break
+            dst.appendleft(item)
 
     def pop(self, track_id: int) -> Tuple[Optional[str], Optional[float]]:
         """Final voted result for a finished track; frees its memory."""

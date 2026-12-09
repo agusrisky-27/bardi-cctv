@@ -52,7 +52,7 @@ def replay(frames: List[Frame], analytics, food_conf: float, waiter_conf: float,
     label: {"staf": {"staff": n, "guest": n}, "tamu": {...}, "sulit": {...}} for M1-M3."""
     counts: Dict[str, Dict[str, int]] = {}
     current: Dict[int, Tuple[int, float]] = {}
-    analytics.staff_votes = lambda tid: current.get(tid, (0, 0.0))
+    analytics.staff_votes = (lambda tid: current.get(tid, (0, 0.0))) if any(fr.staff for fr in frames) else None
     for fr in frames:
         current = fr.staff
         if tracker is not None:

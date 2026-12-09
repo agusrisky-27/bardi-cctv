@@ -8,9 +8,9 @@ from rcis.analytics import staff_decision
 from tests.unit.test_restaurant import _det, _make
 
 
-def d(place=False, lock=False, share=False, votes=0, prob=0.0, was=False, sat=False, clf=False):
+def d(place=False, lock=False, share=False, votes=0, prob=0.0, was=False, sat=False, clf=False, locked=False):
     return staff_decision(place=place, waiter_lock=lock, waiter_share=share, votes=votes, prob=prob, was_staff=was,
-                          has_sat=sat, classifier_on=clf)
+                          has_sat=sat, classifier_on=clf, locked=locked)
 
 
 def test_without_classifier_votes_the_old_rules_decide():
@@ -42,15 +42,104 @@ def test_hysteresis_keeps_staff_until_the_vote_drops_below_hold():
     assert not d(votes=8, prob=0.35, was=True)
 
 
-def test_seated_guest_is_not_promoted_to_staff_unless_already_confirmed():
+def test_seated_guest_is_demoted_unless_from_staff_place():
     assert not d(lock=True, share=True, sat=True, was=False)
-    assert d(lock=True, sat=True, was=True)
+    assert not d(lock=True, sat=True, was=True)
+    assert not d(votes=8, prob=0.85, sat=True, was=True)
     assert d(place=True, sat=True, was=False)
 
 
 def test_active_classifier_waits_for_min_votes_before_waiter_share_flash():
     assert not d(share=True, votes=1, prob=0.0, clf=True)
     assert d(share=True, votes=0, prob=0.0, clf=False)
+
+
+def test_active_classifier_decides_purely_without_waiter_or_place_overrides():
+    assert not d(place=True, lock=True, share=True, votes=8, prob=0.2, clf=True)
+    assert not d(lock=True, share=True, votes=1, prob=0.9, clf=True)
+    assert d(place=True, votes=1, prob=0.9, clf=True)  # behind inner bar (<3 votes yet): staff unless clearly guest
+    assert d(votes=3, prob=0.8, clf=True)
+    assert not d(votes=3, prob=0.8, sat=True, was=True, clf=True)
+
+
+def test_locked_staff_stays_staff_while_tentative_staff_demotes_after_sitting(tmp_path):
+    assert d(votes=6, prob=0.40, sat=False, was=True, clf=True, locked=True)
+    assert not d(votes=6, prob=0.40, sat=True, was=True, clf=True, locked=True)
+    assert not d(votes=6, prob=0.20, sat=False, was=True, clf=True, locked=True)
+    a = _make(tmp_path)  # meja_1 = [500..900, 500..900]
+    # Track 1: even if locked earlier, sitting >= 60s at meja_1 demotes back to guest.
+    # Track 2: locked staff serving at meja_1 for 30s (< 60s) with back turned (prob=0.40) stays PELAYAN.
+    state = {1: (6, 0.90), 2: (6, 0.90)}
+    a.staff_votes = lambda tid: state[tid]
+    t0 = 1_700_000_000.0
+    a.update(sv.Detections.merge([_det(1, 200, 300), _det(2, 250, 300)]), t0)
+    assert a.tracks[1].staff_locked and a.tracks[2].staff_locked
+    state[2] = (6, 0.40)
+    for step in range(65):
+        dets = [_det(1, 700, 750), _det(2, 720, 750) if step < 30 else _det(2, 250, 300)]
+        a.update(sv.Detections.merge(dets), t0 + 1 + step)
+    assert a.tracks[1].has_sat and not a.tracks[1].is_staff and not a.tracks[1].staff_locked
+    assert a.tracks[2].staff_locked and a.tracks[2].is_staff
+
+
+def test_gender_voter_skips_crouched_boxes_when_requested():
+    import torch
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path="", gender_every_n=1), "cpu", prefix="staff")
+    v.available = True
+    v._model = type("M", (), {"predict": staticmethod(lambda crops, **kw: [
+        type("R", (), {"probs": type("P", (), {"data": torch.tensor([0.9, 0.1])})()})() for _ in crops
+    ])})()
+    v.names = ["staf", "tamu"]
+    frame = np.zeros((400, 800, 3), dtype=np.uint8)
+    # Track 1: crouched / seated sideways (100x110 -> h/w = 1.1 < 1.3); Track 2: upright standing (100x220 -> h/w = 2.2)
+    det = sv.Detections(xyxy=np.array([[100, 100, 200, 210], [500, 100, 600, 320]], dtype=float),
+                        tracker_id=np.array([1, 2]))
+    v.update(frame, det, skip_crowded=True)
+    assert v.share(1) == (0, 0.0)
+    assert v.share(2)[0] == 1
+
+
+def test_relink_transfers_staff_votes_and_matches_counter_exit(tmp_path):
+    from collections import deque
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path=""), "cpu", prefix="staff")
+    v.names = ["staf", "tamu"]
+    v._history[10] = deque([np.array([0.92, 0.08])] * 5, maxlen=30)
+    a = _make(tmp_path)
+    a.staff_votes, a.staff_forget, a.staff_merge = v.share, v.pop, v.merge
+    t0 = 1_700_000_000.0
+    # ID 10 behind counter (staff_place=True): waist-up box (h=100, head at (435, 200), bottom at y=300)
+    behind = sv.Detections(xyxy=np.array([[400, 200, 470, 300]], dtype=float), confidence=np.array([0.9]),
+                           class_id=np.array([0]), tracker_id=np.array([10]))
+    a.update(behind, t0)
+    a.tracks[10].staff_place = True
+    assert a.tracks[10].is_staff and a.tracks[10].staff_locked
+    # 2.5s later ID 10 vanishes and steps out as ID 25: full body visible (h=210, ratio 2.1 > 1.67, head at (445, 205))
+    aisle = sv.Detections(xyxy=np.array([[405, 205, 485, 415]], dtype=float), confidence=np.array([0.9]),
+                          class_id=np.array([0]), tracker_id=np.array([25]))
+    a.update(aisle, t0 + 2.5)
+    assert 25 in a.tracks and a.tracks[25].is_staff and a.tracks[25].staff_locked
+    assert v.share(25)[0] == 5 and v.share(10) == (0, 0.0)
+
+
+def test_locked_staff_unlocks_when_recent_votes_turn_guest_after_id_swap(tmp_path):
+    from collections import deque
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path=""), "cpu", prefix="staff")
+    v.names = ["staf", "tamu"]
+    # 15 old staff votes, then 5 recent guest votes (mean over 20 is still 0.70, but last 5 mean is 0.10!)
+    v._history[7] = deque([np.array([0.90, 0.10])] * 15 + [np.array([0.10, 0.90])] * 5, maxlen=30)
+    a = _make(tmp_path)
+    a.staff_votes, a.staff_recent = v.share, v.recent_share
+    a.tracks[7] = __import__("rcis.analytics", fromlist=["TrackState"]).TrackState(
+        first_t=0.0, last_t=0.0, entry_side="kiri", is_staff=True, staff_locked=True
+    )
+    a.update(_det(7, 200, 300), 1.0)
+    assert not a.tracks[7].staff_locked and not a.tracks[7].is_staff
 
 
 def test_gender_voter_skips_crowded_boxes_when_requested():
@@ -64,11 +153,17 @@ def test_gender_voter_skips_crowded_boxes_when_requested():
     ])})()
     v.names = ["staf", "tamu"]
     frame = np.zeros((400, 800, 3), dtype=np.uint8)
+    # Heavy overlap (IoU ~ 0.67 >= 0.55) is skipped; isolated track 3 is classified
     det = sv.Detections(xyxy=np.array([[100, 50, 200, 350], [120, 50, 220, 350], [500, 50, 600, 350]], dtype=float),
                         tracker_id=np.array([1, 2, 3]))
     v.update(frame, det, skip_crowded=True)
     assert v.share(1) == (0, 0.0) and v.share(2) == (0, 0.0)
     assert v.share(3)[0] == 1
+    # Light overlap (IoU ~ 0.43 < 0.55, e.g. passing/duplicate upper-body box) is still classified
+    det2 = sv.Detections(xyxy=np.array([[100, 50, 200, 350], [140, 50, 240, 350]], dtype=float),
+                         tracker_id=np.array([4, 5]))
+    v.update(frame, det2, skip_crowded=True)
+    assert v.share(4)[0] == 1 and v.share(5)[0] == 1
 
 
 def test_waiter_share_needs_the_classifier_not_to_doubt_it():
@@ -88,6 +183,10 @@ def test_analytics_uses_staff_votes_and_frees_them_at_the_end(tmp_path):
         a.update(sv.Detections.merge([guest, other]), t + i * 0.25, waiters=w)
     assert not a.tracks[1].is_staff
     assert a.tracks[2].is_staff
+    summary = a.live_summary()
+    assert summary["people_now"] == 2
+    assert summary["counts"]["staff_now"] == 1
+    assert summary["counts"]["guests_now"] == 1
     a.finalize(t + 100)
     assert sorted(freed) == [1, 2]
 

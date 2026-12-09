@@ -218,9 +218,10 @@ class DashboardTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->getJson('/live')->assertJson(['available' => false]);
         DB::table('live_status')->insert(['id' => 1, 'people_now' => 3, 'tables_occupied' => 2, 'tables_waiting_food' => 1,
-            'updated_at' => now()]);
+            'counts_json' => json_encode(['staff_now' => 1]), 'updated_at' => now()]);
         $this->actingAs($user)->getJson('/live')->assertJson([
-            'available' => true, 'people_now' => 3, 'tables_occupied' => 2, 'tables_waiting_food' => 1,
+            'available' => true, 'people_now' => 3, 'guests_now' => 2, 'counts' => ['staff_now' => 1, 'guests_now' => 2],
+            'tables_occupied' => 2, 'tables_waiting_food' => 1,
         ]);
         DB::table('live_status')->update(['updated_at' => now()->subMinutes(5)]);
         $this->actingAs($user)->getJson('/live')->assertJson(['available' => false]);
@@ -373,7 +374,8 @@ class DashboardTest extends TestCase
         $this->ready('R28', 'R19');
         $this->camera(1, 'ruang_makan', ['R2', 'R4', 'R1', 'R11', 'R28', 'R7']);
         $this->actingAs(User::factory()->create())->get('/')->assertOk()
-            ->assertSee('data-live="staff_now"', false)              // pelayan in the top strip (R2)
+            ->assertSee('data-live="guests_now"', false)             // tamu di ruangan (R2 + R19)
+            ->assertSee('data-live="staff_now"', false)              // pelayan di ruangan (R2 + R19)
             ->assertSee('data-today="customers"', false)->assertSee('data-today="parties"', false)  // R11, from /stats?range=today
             ->assertSee('data-today="visitors"', false)->assertSee('Pengunjung hari ini')  // R1: everyone who came in today, resets at 00:00
             ->assertSee('data-today-hint="visitors"', false)          // says "perkiraan" until a door line is drawn
@@ -430,7 +432,7 @@ class DashboardTest extends TestCase
         $this->camera(1, 'ruang_makan', ['R1', 'R2', 'R4', 'R6', 'R7', 'R11', 'R14', 'R28']);
         $user = User::factory()->create();
         $this->actingAs($user)->get('/')->assertOk()
-            ->assertSee('data-live="people_now"', false)->assertSee('class="planwrap"', false)
+            ->assertSee('data-live="guests_now"', false)->assertSee('data-live="staff_now"', false)->assertSee('class="planwrap"', false)
             ->assertSee('Pemberitahuan meja')->assertSee('data-live="tables_waiting_food"', false)
             ->assertSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
         $this->actingAs($user)->get('/laporan')->assertOk()

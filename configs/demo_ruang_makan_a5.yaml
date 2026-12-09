@@ -4,9 +4,9 @@
 # Placed on a 12 Jul 13:40 frame (grid 0..1). Feet = bottom of the person box.
 coordinate_format: normalized
 zones:
-  # Behind the bar counter: whoever stands here is staff (sticky). Baristas' legs are hidden by the counter, so the
-  # 'waiter' box only matches ~40% of the time (2026-11-26); guests ordering at the bar stand on the floor in front.
-  - {name: "bar", kind: "staff", polygon: [[0.10, 0.30], [0.40, 0.24], [0.51, 0.26], [0.51, 0.34], [0.33, 0.46], [0.10, 0.46]]}
+  # Inner bar counter only (shrunk away from x>=0.49 cashier & y>=0.46 guest floor, 8 Des 2026): baristas behind the
+  # counter get staff_place (unless staff_classifier clearly says guest) and hand off via _relink when stepping out.
+  - {name: "bar", kind: "staff", polygon: [[0.13, 0.31], [0.40, 0.25], [0.47, 0.27], [0.47, 0.33], [0.32, 0.43], [0.13, 0.43]]}
 doors:
   # Bottom-left stair/entrance: guests enter from (0.04, 1.00) up into the dining area (verified on 12 Jul ID 12/13/16).
   - {name: "pintu", start: [0.02, 0.72], end: [0.38, 0.96]}

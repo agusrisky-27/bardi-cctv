@@ -170,6 +170,7 @@ class VideoAnalyticsPipeline:
         analytics.gender_now, analytics.age_now = self.gender.current, self.age.current  # per table session (#10)
         if self.staff.available:
             analytics.staff_votes, analytics.staff_forget = self.staff.share, self.staff.pop
+            analytics.staff_recent, analytics.staff_merge = self.staff.recent_share, self.staff.merge
         self.security = Security(self.config.security, analytics.storage)
         if self.cleaning_windows:
             self.cleaning = CleaningWatch([Window.parse(w) for w in self.cleaning_windows], storage, self.security.sender,

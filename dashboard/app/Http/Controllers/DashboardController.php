@@ -170,10 +170,17 @@ class DashboardController extends Controller
         $row = DB::table('live_status')->where('id', $cam)->first();
         $age = $row ? CarbonImmutable::parse($row->updated_at)->diffInSeconds(CarbonImmutable::now(), true) : null;
 
+        $counts = json_decode($row?->counts_json ?? '[]', true) ?: [];
+        $guestsNow = $row === null ? null : ($counts['guests_now'] ?? max(0, (int) $row->people_now - (int) ($counts['staff_now'] ?? 0)));
+        if ($row !== null && ! array_key_exists('guests_now', $counts)) {
+            $counts['guests_now'] = $guestsNow;
+        }
+
         return response()->json([
             'available' => $row !== null && $age <= config('rcis.live_stale_seconds'),
             'updated_at' => $row?->updated_at,
             'people_now' => $row?->people_now,
+            'guests_now' => $guestsNow,
             'tables_occupied' => $row?->tables_occupied,
             'tables_waiting_food' => $row?->tables_waiting_food,
             'count_in' => $row?->count_in,
@@ -181,7 +188,7 @@ class DashboardController extends Controller
             'fps' => $row?->fps,
             'tables' => json_decode($row?->tables_json ?? '[]', true) ?: [], // floor plan: name, status, box, guests
             // kitchen: empty_seconds; parking: {"motor": 2, ...}, slots, slot_used, full
-            'counts' => json_decode($row?->counts_json ?? '[]', true) ?: [],
+            'counts' => $counts,
             'engine_query' => $this->engineQuery(),
             'food_late_minutes' => (int) config('services.telegram.food_late_minutes', 20), // same limit as the Telegram alert
         ]);

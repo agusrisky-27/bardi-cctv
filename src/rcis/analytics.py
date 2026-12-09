@@ -38,6 +38,8 @@ FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still t
 CROWD_IOU = 0.3  # person box this much on top of another one: whose uniform the waiter box shows is unclear
 # Staff classifier votes per track (models/staff_classifier, PEKERJAAN.md T2.2/T2.4): mean probability of 'staf'
 STAFF_MIN_VOTES, STAFF_VOTE_ON, STAFF_VOTE_OFF, STAFF_VOTE_HOLD = 3, 0.75, 0.3, 0.5
+STAFF_LOCK_VOTES, STAFF_LOCK_PROB = 5, 0.85  # upright confident staff lock: stays PELAYAN when crouching / at tables
+STAFF_HANDOFF_SECONDS = 6.0  # counter/pillar exit handoff window for an active staff track
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
@@ -83,6 +85,7 @@ class TrackState:
     waiter_rounds: Deque[Tuple[float, bool]] = field(default_factory=deque)  # (t, waiter box) over the last WAITER_LOCK_SECONDS
     tables_visited: Set[str] = field(default_factory=set)
     is_staff: bool = False  # staff place (sticky) or waiter detector (share over the whole visit)
+    staff_locked: bool = False  # sticky high-confidence staff lock (survives crouching, back views, long table stops)
     staff_place: bool = False  # sticky: was in a staff zone (kitchen/bar) or stopped at many tables
     waiter_lock: bool = False  # sticky unless the staff classifier clearly says guest: waiter box >= 80% of rounds for 5 s
     gender: Tuple[Optional[str], Optional[float]] = (None, None)  # votes of tracker IDs merged into this one
@@ -98,24 +101,34 @@ COL_NAMES = {1: [""], 2: ["kiri", "kanan"], 3: ["kiri", "tengah", "kanan"]}
 
 
 def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes: int, prob: float,
-                   was_staff: bool, has_sat: bool = False, classifier_on: bool = False) -> bool:
-    """Staff or guest from three layers (PEKERJAAN.md T2.4). place = staff zone / many tables (behaviour, always wins);
-    votes/prob = staff classifier on this track's crops; waiter_lock / waiter_share = the 'waiter' detector box.
-    Strict sticky rule (user 7 Des 2026): keep confirmed staff unless prob <= STAFF_VOTE_OFF; block promotion after
-    sitting >= GUEST_SAT_SECONDS (has_sat); require classifier >= 0.75 or non-doubted waiter signal."""
+                   was_staff: bool, has_sat: bool = False, classifier_on: bool = False,
+                   locked: bool = False) -> bool:
+    """Staff or guest from three layers (PEKERJAAN.md T2.4).
+    Once locked=True (earned from >= STAFF_LOCK_VOTES upright votes >= STAFF_LOCK_PROB while not seated), stays True
+    through brief back-views/table stops, unless has_sat=True (>= 60s at one table) or clear guest votes (prob <= 0.30).
+    When classifier_on=True, decides from classifier votes (+ inner staff zone unless classifier says clear guest).
+    When classifier_on=False, falls back to baseline rules."""
+    sure = votes >= STAFF_MIN_VOTES
+    if classifier_on:
+        if place and not (sure and prob <= STAFF_VOTE_OFF):
+            return True
+        if has_sat:
+            return False
+        if locked and not (votes >= STAFF_LOCK_VOTES and prob <= STAFF_VOTE_OFF):
+            return True
+        if not sure:
+            return was_staff
+        return prob >= STAFF_VOTE_ON or (was_staff and prob >= STAFF_VOTE_HOLD)
     if place:
         return True
-    sure = votes >= STAFF_MIN_VOTES
+    if has_sat:
+        return False
     if sure and prob <= STAFF_VOTE_OFF:
         return False  # issue #3: a dark-dress guest scored 0.9 as 'waiter' by the detector
-    if has_sat and not was_staff:
-        return False
     if waiter_lock and (not sure or prob >= STAFF_VOTE_HOLD):
         return True
     if sure and (prob >= STAFF_VOTE_ON or (was_staff and prob >= STAFF_VOTE_HOLD)):
         return True
-    if classifier_on and not sure:
-        return was_staff  # wait for STAFF_MIN_VOTES before brief waiter_share flashes PELAYAN on a guest
     return waiter_share and (not sure or prob >= STAFF_VOTE_HOLD)
 
 
@@ -215,7 +228,9 @@ class RestaurantAnalytics:
         self.age_now: Optional[Callable[[int], Tuple[Optional[str], Optional[float]]]] = None
         self._final_labels: Dict[int, Tuple[Optional[str], Optional[str]]] = {}  # tid -> (gender, age) of a closed visit
         self.staff_votes: Optional[Callable[[int], Tuple[int, float]]] = None  # staff GenderVoter.share: (votes, P(staf))
+        self.staff_recent: Optional[Callable[[int, int], Tuple[int, float]]] = None  # last N votes (ID-swap guard)
         self.staff_forget: Optional[Callable[[int], object]] = None  # staff GenderVoter.pop: frees the votes
+        self.staff_merge: Optional[Callable[[int, int], object]] = None  # staff GenderVoter.merge on _relink
         self._food_seen: Dict[str, float] = {}
         self._food_last: Dict[str, float] = {}  # table -> last round a plate was seen on it
         self._staff_gone: List[Tuple[float, np.ndarray]] = []  # (last seen, box) of staff tracks that disappeared
@@ -283,9 +298,9 @@ class RestaurantAnalytics:
                         r.popleft()  # keep one round at or before the window start: covered = t - r[0][0]
                 st.staff_place = (
                     st.staff_place
-                    or 0 < self.cfg.staff_min_tables <= len(st.tables_visited)
                     or any(z.kind == "staff" and z.name in st.zones for z in self.zones)
                 )
+                many_tables = 0 < self.cfg.staff_min_tables <= len(st.tables_visited) and not st.has_sat
                 st.waiter_lock = st.waiter_lock or (
                     (t - st.waiter_rounds[0][0] >= WAITER_LOCK_SECONDS if st.waiter_rounds else False)
                     and sum(h for _, h in st.waiter_rounds) >= WAITER_LOCK_SHARE * len(st.waiter_rounds))
@@ -295,9 +310,21 @@ class RestaurantAnalytics:
                          and st.waiter_checks >= 2 * self.cfg.staff_waiter_hits  # seen long enough: not a guest passing the counter
                          and st.waiter_hits >= self.cfg.staff_waiter_ratio * st.waiter_checks)
                 votes, prob = self.staff_votes(tid) if self.staff_votes else (0, 0.0)
-                st.is_staff = staff_decision(place=st.staff_place, waiter_lock=st.waiter_lock, waiter_share=share,
+                if st.staff_locked and self.staff_recent is not None:
+                    rn, rp = self.staff_recent(tid, STAFF_LOCK_VOTES)
+                    if rn >= STAFF_LOCK_VOTES and rp <= STAFF_VOTE_OFF:
+                        st.staff_locked = False  # recent upright votes clearly say guest (ID swap when passing)
+                        votes, prob = rn, rp
+                at_table_long = any(
+                    z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= self.cfg.sitting_min_seconds
+                    for z in self.zones)
+                if not st.has_sat and not at_table_long and votes >= STAFF_LOCK_VOTES and prob >= STAFF_LOCK_PROB:
+                    st.staff_locked = True
+                clf_on = self.staff_votes is not None
+                place = st.staff_place if clf_on else (st.staff_place or many_tables)
+                st.is_staff = staff_decision(place=place, waiter_lock=st.waiter_lock, waiter_share=share,
                                              votes=votes, prob=prob, was_staff=st.is_staff, has_sat=st.has_sat,
-                                             classifier_on=self.staff_votes is not None)
+                                             classifier_on=clf_on, locked=st.staff_locked)
                 for door, crossed_in, crossed_out in crossings:
                     if crossed_in[i] or crossed_out[i]:
                         way = "in" if crossed_in[i] else "out"
@@ -345,32 +372,44 @@ class RestaurantAnalytics:
         st = self.tracks.pop(holder)
         if holder in current:  # both boxes visible: the borrower is someone else, starting when it was born
             self.tracks[holder] = TrackState(first_t=since, last_t=st.last_t, entry_side=st.entry_side)
+        elif self.staff_merge:
+            self.staff_merge(holder, tid)
         return st
 
     def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int],
                 box: Optional[np.ndarray] = None) -> Optional[TrackState]:
-        """Tracker ID switch (occlusion, arms raised): give the new ID the state of the nearest just-lost
-        track, so one person stays one visit with one entry side, dwell time and sitting timer."""
+        """Tracker ID switch (occlusion, arms raised, or staff stepping out from behind a counter): give the new ID
+        the state of the nearest just-lost track, so one person stays one visit and staff keep their votes/lock."""
         if self.cfg.relink_max_distance <= 0:
             return None
         best, best_d = None, self.cfg.relink_max_distance * self.h
+        upright_new = box is not None and (box[3] - box[1]) >= 1.3 * max(box[2] - box[0], 1.0)
         for old, st in self.tracks.items():  # lost tracks stay here until visit_timeout_seconds
             if old in current or not st.history:
                 continue
             same_spot = box is not None and st.box is not None and \
                 float(sv.box_iou_batch(box[None], st.box[None])[0, 0]) >= SAME_SPOT_IOU
-            if t - st.last_t > RELINK_MAX_SECONDS and not same_spot:
+            staff_exit = st.staff_place and st.is_staff and upright_new and t - st.last_t <= STAFF_HANDOFF_SECONDS
+            if t - st.last_t > RELINK_MAX_SECONDS and not same_spot and not staff_exit:
                 continue  # lost long ago: someone appearing there now is a new person
-            if box is not None and st.box is not None and \
-                    not 0.6 <= (box[3] - box[1]) / max(st.box[3] - st.box[1], 1e-6) <= 1.67:
-                continue  # much bigger or smaller: another person (e.g. guest near the camera vs waiter far away)
+            if box is not None and st.box is not None:
+                ratio = (box[3] - box[1]) / max(st.box[3] - st.box[1], 1e-6)
+                hi = 2.6 if staff_exit else 1.67  # stepping out from behind bar counter reveals hidden legs (~2x taller)
+                lo = 0.5 if staff_exit else 0.6
+                if not lo <= ratio <= hi:
+                    continue
             d = float(np.hypot(st.history[-1][1] - x, st.history[-1][2] - y))
+            if staff_exit and box is not None and st.box is not None:
+                head_d = float(np.hypot(0.5 * (st.box[0] + st.box[2]) - 0.5 * (box[0] + box[2]), st.box[1] - box[1]))
+                d = min(d, head_d)
             if d <= best_d:
                 best, best_d = old, d
         if best is None:
             return None
         st = self.tracks.pop(best)
         self._lent[best] = (tid, t)
+        if self.staff_merge:
+            self.staff_merge(best, tid)
         for attr in ("gender", "age"):
             lookup = getattr(self, f"{attr}_lookup")
             vote = lookup(best) if lookup else (None, None)  # frees the old ID's votes
@@ -409,8 +448,11 @@ class RestaurantAnalytics:
             for z in self.zones)
         if st.sitting:
             st.sat_in.update(z.name for z in self.zones if z.kind == "table" and z.name in st.zones)
+        if not st.staff_place:
             st.has_sat |= any(z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= GUEST_SAT_SECONDS
                               for z in self.zones)
+        if st.has_sat:
+            st.staff_locked = False
 
     def live_summary(self) -> dict:
         """Current state for the web dashboard (people now, door counts, zone occupancy, tables)."""
@@ -428,6 +470,7 @@ class RestaurantAnalytics:
             "zones": {z.name: sum(1 for st in seen if z.name in st.zones) for z in self.zones},
             "tables": tables,
             "counts": {  # R19 (dining CCTV only; kitchen/parking engines write their own counts)
+                "guests_now": sum(1 for st in seen if not st.is_staff),
                 "staff_now": sum(1 for st in seen if st.is_staff),
                 "staff_absent_seconds": round(self._now - self._staff_seen_t) if self._staff_seen_t is not None else 0,
             },

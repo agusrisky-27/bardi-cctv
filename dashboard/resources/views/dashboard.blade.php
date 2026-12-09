@@ -246,8 +246,12 @@
     @if ($cols)
     <section class="strip" data-live="strip" aria-label="Kondisi sekarang" style="--cols: {{ $cols }}">
       @if (in_array('R2', $f, true))
-        <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div><div class="hint">Tamu &amp; pelayan terlihat saat ini.</div></div>
-        @if ($staff)<div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan</div><div class="hint">Staf terlihat saat ini.</div></div>@endif
+        @if ($staff)
+          <div style="--c: var(--basil)"><div class="v num" data-live="guests_now">-</div><div class="l"><i></i>Tamu di ruangan</div><div class="hint">Tamu terlihat di ruangan saat ini.</div></div>
+          <div style="--c: var(--plum, #8b5cf6)"><div class="v num" data-live="staff_now">-</div><div class="l"><i></i>Pelayan di ruangan</div><div class="hint">Pelayan terlihat di ruangan saat ini.</div></div>
+        @else
+          <div><div class="v num" data-live="people_now">-</div><div class="l">Orang di dalam</div><div class="hint">Tamu &amp; pelayan terlihat saat ini.</div></div>
+        @endif
       @endif
       @if (in_array('P8', $f, true))
         <div><div class="v num" data-live="veh_motor">-</div><div class="l">Motor</div></div>
@@ -515,6 +519,7 @@ async function loadLive() {
     part(p, 'strip')?.classList.toggle('stale', !on);
     setText(p, 'people_now', on ? (l.people_now ?? 0) : '-');
     setText(p, 'staff_now', on ? ((l.counts || {}).staff_now ?? 0) : '-');
+    setText(p, 'guests_now', on ? (l.guests_now ?? (l.counts || {}).guests_now ?? Math.max(0, (l.people_now ?? 0) - ((l.counts || {}).staff_now ?? 0))) : '-');
     const occ = part(p, 'tables_occupied');
     if (occ) occ.innerHTML = !on ? '-' : total ? `${l.tables_occupied ?? 0}<small>/${total}</small>` : (l.tables_occupied ?? 0);
     const veh = l.counts || {};  // kitchen / parking CCTV numbers (counts_json)

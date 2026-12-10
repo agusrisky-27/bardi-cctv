@@ -99,6 +99,8 @@ class AnalyticsConfig(BaseModel):
     staff_min_tables: int = Field(default=3, ge=0)  # visits this many tables = staff, not customer; 0 = off
     staff_waiter_hits: int = Field(default=2, ge=1)  # waiter-detector overlaps before a track is staff
     staff_waiter_ratio: float = Field(default=0.6, ge=0.0, le=1.0)  # ...and in at least this share of detector rounds
+    staff_vote_on: float = Field(default=0.75, ge=0.0, le=1.0)  # per-camera staff classifier promotion threshold
+    staff_vote_hold: float = Field(default=0.50, ge=0.0, le=1.0)  # hysteresis hold threshold once promoted
     food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
     # Kitchen CCTV (rcis.kitchen): plates on the pass counter, empty kitchen in opening hours
     kitchen_empty_minutes: float = Field(default=5.0, ge=0.0)  # D2 alert: nobody in the kitchen this long while open (0 = off)

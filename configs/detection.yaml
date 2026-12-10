@@ -73,6 +73,7 @@ models:
   food_conf: 0.20                      # plates only (tables keep restaurant_conf): A5 12 Jul, 220 of 898 on-table plates scored 0.15-0.35
   waiter_conf: 0.50                    # waiters only: A5 12 Jul, a guest in a long dress scored 0.38-0.46; real waiters < 0.5 in 7 of 889 rounds
   restaurant_every_n: 3                # run every 3rd processed frame
+  table_crop_max: 2                    # crop-zoom up to 2 waiting tables per round so far/small plates are detected
   food_classes: ["plate_food"]
   waiter_classes: ["waiter"]
   table_classes: ["table"]

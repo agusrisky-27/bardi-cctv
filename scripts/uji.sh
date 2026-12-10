@@ -152,7 +152,7 @@ if [ "${1:-}" = "demo" ]; then  # CCTV 2-4 in the background, CCTV 1 in front; -
     [ -e "${DEMO[$((n - 1))]}" ] || continue
     STAFF_ARGS=()
     if [ "$n" = "2" ] && { [ -e models/staff_socialmonkey.mlpackage ] || [ -e models/staff_socialmonkey.pt ]; }; then
-      STAFF_ARGS=(--staff-model models/staff_socialmonkey.mlpackage --staff-imgsz 224)
+      STAFF_ARGS=(--staff-model models/staff_socialmonkey.mlpackage --staff-imgsz 224 --staff-vote-on 0.55)
     fi
     PYTHONPATH=src .venv/bin/python -m rcis.cli --camera "$n" --video "${DEMO[$((n - 1))]}" ${LOOP[@]+"${LOOP[@]}"} --realtime --stride 3 --web \
       --zones "${DEMO_ZONES[$((n - 1))]}" ${STAFF_ARGS[@]+"${STAFF_ARGS[@]}"} >"$R/cctv$n.log" 2>&1 &

@@ -62,6 +62,17 @@ def test_active_classifier_decides_purely_without_waiter_or_place_overrides():
     assert not d(votes=3, prob=0.8, sat=True, was=True, clf=True)
 
 
+def test_per_camera_staff_vote_on_threshold_detects_far_uniform(tmp_path):
+    a = _make(tmp_path)
+    a.staff_votes = lambda tid: (4, 0.58)
+    a.update(_det(1, 200, 300), 1.0)
+    assert not a.tracks[1].is_staff  # default 0.75: 0.58 is not staff
+    a.cfg.staff_vote_on = 0.55
+    a.cfg.staff_vote_hold = 0.40
+    a.update(_det(1, 200, 300), 2.0)
+    assert a.tracks[1].is_staff
+
+
 def test_locked_staff_stays_staff_while_tentative_staff_demotes_after_sitting(tmp_path):
     assert d(votes=6, prob=0.40, sat=False, was=True, clf=True, locked=True)
     assert not d(votes=6, prob=0.40, sat=True, was=True, clf=True, locked=True)

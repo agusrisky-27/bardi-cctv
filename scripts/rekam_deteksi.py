@@ -33,6 +33,9 @@ def main() -> int:
     ap.add_argument("--max-frames", type=int, default=0)
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--sleep", type=float, default=0.0, help="pause per frame (s): less heat")
+    ap.add_argument("--zones", default=None, help="override analytics.zones_path (e.g. configs/zones_cctv2.yaml)")
+    ap.add_argument("--staff-model", default=None, help="override models.staff_path")
+    ap.add_argument("--staff-imgsz", type=int, default=None, help="override models.staff_input_size")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     if (ROOT / "data" / "eval") not in out.parents:
@@ -43,6 +46,12 @@ def main() -> int:
     config = AppConfig.load(detection_config_path=args.detection_config)
     config.camera.source_type = "file"
     config.camera.file.path = args.source
+    if args.zones:
+        config.analytics.zones_path = args.zones
+    if args.staff_model:
+        config.models.staff_path = args.staff_model
+    if args.staff_imgsz:
+        config.models.staff_input_size = args.staff_imgsz
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
     p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
 

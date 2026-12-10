@@ -113,6 +113,11 @@ def parse_args() -> argparse.Namespace:
         help="Input size for --staff-model (e.g. 224 for Social Monkey black-shirt logo)",
     )
     parser.add_argument(
+        "--staff-vote-on",
+        type=float,
+        help="Staff classifier promotion threshold for this camera (e.g. 0.55 for far black-shirt uniforms)",
+    )
+    parser.add_argument(
         "--web",
         action="store_true",
         help="Serve live video and alert photos for the Laravel dashboard at http://127.0.0.1:PORT",
@@ -169,6 +174,9 @@ def main() -> int:
         config.models.staff_path = args.staff_model
     if args.staff_imgsz:
         config.models.staff_input_size = args.staff_imgsz
+    if args.staff_vote_on is not None:
+        config.analytics.staff_vote_on = args.staff_vote_on
+        config.analytics.staff_vote_hold = min(config.analytics.staff_vote_hold, round(max(0.35, args.staff_vote_on - 0.15), 2))
 
     if args.loop:
         config.camera.file.loop = True

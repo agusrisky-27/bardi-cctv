@@ -110,3 +110,6 @@ data/unggahan_roboflow/
 
 # PEKERJAAN.md B9: gold set + detection recordings (guest positions), never in git
 data/eval/
+
+# Salinan untuk unggah ke Drive tim: video tamu + model, jangan pernah masuk repo publik
+data/siap_upload_drive/

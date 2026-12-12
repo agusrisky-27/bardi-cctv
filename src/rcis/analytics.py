@@ -151,6 +151,26 @@ def _covers(people: np.ndarray, hidden: np.ndarray) -> np.ndarray:
     return (ix * iy / area[None, :] >= 0.5).any(axis=1)
 
 
+def _one_per_body(boxes: Dict[int, Optional[np.ndarray]]) -> List[int]:
+    """IDs left after dropping a box that lies inside a bigger one of nearly the same width: one body with two boxes
+    (whole + legs hidden by the table; replay 12 Jul meja_8). A guest seated behind shows only partly inside (~75%)."""
+    def area(b):
+        return 0.0 if b is None else float((b[2] - b[0]) * (b[3] - b[1]))
+    keep: List[int] = []
+    for tid in sorted(boxes, key=lambda k: -area(boxes[k])):
+        b = boxes[tid]
+        if b is None or not any(_same_body(b, boxes[k]) for k in keep if boxes[k] is not None):
+            keep.append(tid)
+    return [tid for tid in boxes if tid in keep]
+
+
+def _same_body(small: np.ndarray, big: np.ndarray) -> bool:
+    ix = max(0.0, min(small[2], big[2]) - max(small[0], big[0]))
+    iy = max(0.0, min(small[3], big[3]) - max(small[1], big[1]))
+    inside = ix * iy / max(float((small[2] - small[0]) * (small[3] - small[1])), 1.0)
+    return inside >= 0.9 and (small[2] - small[0]) >= 0.6 * (big[2] - big[0])
+
+
 def _waiter_owner(people: np.ndarray, waiters: np.ndarray) -> np.ndarray:
     """Per person: owns a 'waiter' box this round. Each waiter box goes to ONE person: among the people whose box
     holds >= WAITER_INSIDE of it, the best IoU. The detector often boxes only the upper body (IoU with the full
@@ -627,7 +647,9 @@ class RestaurantAnalytics:
                 continue
             seated = {tid: st for tid, st in self.tracks.items() if st.sitting and z.name in st.zones}
             sitters = list(seated.values())  # lost IDs too: an occluded guest still occupies the table
-            in_view = [tid for tid, st in seated.items() if t - st.last_t <= PARTY_SEEN_SECONDS]
+            # at this table when last seen: a state relinked to someone away from it stays "in" the zone for the grace
+            in_view = _one_per_body({tid: st.box for tid, st in seated.items()
+                                     if t - st.last_t <= PARTY_SEEN_SECONDS and st.zone_last.get(z.name) == st.last_t})
             sess = self.table_sessions.get(z.name)
             if sitters:
                 self._cleaning.pop(z.name, None)  # guests (back) at the table: not waiting to be cleaned

@@ -578,7 +578,7 @@ async function loadStats() {
       put('table_use', s.table_use == null ? '-' : `${s.table_use}<small>×</small>`);
       put('visitors', esc(s.visitors));
       if ($('visitors_label')) $('visitors_label').title = s.visitors_source === 'pintu'  // door line = exact; else estimate
-        ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.' : 'Perkiraan dari jejak orang (belum ada garis pintu). Staf tidak dihitung.';
+        ? 'Dihitung saat melewati garis pintu. Staf tidak dihitung.' : 'Tamu yang duduk di meja (belum ada garis pintu). Staf tidak dihitung.';
       put('food_wait', dur(s.avg_food_wait_seconds));
       put('cleaned', dur(s.avg_clean_seconds));
       put('food_served', esc(s.food.served));

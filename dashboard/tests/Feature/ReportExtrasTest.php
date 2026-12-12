@@ -18,15 +18,20 @@ class ReportExtrasTest extends TestCase
         DB::table('visits')->insert(['track_id' => 1, 'entered_at' => $at, 'role' => 'customer', 'age_est' => $age, 'gender_est' => $gender]);
     }
 
+    private function seated(string $at): void
+    {
+        DB::table('table_sessions')->insert(['table_zone' => 'meja_9', 'seated_at' => $at, 'party_size' => 1]);
+    }
+
     public function test_today_is_compared_with_the_same_weekday_last_week_up_to_the_same_time(): void
     {
         $now = CarbonImmutable::parse('2026-11-25 12:00:00');  // Wednesday noon
-        $this->guest('2026-11-25 10:00:00');
-        $this->guest('2026-11-25 11:00:00');
-        $this->guest('2026-11-25 11:30:00');
-        $this->guest('2026-11-18 10:00:00');  // last Wednesday, before noon: counted
-        $this->guest('2026-11-18 13:00:00');  // last Wednesday after noon: today has not got there yet
-        $this->guest('2026-11-24 10:00:00');  // yesterday: not the same weekday
+        $this->seated('2026-11-25 10:00:00');
+        $this->seated('2026-11-25 11:00:00');
+        $this->seated('2026-11-25 11:30:00');
+        $this->seated('2026-11-18 10:00:00');  // last Wednesday, before noon: counted
+        $this->seated('2026-11-18 13:00:00');  // last Wednesday after noon: today has not got there yet
+        $this->seated('2026-11-24 10:00:00');  // yesterday: not the same weekday
         DB::table('table_sessions')->insert([
             ['table_zone' => 'meja_1', 'seated_at' => '2026-11-25 10:00:00', 'wait_seconds' => 600],
             ['table_zone' => 'meja_1', 'seated_at' => '2026-11-18 10:00:00', 'wait_seconds' => 900],
@@ -42,8 +47,8 @@ class ReportExtrasTest extends TestCase
     public function test_seven_and_thirty_days_are_compared_with_the_period_before(): void
     {
         $now = CarbonImmutable::parse('2026-11-25 12:00:00');
-        $this->guest('2026-11-17 10:00:00');  // 8 days ago: in the 7 days before the last 7
-        $this->guest('2026-10-20 10:00:00');  // 36 days ago: in the 30 days before the last 30
+        $this->seated('2026-11-17 10:00:00');  // 8 days ago: in the 7 days before the last 7
+        $this->seated('2026-10-20 10:00:00');  // 36 days ago: in the 30 days before the last 30
         $s = app(StatsService::class);
 
         $this->assertSame(1, $s->stats('7d', $now)['previous']['visitors']);

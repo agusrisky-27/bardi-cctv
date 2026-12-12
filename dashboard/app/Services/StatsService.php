@@ -71,21 +71,21 @@ class StatsService
             $key = fn (?string $at) => substr((string) $at, 0, 10);
         }
         // Guests: counted at the door line when one is drawn (one person = one crossing, staff left out);
-        // otherwise estimated from track pieces, which an ID switch splits into two "visits".
+        // otherwise the guests seated at tables (party size): track pieces ("visits") double with every ID switch.
         $door = $in('line_crossings', 'crossed_at')->whereNotNull('door')->where('role', 'customer')->get(['direction', 'crossed_at']);
         $atDoor = $door->isNotEmpty();
-        $ins = $atDoor ? $door->where('direction', 'in')->countBy(fn ($c) => $key($c->crossed_at))
-            : $visits->countBy(fn ($v) => $key($v->entered_at));
         $perBucket = fn (Collection $rows, string $col) => array_map(fn ($l) => $rows->countBy(fn ($r) => $key($r->$col))->get($l, 0), $labels);
         $staff = $in('kitchen_staff', 'minute_at')->get(['minute_at', 'people_avg', 'people_max']);  // one row per minute
         $vehicles = $in('vehicle_crossings', 'crossed_at')->get(['vehicle', 'direction', 'crossed_at']);
         $passers = $in('passersby', 'passed_at')->get(['kind', 'passed_at', 'glanced', 'slowed', 'glance_known']);  // P10
-        $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
-            : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
         $allSessions = $in('table_sessions', 'seated_at')->get(['camera_id', 'table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds',
             'clean_seconds', 'food_arrived_at', 'composition']);
         $sessions = $allSessions->whereNotNull('party_size'); // the engine saves the party size as people sit down
+        $ins = $atDoor ? $door->where('direction', 'in')->countBy(fn ($c) => $key($c->crossed_at))
+            : $sessions->groupBy(fn ($r) => $key($r->seated_at))->map->sum('party_size');
+        $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
+            : $sessions->whereNotNull('left_at')->groupBy(fn ($r) => $key($r->left_at))->map->sum('party_size');
         // all CCTVs together: meja_1 of CCTV 1 and meja_1 of CCTV 2 are two tables
         $multi = ! $camera && $allSessions->pluck('camera_id')->unique()->count() > 1;
         $tableOf = fn ($s) => $multi ? "{$s->table_zone} (CCTV {$s->camera_id})" : $s->table_zone;
@@ -127,8 +127,8 @@ class StatsService
                 'age' => array_map(fn ($a) => $perHour(self::AGE_STORED[$a]), array_combine(self::AGES, self::AGES)),
                 'gender' => ['male' => $perHour(['male']), 'female' => $perHour(['female'])],
             ],
-            'visitors' => $atDoor ? $door->where('direction', 'in')->count() : $visits->count(),
-            'visitors_source' => $atDoor ? 'pintu' : 'jejak',
+            'visitors' => $atDoor ? $door->where('direction', 'in')->count() : $seatedPeople,
+            'visitors_source' => $atDoor ? 'pintu' : 'duduk',
             'peak_people' => $this->peak($visits),
             'avg_dwell_seconds' => round((float) $visits->avg('total_seconds'), 1),
             'gender' => ['male' => $male, 'female' => $female, 'unknown' => max(0, $seatedPeople - $male - $female)],

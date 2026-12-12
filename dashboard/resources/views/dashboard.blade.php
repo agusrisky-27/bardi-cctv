@@ -481,10 +481,10 @@ async function loadToday() {  // "Hari ini" strip: same numbers as Laporan > Har
       all('[data-today-mix="out"]').forEach(el => el.textContent = mix(pk.out));
       const put = (k, v) => all(`[data-today="${k}"]`).forEach(el => tween(el, v ?? 0));
       put('visitors', s.visitors); put('customers', s.customers); put('parties', s.parties);
-      // no door line yet: counted from people's tracks after they leave, so an estimate (an ID switch can count twice)
+      // no door line yet: guests seated at tables (party size), not track pieces (an ID switch counts twice)
       all('[data-today-hint="visitors"]').forEach(el => el.textContent = s.visitors_source === 'pintu'
         ? 'Lewat garis pintu sejak 00:00, tanpa pelayan.'
-        : 'Perkiraan sejak 00:00 (garis pintu belum digambar).');
+        : 'Tamu duduk di meja sejak 00:00 (garis pintu belum digambar).');
     } catch (e) { /* keep the last numbers */ }
   }
 }

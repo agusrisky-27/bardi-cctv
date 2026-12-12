@@ -112,6 +112,47 @@ def test_lost_id_of_a_guest_who_came_back_under_a_new_id_is_not_counted_twice(tm
     assert _session(a)[1] == 2
 
 
+def test_one_guest_with_two_ids_on_one_body_is_one_person(tmp_path):
+    # 12 Jul replay (meja_8): one seated guest got two boxes at once (whole body ID 26, legs-hidden-by-table ID 81),
+    # then the tracker swapped between them every second -> party 3 instead of 2.
+    a = _make(tmp_path, visit_timeout_seconds=60)
+    t = _feed_tables(a, T0)
+    guest, whole, cut = [560, 500, 640, 700], [690, 500, 780, 700], [692, 502, 755, 615]
+
+    def frame(t, *boxes):
+        a.update(sv.Detections(xyxy=np.array([b for _, b in boxes], dtype=float), confidence=np.full(len(boxes), 0.9),
+                               class_id=np.zeros(len(boxes), dtype=int), tracker_id=np.array([k for k, _ in boxes])), t)
+
+    for i in range(80):  # 40 s: both boxes at once
+        frame(t + i * 0.5, (3, guest), (26, whole), (81, cut))
+    for i in range(80, 160):  # 40 s: the tracker swaps between them every second
+        frame(t + i * 0.5, (3, guest), (26, whole) if (i // 2) % 2 == 0 else (81, cut))
+    a.update(sv.Detections.empty(), t + 80 + 125)
+    assert _session(a)[1] == 2
+
+
+def test_guest_state_handed_to_someone_away_from_the_table_does_not_count_there(tmp_path):
+    # 12 Jul replay (meja_8): the guest's extra ID 81 was relinked to a person far behind (ID 87, feet outside the
+    # table) while the guest went on as ID 26; 87 kept "sitting at meja_8" for the zone grace -> party 3 instead of 2.
+    a = _make(tmp_path, visit_timeout_seconds=60)
+    t = _feed_tables(a, T0)
+    guest, whole, cut, far = [560, 500, 640, 700], [690, 500, 780, 700], [692, 502, 755, 615], [765, 385, 795, 470]
+
+    def frame(t, *boxes):
+        a.update(sv.Detections(xyxy=np.array([b for _, b in boxes], dtype=float), confidence=np.full(len(boxes), 0.9),
+                               class_id=np.zeros(len(boxes), dtype=int), tracker_id=np.array([k for k, _ in boxes])), t)
+
+    for i in range(80):
+        frame(t + i * 0.5, (3, guest), (26, whole), (81, cut))
+    for i in range(80, 83):  # 81 gone; 1.5 s later a new ID far behind the table takes its state (zone grace 2 s)
+        frame(t + i * 0.5, (3, guest), (26, whole))
+    frame(t + 41.5, (3, guest), (26, whole), (87, far))
+    for i in range(84, 120):
+        frame(t + i * 0.5, (3, guest), (26, whole))
+    a.update(sv.Detections.empty(), t + 60 + 125)
+    assert _session(a)[1] == 2
+
+
 def test_waiter_does_not_count_in_party_size(tmp_path):
     a = _make(tmp_path)
     t = _feed_tables(a, T0)

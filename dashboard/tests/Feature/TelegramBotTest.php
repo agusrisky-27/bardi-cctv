@@ -205,6 +205,7 @@ class TelegramBotTest extends TestCase
     {
         DB::table('visits')->insert(['track_id' => 1, 'entered_at' => '2026-11-19 12:10:00', 'exited_at' => '2026-11-19 12:50:00',
             'total_seconds' => 2400, 'role' => 'customer']);
+        DB::table('table_sessions')->insert(['table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:12:00', 'party_size' => 1]);
         $this->live('2026-11-19 17:29:00');
         $bot = $this->bot();
         $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 17:29:00')));

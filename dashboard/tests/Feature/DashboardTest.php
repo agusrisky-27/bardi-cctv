@@ -87,8 +87,9 @@ class DashboardTest extends TestCase
         $this->visit('2026-11-08 10:00:00', '2026-11-08 10:05:00');
         // gender per table session (issue #10): the guest who came back is not counted twice
         DB::table('table_sessions')->insert([
-            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-09 08:05:00', 'party_size' => 2, 'composition' => '{"male":1,"female":1}'],
-            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-09 10:05:00', 'party_size' => 1, 'composition' => '{"male":1}'],
+            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-09 08:05:00', 'left_at' => '2026-11-09 09:00:00', 'party_size' => 2, 'composition' => '{"male":1,"female":1}'],
+            ['table_zone' => 'meja_2', 'seated_at' => '2026-11-09 10:05:00', 'left_at' => '2026-11-09 11:00:00', 'party_size' => 1, 'composition' => '{"male":1}'],
+            ['table_zone' => 'meja_1', 'seated_at' => '2026-11-08 10:01:00', 'left_at' => '2026-11-08 10:05:00', 'party_size' => 1, 'composition' => null],
         ]);
 
         $s = app(StatsService::class)->stats('today', $now);
@@ -97,7 +98,7 @@ class DashboardTest extends TestCase
         $this->assertSame(2, $s['peak_people']); // 08:30-08:40 two people at once
         $this->assertSame(['male' => 2, 'female' => 1, 'unknown' => 0], $s['gender']);  // 3 seated guests
         $this->assertSame(2, $s['series']['in'][8]);
-        $this->assertSame([1, 1, 0, 1], array_slice($s['series']['out'], 8, 4)); // 08:40, 09:00, -, 11:00
+        $this->assertSame([0, 2, 0, 1], array_slice($s['series']['out'], 8, 4)); // guests leaving their table: 09:00, 11:00
         $this->assertSame(['kiri' => 2, 'depan' => 1], $s['entry_sides']->all());
         $this->assertArrayNotHasKey('laptop', $s);
         $this->assertSame(1, app(StatsService::class)->stats('yesterday', $now)['visitors']);
@@ -110,7 +111,11 @@ class DashboardTest extends TestCase
         foreach (range(1, 10) as $i) {  // ten track pieces (ID switches) of fewer people
             $this->visit('2026-11-09 12:00:00', '2026-11-09 12:00:20');
         }
-        $this->assertSame('jejak', app(StatsService::class)->stats('today', $now)['visitors_source']);
+        $this->tableSession('2026-11-09 12:01:00', '2026-11-09 12:40:00', 3, 'ruangan', null);
+        $s = app(StatsService::class)->stats('today', $now);
+        $this->assertSame('duduk', $s['visitors_source']);  // no door line: guests seated at tables, not track pieces
+        $this->assertSame(3, $s['visitors']);
+        $this->assertSame(3, $s['series']['in'][12]);
         DB::table('line_crossings')->insert([
             ['track_id' => 1, 'direction' => 'in', 'role' => 'customer', 'door' => 'pintu', 'crossed_at' => '2026-11-09 12:00:00'],
             ['track_id' => 2, 'direction' => 'in', 'role' => 'customer', 'door' => 'pintu', 'crossed_at' => '2026-11-09 12:01:00'],

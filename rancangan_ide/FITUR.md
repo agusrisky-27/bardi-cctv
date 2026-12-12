@@ -86,7 +86,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
 2. **R1**: Pengunjung hari ini: semua orang yang masuk sejak 00:00, termasuk yang tidak duduk (2 Des)
    1. Status: Jalan, **perkiraan**
    2. Tampil di: Beranda saja (bukan Laporan/PDF/Excel)
-   3. Catatan: Tanpa garis pintu = dari jejak orang (`visits`), tercatat setelah orang keluar, ganti ID > 20 dtk bisa dobel; garis pintu (`draw_zones.py`) = hitungan pintu, langsung. Reset otomatis 00:00
+   3. Catatan: Tanpa garis pintu = tamu yang duduk di meja (jumlah `party_size`, sejak 12 Des; jejak `visits` dobel ±2× karena ganti ID); garis pintu (`draw_zones.py`) = hitungan pintu, langsung, harus di pintu masuk asli. Reset otomatis 00:00
 3. **R3**: Masuk dan keluar per pintu
    1. Status: Sebagian
    2. Tampil di: Laporan

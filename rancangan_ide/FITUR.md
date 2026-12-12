@@ -174,7 +174,7 @@ Piring di meja saji (D3, D4, D5) dihapus 6 Des 2026 (keputusan Risky, tanpa vide
 
 ### 2.4 Parkiran
 
-CCTV "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, motor, bus, truk), lebih bagus untuk kamera rendah/dekat. Untuk kamera tinggi yang melihat ke bawah, isi `parking_model_path: models/vehicle_detector.pt` di `configs/detection.yaml`. Semua baru diuji dengan video, belum dengan kamera parkir asli.
+CCTV "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, motor, bus, truk), lebih bagus untuk kamera rendah/dekat. Untuk kamera tinggi yang melihat ke bawah, kembalikan `models/backup/vehicle_detector_2026-11-20_tidak_dipakai.pt` ke `models/vehicle_detector.pt` (dipindah ke backup 12 Des karena tidak dipakai), lalu isi `parking_model_path: models/vehicle_detector.pt` di `configs/detection.yaml`. Semua baru diuji dengan video, belum dengan kamera parkir asli.
 
 1. **P1**: Mobil dan motor masuk/keluar per jam
    1. Status: Jalan

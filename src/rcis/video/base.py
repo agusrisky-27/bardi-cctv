@@ -18,17 +18,12 @@ class VideoMetadata:
     total_frames: int
     source_uri: str
 
-    @property
-    def aspect_ratio(self) -> float:
-        return self.width / self.height if self.height > 0 else 0.0
-
 
 @dataclass
 class FrameData:
     frame_index: int
     timestamp_sec: float
     frame: np.ndarray
-    is_valid: bool = True
     wall_time: Optional[float] = None  # real clock of this frame (DVR clip folder); None = start time + timestamp_sec
     notice: Optional[str] = None  # text drawn on the video, e.g. a DVR gap that was skipped
 

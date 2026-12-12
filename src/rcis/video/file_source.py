@@ -110,7 +110,6 @@ class FileVideoSource(BaseVideoSource):
             frame_index=self._current_frame_index,
             timestamp_sec=timestamp_sec,
             frame=frame,
-            is_valid=True,
         )
         self._current_frame_index += 1
         return frame_data

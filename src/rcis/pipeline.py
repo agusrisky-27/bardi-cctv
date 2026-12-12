@@ -282,9 +282,7 @@ class VideoAnalyticsPipeline:
             cv2.putText(annotated_frame, frame_data.notice, (x, 30 + th), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (255, 255, 255), 2)
         vis_ms = (time.perf_counter() - t_vis_start) * 1000.0
 
-        # Record latencies into profiler (decode_ms is passed as 0 or measured in loop)
         self.profiler.record_stage(
-            decode_ms=0.0,
             inference_ms=det_ms,
             tracking_ms=track_ms,
             render_ms=vis_ms,
@@ -360,7 +358,6 @@ class VideoAnalyticsPipeline:
                         self.analytics.recalibrate()
                         logger.info("Kenali ulang meja: meja dibangun ulang dari beberapa detik berikutnya.")
 
-                t_decode_start = time.perf_counter()
                 annotated_frame, tracked_detections = self.process_frame(frame_data)
 
                 if writer is not None:

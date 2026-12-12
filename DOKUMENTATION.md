@@ -653,3 +653,9 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
    7. Backup ikut tabel `cameras`, ditulis ke `.tmp` dulu (backup gagal tidak merusak file hari itu); CCTV 2–4 mengirim baris tertunda saat dimatikan.
    8. Bagian R1 di CSV yang tidak pernah jalan dihapus.
    9. Diuji: 213 test Python + 74 test Laravel lulus (9 test baru, semua gagal dulu sebelum perbaikan). Belum diuji dengan mesin + Telegram asli.
+14. **Model umum `umum_restaurant` (orang + piring, dilatih Colab 12 Des) diekspor, belum dipakai mesin:**
+   1. `models/umum_restaurant.pt` + `models/umum_restaurant.mlpackage` (CoreML 960 FP16). Kelasnya hanya `person` dan `plate_food`, tanpa `table` dan `waiter`, jadi `restaurant_detector` tetap dibutuhkan untuk meja sampai `khusus_meja` ada.
+   2. Banding cepat tanpa label benar (45 frame tengah klip, orang ≥ 0,35, piring ≥ 0,20): Baba Bistro A5 12 Jul orang 153 kotak (conf 0,764) vs `person_detector` 144 (0,816), piring 4 vs 4; Social Monkey ch14 orang 113 vs 111, piring 27 vs 27. Hampir sama, belum ada bukti lebih baik.
+   3. Belum dipasang di `configs/detection.yaml`: ganti detektor orang = ID track berubah = label gold set 12 Jul (per ID) harus diulang.
+   4. `vehicle_detector.*` (tidak dipakai, `parking_model_path: ""`) dipindah ke `models/backup/vehicle_detector_2026-11-20_tidak_dipakai.*`.
+15. **Kode mati dihapus (dicek vulture + grep, 44 baris):** waktu decode profiler yang selalu 0, `aspect_ratio`, `FrameData.is_valid`, variabel `CLIPS_ZIP`/`CLIPS_DIR` di `ambil_data.py`, setting `half_precision`, `tracker_type`, `minimum_consecutive_frames` (tidak pernah dibaca). `xywh` di `byte_tracker.py` dipertahankan (dibaca BYTETracker ultralytics). Tidak ada file Python/PHP/view yang tidak terpakai. 213 test Python lulus.

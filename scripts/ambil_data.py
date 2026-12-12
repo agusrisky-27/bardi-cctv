@@ -29,7 +29,6 @@ CLIPS_ZIPS = {
     "cctv1_ruang_makan.zip": "data/videos/bababistro/Floor_utama_A5_12",
     "cctv2_socialmonkey.zip": "data/videos/socialmonkey_ch14",
 }
-CLIPS_ZIP, CLIPS_DIR = "cctv1_ruang_makan.zip", "data/videos/bababistro/Floor_utama_A5_12"
 
 
 def place(downloaded: Path, root: Path) -> list:

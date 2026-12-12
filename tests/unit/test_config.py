@@ -22,7 +22,6 @@ def test_default_config_instantiation():
     assert config.detection.model_name == "yolo11n.pt"
     assert config.detection.confidence_threshold == 0.35
     assert config.detection.target_classes == [0]
-    assert config.tracking.tracker_type == "bytetrack"
     assert config.visualization.show_bounding_boxes is True
 
 

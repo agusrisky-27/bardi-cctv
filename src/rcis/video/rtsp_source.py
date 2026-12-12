@@ -146,7 +146,6 @@ class RTSPSource(BaseVideoSource):
             frame_index=self._current_frame_index,
             timestamp_sec=time.time() - (self._start_time or time.time()),
             frame=frame,
-            is_valid=True,
         )
         self._current_frame_index += 1
         return frame_data

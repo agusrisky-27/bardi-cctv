@@ -90,7 +90,6 @@ class WebcamSource(BaseVideoSource):
             frame_index=self._current_frame_index,
             timestamp_sec=elapsed,
             frame=frame,
-            is_valid=True,
         )
         self._current_frame_index += 1
         return frame_data

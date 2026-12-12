@@ -53,16 +53,13 @@ class DetectionConfig(BaseModel):
     confidence_threshold: float = Field(default=0.35, ge=0.0, le=1.0)
     iou_threshold: float = Field(default=0.50, ge=0.0, le=1.0)
     input_size: int = Field(default=640, ge=320, le=1920)
-    half_precision: bool = False
-    parking_model_path: str = ""  # parking CCTV: "" = YOLO bawaan vehicles, or models/vehicle_detector.pt
+    parking_model_path: str = ""  # parking CCTV: "" = YOLO bawaan vehicles, or models/backup/vehicle_detector_2026-11-20_tidak_dipakai.pt
 
 
 class TrackingConfig(BaseModel):
-    tracker_type: Literal["bytetrack"] = "bytetrack"
     track_activation_threshold: float = Field(default=0.30, ge=0.0, le=1.0)
     lost_track_buffer_frames: int = Field(default=30, ge=1, le=300)
     minimum_matching_threshold: float = Field(default=0.80, ge=0.0, le=1.0)
-    minimum_consecutive_frames: int = Field(default=3, ge=1, le=30)
 
 
 class VisualizationConfig(BaseModel):

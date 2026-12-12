@@ -247,6 +247,11 @@ class PoseWrists:
         self.path, self.device, self.model = path, device, None
 
     def __call__(self, frame: np.ndarray, boxes: Sequence) -> List[Optional[np.ndarray]]:
+        return [None if k is None else k[[9, 10]][k[[9, 10], 2] > 0.3, :2]  # COCO: left / right wrist
+                for k in self.keypoints(frame, boxes)]
+
+    def keypoints(self, frame: np.ndarray, boxes: Sequence, imgsz: int = 640) -> List[Optional[np.ndarray]]:
+        """COCO keypoints (17, 3) of the pose box matching each box (IoU >= 0.3), else None."""
         if self.model is None:
             from pathlib import Path
             from ultralytics import YOLO
@@ -257,7 +262,7 @@ class PoseWrists:
             self.path = str(p)
             self.model = YOLO(self.path, task="pose")
         kw = {"device": self.device} if self.path.endswith(".pt") else {}
-        r = self.model.predict(frame, imgsz=640, conf=0.25, verbose=False, **kw)[0]
+        r = self.model.predict(frame, imgsz=imgsz, conf=0.25, verbose=False, **kw)[0]
         if r.keypoints is None or not len(r.boxes):
             return [None] * len(boxes)
         kb, kp = r.boxes.xyxy.cpu().numpy(), r.keypoints.data.cpu().numpy()  # kp: (n, 17, 3)
@@ -265,9 +270,5 @@ class PoseWrists:
         out: List[Optional[np.ndarray]] = []
         for i in range(len(boxes)):
             j = int(iou[i].argmax())
-            if iou[i, j] < 0.3:
-                out.append(None)
-                continue
-            w = kp[j, [9, 10]]  # COCO: left / right wrist
-            out.append(w[w[:, 2] > 0.3, :2])
+            out.append(kp[j] if iou[i, j] >= 0.3 else None)
         return out

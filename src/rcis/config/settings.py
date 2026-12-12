@@ -101,6 +101,9 @@ class AnalyticsConfig(BaseModel):
     staff_waiter_ratio: float = Field(default=0.6, ge=0.0, le=1.0)  # ...and in at least this share of detector rounds
     staff_vote_on: float = Field(default=0.75, ge=0.0, le=1.0)  # per-camera staff classifier promotion threshold
     staff_vote_hold: float = Field(default=0.50, ge=0.0, le=1.0)  # hysteresis hold threshold once promoted
+    # P10 street funnel (rcis.passerby): pose rounds facing the camera = glanced; seconds below 40% of top speed = slowed
+    passerby_glance_votes: int = Field(default=2, ge=1)
+    passerby_slow_seconds: float = Field(default=1.0, gt=0.0)
     food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
     # Kitchen CCTV (rcis.kitchen): plates on the pass counter, empty kitchen in opening hours
     kitchen_empty_minutes: float = Field(default=5.0, ge=0.0)  # D2 alert: nobody in the kitchen this long while open (0 = off)

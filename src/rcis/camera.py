@@ -64,13 +64,16 @@ def apply_features(models: ModelsConfig, features: Optional[set[str]]) -> list[s
     return off
 
 
-def apply_location(det: DetectionConfig, location: Optional[str], models: Optional[ModelsConfig] = None) -> Optional[str]:
+def apply_location(det: DetectionConfig, location: Optional[str], models: Optional[ModelsConfig] = None,
+                   passerby: bool = False) -> Optional[str]:
     """Parking CCTV detects vehicles instead of people. Returns the model used, None = unchanged.
     Tested 2026-11-20: YOLO bawaan is better from low/close cameras (our parking videos), our Kaggle model
     (parking_model_path) is better from high cameras looking down. Default: YOLO bawaan, still on CoreML."""
     if location != "parkiran":
         return None
-    if det.parking_model_path:
+    if passerby:  # P10 street funnel: pedestrians and riders too, our parking model has no person class
+        det.model_path, det.target_classes = COCO_MODEL, [0, *COCO_VEHICLES]
+    elif det.parking_model_path:
         det.model_path, det.target_classes = det.parking_model_path, [0, 1, 2]  # motor, mobil, truk
     else:
         det.model_path, det.target_classes = COCO_MODEL, list(COCO_VEHICLES)
@@ -107,6 +110,9 @@ def drop_bicycles(det: sv.Detections, names: dict, iou: float = 0.5) -> sv.Detec
     return det[keep]
 
 
-def location_max_fps(location: Optional[str], max_fps: float) -> float:
-    """Kitchen and parking need few frames per second (RANCANGAN.md bagian 6): less heat with 3 cameras."""
+def location_max_fps(location: Optional[str], max_fps: float, passerby: bool = False) -> float:
+    """Kitchen and parking need few frames per second (RANCANGAN.md bagian 6): less heat with 3 cameras.
+    Parking with P10 keeps max_fps: passing motorbikes jump too far between frames at 5 FPS to stay tracked."""
+    if location == "parkiran" and passerby:
+        return max_fps
     return min(max_fps, 5) if location in ("dapur", "parkiran") else max_fps

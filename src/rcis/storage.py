@@ -22,10 +22,10 @@ from typing import Any, Callable, Optional
 logger = logging.getLogger("rcis.storage")
 
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
-                    "kitchen_staff", "vehicle_crossings", "cleaning_events")
+                    "kitchen_staff", "vehicle_crossings", "cleaning_events", "passersby")
 # kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
 LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts",
-                    "INSERT INTO kitchen_staff", "INSERT INTO vehicle_crossings")
+                    "INSERT INTO kitchen_staff", "INSERT INTO vehicle_crossings", "INSERT INTO passersby")
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 # can't connect / server gone / connection lost: retry later. Any other error = MySQL rejects that row.
@@ -35,7 +35,7 @@ XAMPP_MYSQLDUMP = "/Applications/XAMPP/xamppfiles/bin/mysqldump"
 # table -> time column used for the retention limit (README.md, Prinsip privasi)
 EVENT_TABLES = {"zone_events": "enter_at", "line_crossings": "crossed_at", "alerts": "created_at",
                 "table_sessions": "seated_at", "kitchen_staff": "minute_at", "vehicle_crossings": "crossed_at",
-                "cleaning_events": "started_at"}
+                "cleaning_events": "started_at", "passersby": "passed_at"}
 VISIT_TABLES = {"visits": "entered_at"}
 
 
@@ -163,6 +163,12 @@ class Storage:
         """One vehicle over a parking gate line (P1)."""
         return self._write("INSERT INTO vehicle_crossings (camera_id, vehicle, direction, gate, crossed_at) VALUES (%s, %s, %s, %s, %s)",
                            (self.camera_id, vehicle, direction, gate, _dt(crossed_at)))
+
+    def add_passerby(self, kind: str, passed_at: float, glanced: bool, slowed: bool, glance_known: bool) -> Optional[int]:
+        """One passer-by over the street line in front of the restaurant (P10)."""
+        return self._write("INSERT INTO passersby (camera_id, kind, passed_at, glanced, slowed, glance_known)"
+                           " VALUES (%s, %s, %s, %s, %s, %s)",
+                           (self.camera_id, kind, _dt(passed_at), int(glanced), int(slowed), int(glance_known)))
 
     def add_zone_event(self, track_id: int, zone_name: str, enter_at: float, exit_at: float, is_sitting: bool) -> Optional[int]:
         return self._write(

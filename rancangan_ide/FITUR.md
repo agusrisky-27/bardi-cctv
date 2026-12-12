@@ -200,6 +200,10 @@ CCTV "Parkiran" mendeteksi kendaraan, bukan orang. Bawaan: YOLO bawaan (mobil, m
    1. Status: Jalan (3 Des)
    2. Tampil di: Beranda (banner), Telegram (foto buram), Laporan (berapa kali)
    3. Catatan: Jam buka = `open_hour`/`close_hour` 07–22 di `configs/detection.yaml` (pola umum restoran/kafe Bali, dicek 3 Des). Pesan dikirim setiap ada kendaraan baru yang diam ≥ `slot_confirm_seconds` (3 dtk) saat tutup; mobil yang sama tidak dikirim ulang. Belum mendeteksi orang di parkiran
+7. **P10**: Corong depan restoran (ide mentor 12 Des)
+   1. Status: Uji coba (12 Des), belum diuji dengan video jalan asli
+   2. Tampil di: Laporan
+   3. Catatan: Kamera parkiran harus melihat jalan di depan restoran. Gambar garis pintu bernama `jalan` (atau `jalan_depan`) melintang jalan dengan `scripts/draw_zones.py`; garis lain tetap gerbang parkir. Tiap motor, mobil, atau pejalan kaki yang melintasi garis jalan = satu "lewat". "Menoleh" = model pose `yolo11n-pose` (tanpa training) melihat hidung di antara dua mata menghadap kamera minimal 2 kali; pengemudi mobil tidak terlihat, jadi persen menoleh hanya dari pengendara motor dan pejalan kaki. "Melambat" = kecepatan turun di bawah 40% kecepatan tercepatnya selama ≥ 1 detik. "Masuk" = kendaraan masuk gerbang (P1). Wajah tidak dikenali atau disimpan. Dengan P10, CCTV parkiran jalan di 12 FPS (bukan 5) supaya motor yang lewat tidak putus pelacakannya. Risiko: helm dan malam hari membuat titik wajah sulit terbaca
 
 Kamera luar ruang kena hujan dan gelap malam, dan motor yang parkir rapat bisa terhitung kurang. Uji dengan video lokasi sebelum dijanjikan ke restoran.
 

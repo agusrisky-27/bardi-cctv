@@ -230,6 +230,21 @@ CREATE TABLE IF NOT EXISTS `users` (
 /*!40101 SET character_set_client = @saved_cs_client */;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8 */;
+CREATE TABLE IF NOT EXISTS `passersby` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `kind` varchar(16) NOT NULL,
+  `passed_at` datetime NOT NULL,
+  `glanced` tinyint(1) NOT NULL DEFAULT 0,
+  `slowed` tinyint(1) NOT NULL DEFAULT 0,
+  `glance_known` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`id`),
+  KEY `passersby_camera_id_index` (`camera_id`),
+  KEY `passersby_passed_at_index` (`passed_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
 CREATE TABLE IF NOT EXISTS `vehicle_crossings` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   `camera_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
@@ -280,10 +295,6 @@ CREATE TABLE IF NOT EXISTS `zone_events` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
-/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
-/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
-/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
-/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 
 -- Tandai migration sudah jalan, supaya `php artisan migrate` tidak membuat ulang tabel.
-INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1),(7,'2026_11_20_000000_cameras_table',1),(8,'2026_11_20_000001_live_vehicle_counts',1),(9,'2026_11_21_000000_kitchen_parking_age',1),(10,'2026_11_23_000000_camera_id_and_cleaning',1),(11,'2026_11_23_000001_line_crossing_role',1),(12,'2026_11_25_000000_table_greeted_at',1),(13,'2026_12_03_000000_kitchen_staff',1),(14,'2026_12_06_000000_table_session_composition',1),(15,'2026_12_06_000001_drop_removed_features',1);
+INSERT  IGNORE INTO `migrations` VALUES (1,'0001_01_01_000000_create_users_table',1),(2,'0001_01_01_000001_create_cache_table',1),(3,'0001_01_01_000002_create_jobs_table',1),(4,'2026_11_09_000000_create_rcis_tables',1),(5,'2026_11_16_000000_restaurant_columns',1),(6,'2026_11_17_000000_live_tables',1),(7,'2026_11_20_000000_cameras_table',1),(8,'2026_11_20_000001_live_vehicle_counts',1),(9,'2026_11_21_000000_kitchen_parking_age',1),(10,'2026_11_23_000000_camera_id_and_cleaning',1),(11,'2026_11_23_000001_line_crossing_role',1),(12,'2026_11_25_000000_table_greeted_at',1),(13,'2026_12_03_000000_kitchen_staff',1),(14,'2026_12_06_000000_table_session_composition',1),(15,'2026_12_06_000001_drop_removed_features',1),(16,'2026_12_12_000000_passersby',1);

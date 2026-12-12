@@ -79,6 +79,7 @@ class StatsService
         $perBucket = fn (Collection $rows, string $col) => array_map(fn ($l) => $rows->countBy(fn ($r) => $key($r->$col))->get($l, 0), $labels);
         $staff = $in('kitchen_staff', 'minute_at')->get(['minute_at', 'people_avg', 'people_max']);  // one row per minute
         $vehicles = $in('vehicle_crossings', 'crossed_at')->get(['vehicle', 'direction', 'crossed_at']);
+        $passers = $in('passersby', 'passed_at')->get(['kind', 'passed_at', 'glanced', 'slowed', 'glance_known']);  // P10
         $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
             : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
@@ -149,6 +150,11 @@ class StatsService
                 'out' => $vehicles->where('direction', 'out')->countBy('vehicle')->sortDesc()->all(),
                 'series' => ['in' => $perBucket($vehicles->where('direction', 'in'), 'crossed_at'),
                     'out' => $perBucket($vehicles->where('direction', 'out'), 'crossed_at')],
+                // P10 street funnel: passed the restaurant -> looked at it (riders / pedestrians only) -> slowed -> drove in
+                'funnel' => ['passed' => $passers->count(), 'glance_known' => $passers->where('glance_known', 1)->count(),
+                    'glanced' => $passers->where('glanced', 1)->count(), 'slowed' => $passers->where('slowed', 1)->count(),
+                    'entered' => $vehicles->where('direction', 'in')->count(),
+                    'kinds' => $passers->countBy('kind')->sortDesc()->all(), 'series' => $perBucket($passers, 'passed_at')],
             ],
             'series' => [
                 'labels' => $labels,

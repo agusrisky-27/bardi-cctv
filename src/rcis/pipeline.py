@@ -20,6 +20,7 @@ from rcis.detection.yolo_detector import YOLODetector
 from rcis.gender import GenderVoter
 from rcis.kitchen import Kitchen
 from rcis.parking import Parking
+from rcis.passerby import STREET_PREFIX, Passerby
 from rcis.restaurant import RestaurantDetector
 from rcis.cleaning import CleaningWatch, PoseWrists, Window
 from rcis.security import Security, purge_snapshots
@@ -74,6 +75,7 @@ class VideoAnalyticsPipeline:
         count_vehicles: bool = False,
         location: Optional[str] = None,
         cleaning: Optional[list] = None,
+        passerby: bool = False,
     ) -> None:
         self.config = config or AppConfig()
         self.camera = camera  # CCTV number: its dashboard tab / live_status row
@@ -83,6 +85,8 @@ class VideoAnalyticsPipeline:
         self.location = location  # "dapur" / "parkiran": their own counters (rcis.kitchen / rcis.parking)
         self.kitchen: Optional[Kitchen] = None
         self.parking: Optional[Parking] = None
+        self.passerby_on = passerby  # P10: street funnel on the parking CCTV (rcis.passerby)
+        self.passerby: Optional[Passerby] = None
         self.cleaning_windows = cleaning or []  # R15 windows from the dashboard
         self.cleaning: Optional[CleaningWatch] = None
         self.video_source = video_source or create_video_source(self.config.camera)
@@ -159,8 +163,15 @@ class VideoAnalyticsPipeline:
         if self.location == "dapur":
             self.kitchen = Kitchen(cfg, storage)
         elif self.location == "parkiran":  # gate lines count vehicles here, not people at a door
-            self.parking = Parking(cfg, [z for z in zones if z.kind == "slot"], doors, self.detector.names, storage,
-                                   (meta.width, meta.height))
+            streets = [d for d in doors if d[0].lower().startswith(STREET_PREFIX)]
+            self.parking = Parking(cfg, [z for z in zones if z.kind == "slot"], [d for d in doors if d not in streets],
+                                   self.detector.names, storage, (meta.width, meta.height))
+            if self.passerby_on:
+                if not streets:
+                    logger.warning("P10 aktif tapi belum ada garis jalan: gambar pintu bernama 'jalan' di %s", cfg.zones_path)
+                pose = PoseWrists(self.config.models.pose_path, self.detector.device)
+                self.passerby = Passerby(cfg, streets, self.detector.names, storage,
+                                         pose=lambda frame, boxes: pose.keypoints(frame, boxes, imgsz=960))
             doors = []
         logger.info("Analytics: %d zones, doors: %s, DB: MySQL %s/%s", len(zones), [n for n, _ in doors] or "-",
                     os.environ.get("RCIS_MYSQL_HOST") or "127.0.0.1", os.environ.get("RCIS_MYSQL_DATABASE") or "rcis")
@@ -247,8 +258,11 @@ class VideoAnalyticsPipeline:
                 alerts = self.kitchen.update(t_now, len(tracked_detections),
                                              self.security is None or not self.security._after_hours(t_now))
                 food = waiters = tables = None
-            if self.parking is not None:
-                alerts = self.parking.update(tracked_detections, t_now,
+            if self.passerby is not None:
+                self.passerby.update(frame, tracked_detections, t_now)
+            if self.parking is not None:  # slots, gates, full: vehicles only (P10 also tracks people)
+                alerts = self.parking.update(tracked_detections[tracked_detections.class_id != self.passerby.person]
+                                             if self.passerby is not None and len(tracked_detections) else tracked_detections, t_now,
                                              self.security is None or not self.security._after_hours(t_now))
             self.analytics.update(tracked_detections, t_now, food=food, waiters=waiters, tables=tables)
             if self.cleaning is not None:
@@ -401,6 +415,8 @@ class VideoAnalyticsPipeline:
         finally:
             if self.analytics is not None:
                 self.analytics.finalize(last_t)
+                if self.passerby is not None:
+                    self.passerby.finalize(last_t)
                 if self.analytics.storage is not None and self.camera == 1:
                     self._backup()
                     self.analytics.storage.close()

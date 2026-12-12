@@ -211,8 +211,9 @@ def main() -> int:
     location, features = settings or (None, None)
     off = apply_features(config.models, features)
     config.security.after_hours_people = after_hours_people(location, features)
-    config.analytics.max_fps = location_max_fps(location, config.analytics.max_fps)
-    if apply_location(config.detection, location, config.models):
+    passerby = location == "parkiran" and "P10" in (features or ())
+    config.analytics.max_fps = location_max_fps(location, config.analytics.max_fps, passerby)
+    if apply_location(config.detection, location, config.models, passerby=passerby):
         logger.info("CCTV %d parkiran: mendeteksi kendaraan (%s, kelas %s)", args.camera,
                     config.detection.model_path, config.detection.target_classes)
     if location is None:
@@ -233,7 +234,8 @@ def main() -> int:
     # Instantiate and run pipeline
     pipeline = VideoAnalyticsPipeline(config=config, live=live, camera=args.camera,
                                       live_only=location not in (None, "ruang_makan"),
-                                      count_vehicles=location == "parkiran", location=location, cleaning=cleaning)
+                                      count_vehicles=location == "parkiran", location=location, cleaning=cleaning,
+                                      passerby=passerby)
     summary = pipeline.run(
         display=args.display,
         output_path=args.output,

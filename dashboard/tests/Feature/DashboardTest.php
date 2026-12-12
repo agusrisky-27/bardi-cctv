@@ -655,6 +655,33 @@ YAML);
         $this->assertEqualsWithDelta(120.0, app(StatsService::class)->stats('today', $now)['avg_clean_seconds'], 0.01);
     }
 
+    public function test_street_funnel_passed_glanced_slowed_entered(): void
+    {
+        // P10 (mentor 12 Dec): passers-by in front of the restaurant -> looked -> slowed -> drove into the parking
+        $now = CarbonImmutable::parse('2026-11-21 15:00:00');
+        DB::table('passersby')->insert([
+            ['kind' => 'motor', 'passed_at' => '2026-11-21 11:00:00', 'glanced' => 1, 'slowed' => 1, 'glance_known' => 1],
+            ['kind' => 'motor', 'passed_at' => '2026-11-21 11:10:00', 'glanced' => 0, 'slowed' => 0, 'glance_known' => 1],
+            ['kind' => 'orang', 'passed_at' => '2026-11-21 12:00:00', 'glanced' => 1, 'slowed' => 0, 'glance_known' => 1],
+            ['kind' => 'mobil', 'passed_at' => '2026-11-21 12:30:00', 'glanced' => 0, 'slowed' => 1, 'glance_known' => 0],
+        ]);
+        DB::table('vehicle_crossings')->insert(
+            ['vehicle' => 'motor', 'direction' => 'in', 'gate' => 'gerbang', 'crossed_at' => '2026-11-21 11:01:00']);
+
+        $f = app(StatsService::class)->stats('today', $now)['parking']['funnel'];
+
+        $this->assertSame(['passed' => 4, 'glance_known' => 3, 'glanced' => 2, 'slowed' => 2, 'entered' => 1],
+            array_intersect_key($f, array_flip(['passed', 'glance_known', 'glanced', 'slowed', 'entered'])));
+        $this->assertSame(['motor' => 2, 'orang' => 1, 'mobil' => 1], $f['kinds']);
+        $this->assertSame([2, 2], [$f['series'][11], $f['series'][12]]);
+
+        $user = User::factory()->create();
+        $this->camera(4, 'parkiran', ['P1', 'P8']);
+        $this->actingAs($user)->get('/laporan?cam=4')->assertOk()->assertDontSee('id="fun_passed"', false);
+        DB::table('cameras')->where('id', 4)->update(['features' => json_encode(['P1', 'P8', 'P10'])]);  // 'uji coba': shown and tagged
+        $this->actingAs($user)->get('/laporan?cam=4')->assertOk()->assertSee('id="fun_passed"', false)->assertSee('uji coba');
+    }
+
     public function test_kitchen_load_per_hour_counts_seated_guests_of_every_dining_cctv(): void
     {
         // D13 (6 Dec): seated guests per hour (all dining CCTVs) / average kitchen staff that hour (this kitchen CCTV)

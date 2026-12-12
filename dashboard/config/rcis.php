@@ -72,6 +72,7 @@ return [
             'P3' => ['label' => 'Peringatan parkir penuh', 'show' => 'beranda', 'trial' => true],
             'P1' => ['label' => 'Mobil dan motor masuk/keluar per jam', 'show' => 'laporan'],
             'P9' => ['label' => 'Jam parkir paling ramai (kendaraan masuk)', 'show' => 'laporan'],
+            'P10' => ['label' => 'Corong depan restoran: yang lewat, menoleh, melambat, lalu masuk parkir', 'show' => 'laporan', 'trial' => true],
             'P7' => ['label' => 'Kendaraan di parkiran di luar jam buka (peringatan + foto ke Telegram)', 'show' => 'beranda'],
         ],
     ],

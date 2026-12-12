@@ -130,12 +130,25 @@ def test_live_row_keeps_vehicle_counts():
     assert json.loads(s.conn.execute("SELECT counts_json FROM live_status").fetchone()[0]) == {"motor": 2, "mobil": 1}
 
 
+def test_parking_street_funnel_also_detects_people_with_coco():
+    """P10: pedestrians and riders are needed for glances; our parking model has no person class."""
+    from rcis.camera import apply_location
+    from rcis.config.settings import DetectionConfig
+
+    d = DetectionConfig(model_path="models/person_detector.mlpackage", target_classes=[0],
+                        parking_model_path="models/vehicle_detector.mlpackage")
+    apply_location(d, "parkiran", passerby=True)
+    assert d.model_path == "models/yolo11s.mlpackage" and d.target_classes == [0, 1, 2, 3, 5, 7]
+
+
 def test_kitchen_and_parking_run_at_five_fps():
     from rcis.camera import location_max_fps
 
     assert location_max_fps("dapur", 12) == 5 and location_max_fps("parkiran", 12) == 5  # RANCANGAN.md bagian 6
     assert location_max_fps("ruang_makan", 12) == 12 and location_max_fps(None, 12) == 12
     assert location_max_fps("dapur", 3) == 3  # never raise a lower limit
+    # P10: a motorbike passing at 5 FPS jumps ~1.6 m per frame, the tracker loses it before the street line
+    assert location_max_fps("parkiran", 12, passerby=True) == 12
 
 
 def test_zones_file_per_cctv():

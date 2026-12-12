@@ -353,6 +353,18 @@
     <div class="chart"><canvas id="c_parking" aria-label="Grafik kendaraan masuk dan keluar"></canvas></div>
   </section>
   @endif
+  @if ($active === 'parkiran' && $on('P10'))
+  <section class="stats" aria-label="Corong depan restoran">
+    <div><div class="v num" id="fun_passed">-</div><div class="l">Lewat di depan{!! $uji('P10') !!}</div><div class="hint" id="fun_kinds">-</div></div>
+    <div><div class="v num" id="fun_glanced">-</div><div class="l">Menoleh ke restoran</div><div class="hint" id="fun_glanced_hint">-</div></div>
+    <div><div class="v num" id="fun_slowed">-</div><div class="l">Melambat atau berhenti</div><div class="hint" id="fun_slowed_hint">-</div></div>
+    <div><div class="v num" id="fun_entered">-</div><div class="l">Masuk parkir</div><div class="hint" id="fun_entered_hint">-</div></div>
+  </section>
+  <section class="panel">
+    <div class="panelhead"><div><h2 id="fun_title">Yang lewat di depan restoran per jam</h2></div></div>
+    <div class="chart"><canvas id="c_funnel" aria-label="Grafik yang lewat di depan restoran"></canvas></div>
+  </section>
+  @endif
 </main>
 @endsection
 @push('scripts')
@@ -631,6 +643,17 @@ async function loadStats() {
     peakAt('kitchen_peak', s.kitchen.peak_hour, pk => `Rata-rata ${esc(pk.avg)} pegawai di jam itu`);
     peakAt('parking_peak', s.parking.peak_hour, pk => `${esc(pk.count)} kendaraan masuk di jam itu`);
     const night = document.getElementById('parking_night'); if (night) countUp(night, esc(s.parking.after_hours_alerts));
+    // P10 street funnel: each step as a share of the step it comes from
+    const fn = s.parking.funnel, pct = (a, b) => b ? `${Math.round(100 * a / b)}%` : '-';
+    if ($('fun_passed')) {
+      put('fun_passed', esc(fn.passed)); put('fun_glanced', esc(fn.glanced)); put('fun_slowed', esc(fn.slowed)); put('fun_entered', esc(fn.entered));
+      setHTML('fun_kinds', Object.entries(fn.kinds).map(([k, n]) => `${esc(n)} ${esc(k)}`).join(' · ') || 'Belum ada yang lewat garis jalan.');
+      setHTML('fun_glanced_hint', `${pct(fn.glanced, fn.glance_known)} dari ${esc(fn.glance_known)} yang wajahnya terlihat (pengemudi mobil tidak terlihat)`);
+      setHTML('fun_slowed_hint', `${pct(fn.slowed, fn.passed)} dari yang lewat`);
+      setHTML('fun_entered_hint', `${pct(fn.entered, fn.passed)} dari yang lewat`);
+      drawChart('c_funnel', labels, [['Lewat', fn.series, '--series-1']], 'Belum ada yang lewat garis jalan pada rentang ini.');
+      setHTML('fun_title', `Yang lewat di depan restoran ${per}`);
+    }
     const vehIn = Object.values(s.parking.in).reduce((a, b) => a + b, 0);
     const vehOut = Object.values(s.parking.out).reduce((a, b) => a + b, 0);
     if ($('veh_in_total')) { put('veh_in_total', esc(vehIn)); put('veh_out_total', esc(vehOut)); }

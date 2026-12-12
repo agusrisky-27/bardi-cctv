@@ -108,3 +108,38 @@ def test_pipeline_feeds_detected_tables_to_analytics(tmp_path: Path, monkeypatch
     pipeline.restaurant.detect = lambda frame: (sv.Detections.empty(), sv.Detections.empty(), table)
     pipeline.run(max_frames=12)
     assert list(pipeline.analytics.tables) == ["meja_1"]
+
+
+def test_parking_street_funnel_keeps_people_out_of_the_gate_count(tmp_path: Path, monkeypatch):
+    """P10: a pedestrian over the street line is a passer-by; only the motorbike crosses the parking gate."""
+    import numpy as np
+    import supervision as sv
+    import yaml
+
+    from rcis.camera import apply_location
+
+    pipeline = _pipeline(tmp_path, monkeypatch)
+    zones = tmp_path / "parkir.yaml"
+    zones.write_text(yaml.safe_dump({"doors": [
+        {"name": "jalan_depan", "start": [0.5, 0.0], "end": [0.5, 1.0]},     # vertical: people walking left -> right
+        {"name": "gerbang", "start": [0.0, 0.5], "end": [1.0, 0.5]}]}))      # horizontal: motorbike driving down
+    pipeline.config.analytics.zones_path = str(zones)
+    pipeline.config.analytics.frame_stride = 1
+    apply_location(pipeline.config.detection, "parkiran", passerby=True)
+    pipeline.location, pipeline.live_only, pipeline.count_vehicles, pipeline.passerby_on = "parkiran", True, True, True
+    monkeypatch.setattr(type(pipeline.detector), "names", property(lambda self: {0: "person", 3: "motorcycle"}))
+    monkeypatch.setattr("rcis.cleaning.PoseWrists.keypoints", lambda self, frame, boxes, imgsz=640: [None] * len(boxes))
+    step = iter(range(100))
+
+    def detect(frame):
+        i = next(step)
+        x, y = 250 + 10 * i, 100 + 20 * i  # person walks right over x=320, motorbike drives down over y=240
+        return sv.Detections(xyxy=np.array([[x, 300, x + 30, 400], [500, y, 560, y + 60]], dtype=float),
+                             confidence=np.array([0.9, 0.9]), class_id=np.array([0, 3]))
+
+    pipeline.detector.detect = detect
+    monkeypatch.setattr("rcis.storage.Storage.close", lambda self: None)  # read the in-memory rows after run()
+    pipeline.run(max_frames=12)
+    db = pipeline.analytics.storage.conn
+    assert db.execute("SELECT vehicle FROM vehicle_crossings").fetchall() == [("motor",)]
+    assert ("orang",) in db.execute("SELECT kind FROM passersby").fetchall()

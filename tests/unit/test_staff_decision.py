@@ -167,7 +167,29 @@ def test_ordinary_relink_keeps_staff_but_not_the_lock_or_the_votes(tmp_path):
     a.update(_det(25, 405, 455), t0 + 1.0)
     assert 25 in a.tracks and a.tracks[25].is_staff
     assert not a.tracks[25].staff_locked
-    assert v.share(25) == (0, 0.0) and v.share(10) == (0, 0.0)
+    assert v.share(25) == (0, 0.0)  # the new ID earns its own votes
+    a.finalize(t0 + 100)
+    assert v.share(10) == (0, 0.0)  # the old ID's votes are freed with the visit that holds its state
+
+
+def test_relinked_id_revived_by_the_tracker_keeps_its_own_staff_votes(tmp_path):
+    """12 Des replay CCTV 2 (rekaman v5): guest ID 4 (30 votes, P 0.2) was relinked away and the tracker revived her
+    ID a moment later; the relink had freed her votes, so 3 new votes (a waiter passing in front) made her PELAYAN."""
+    from collections import deque
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path=""), "cpu", prefix="staff")
+    v.names = ["staf", "tamu"]
+    v._history[4] = deque([np.array([0.05, 0.95])] * 30, maxlen=30)
+    a = _make(tmp_path)
+    a.staff_votes, a.staff_forget, a.staff_merge = v.share, v.pop, v.merge
+    t0 = 1_700_000_000.0
+    a.update(_det(4, 400, 450), t0)
+    a.update(_det(9, 405, 455), t0 + 1.0)  # ID switch: 9 gets the state of 4
+    a.update(_det(4, 400, 450), t0 + 1.5)  # the tracker revives 4: the state goes back (_take_back)
+    v._history.setdefault(4, deque(maxlen=30)).extend([np.array([0.9, 0.1])] * 3)
+    a.update(_det(4, 400, 450), t0 + 2.0)
+    assert not a.tracks[4].is_staff
 
 
 def test_locked_staff_unlocks_when_recent_votes_turn_guest_after_id_swap(tmp_path):

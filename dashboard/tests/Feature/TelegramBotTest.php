@@ -163,6 +163,44 @@ class TelegramBotTest extends TestCase
         $this->assertSame([], $bot->due(CarbonImmutable::parse('2026-11-19 14:02:00')));  // once per offline spell
     }
 
+    public function test_demo_does_not_report_paused_cctvs_as_offline(): void
+    {
+        $switch = tempnam(sys_get_temp_dir(), 'demo_active');
+        file_put_contents($switch, '1');  // demo: only CCTV 1 runs, CCTV 2 is paused on purpose (hemat panas)
+        config(['rcis.cameras' => 2, 'rcis.demo' => true, 'rcis.demo_switch_file' => $switch]);
+        DB::table('cameras')->insert(['id' => 2, 'location' => 'dapur', 'features' => '["D1"]', 'updated_at' => now()]);
+        $bot = $this->bot();
+        $this->live('2026-11-19 13:50:00');  // CCTV 1 (the one running) really stopped writing
+        $bot->due(CarbonImmutable::parse('2026-11-19 13:55:00'));
+        $alerts = $bot->due(CarbonImmutable::parse('2026-11-19 14:01:00'));
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('CCTV 1', $alerts[0]);
+
+        file_put_contents($switch, '2');  // CCTV 2 clicked: its old live row is not "offline" while it resumes
+        touch($switch, CarbonImmutable::parse('2026-11-19 14:02:00')->getTimestamp());
+        $alerts = $bot->due(CarbonImmutable::parse('2026-11-19 14:02:05'));
+        unlink($switch);
+        $this->assertStringNotContainsString('CCTV 2', implode(' ', $alerts));
+    }
+
+    public function test_demo_does_not_judge_a_paused_dining_cctv_from_its_frozen_live_row(): void
+    {
+        // demo 12 Des: CCTV 2 paused while all its tables were taken -> "penuh" sent 2 minutes later from frozen data
+        $switch = tempnam(sys_get_temp_dir(), 'demo_active');
+        file_put_contents($switch, '1');
+        touch($switch, CarbonImmutable::parse('2026-11-19 13:00:00')->getTimestamp());
+        config(['rcis.cameras' => 2, 'rcis.demo' => true, 'rcis.demo_switch_file' => $switch]);
+        DB::table('cameras')->insert(['id' => 2, 'location' => 'ruang_makan', 'features' => '["R18"]', 'enabled' => true, 'updated_at' => now()]);
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        $bot = $this->bot();
+        $this->live('2026-11-19 14:00:00', [], 3, null, 1);
+        $this->live('2026-11-19 13:59:00', [$this->table('meja_1', 'terisi', 600)], 3, null, 2);
+        $bot->due($now);
+        $alerts = $bot->due($now->addMinutes(3));
+        unlink($switch);
+        $this->assertSame([], $alerts);
+    }
+
     public function test_daily_report_is_sent_once_after_report_time(): void
     {
         DB::table('visits')->insert(['track_id' => 1, 'entered_at' => '2026-11-19 12:10:00', 'exited_at' => '2026-11-19 12:50:00',

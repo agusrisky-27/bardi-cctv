@@ -67,16 +67,25 @@ def main() -> int:
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
     p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
 
-    last = {}
-    detect, track, rest = p.detector.detect, p.tracker.update, p.restaurant.detect
-    p.detector.detect = lambda f: last.__setitem__("raw", detect(f)) or last["raw"]
-    p.tracker.update = lambda d: last.__setitem__("trk", track(d)) or last["trk"]
-    p.restaurant.detect = lambda f: last.__setitem__("rest", rest(f)) or last["rest"]
-
     frames = []
     if not p.video_source.open():
         raise SystemExit(f"Tidak bisa membuka {args.source}")
     meta = p.video_source.metadata
+
+    last = {}
+    p.analytics = p._build_analytics()  # as run() does: the table zoom for plates needs the rules' waiting tables
+    p.security = None  # a recording sends no Telegram and writes no alert photos to data/alerts/
+    detect, track, update = p.detector.detect, p.tracker.update, p.analytics.update
+    p.detector.detect = lambda f: last.__setitem__("raw", detect(f)) or last["raw"]
+    p.tracker.update = lambda d: last.__setitem__("trk", track(d)) or last["trk"]
+
+    def analytics_update(dets, t, food=None, waiters=None, tables=None):
+        # what the rules really get: full-frame plates + plates from the table zoom (table_crop_max), merged
+        if food is not None:
+            last["rest"] = (food, waiters, tables)
+        return update(dets, t, food=food, waiters=waiters, tables=tables)
+    p.analytics.update = analytics_update
+
     try:
         for fd in p.video_source.frames():
             if fd.frame_index % args.stride:

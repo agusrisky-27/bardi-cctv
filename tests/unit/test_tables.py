@@ -100,6 +100,18 @@ def test_party_size_is_max_simultaneous_sitters(tmp_path):
     assert party == 3 and left_at is not None
 
 
+def test_lost_id_of_a_guest_who_came_back_under_a_new_id_is_not_counted_twice(tmp_path):
+    # 12 Jul replay: 2 guests at meja_8, one lost his tracker ID and came back as a new ID (no relink);
+    # the old ID was still "sitting" (kept until visit_timeout) -> party 3 instead of 2.
+    a = _make(tmp_path, visit_timeout_seconds=60)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 640, 700), (2, 700, 700))
+    t = _stay(a, t, 5, (1, 640, 700))  # ID 2 lost (occluded) longer than a relink allows
+    t = _stay(a, t, 31, (1, 640, 700), (5, 770, 690))  # the same guest comes back as ID 5, moved a bit
+    a.update(sv.Detections.empty(), t + 125)
+    assert _session(a)[1] == 2
+
+
 def test_waiter_does_not_count_in_party_size(tmp_path):
     a = _make(tmp_path)
     t = _feed_tables(a, T0)
@@ -138,6 +150,17 @@ def test_food_wait_with_detected_table(tmp_path):
         a.update(_people((1, 700, 700)), t + i, food=_table(700, 640, 60, 40))
     wait = _session(a)[2]
     assert wait is not None and 30 <= wait <= 40
+
+
+def test_plate_served_before_the_session_opens_still_counts(tmp_path):
+    # Social Monkey gold set: food came 3-7 s after the guests sat, before sitting_min_seconds opened the
+    # session; it was taken for a plate already on the table and never counted (M4 0/2).
+    a = _make(tmp_path)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 5, (1, 700, 700), food=sv.Detections.empty())
+    t = _stay(a, t, 31, (1, 700, 700), food=_table(700, 640, 60, 40))
+    wait = _session(a)[2]
+    assert wait is not None and 4 <= wait <= 10
 
 
 def test_plate_already_on_detected_table_does_not_count(tmp_path):

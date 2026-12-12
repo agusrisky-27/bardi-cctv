@@ -42,6 +42,7 @@ STAFF_LOCK_VOTES, STAFF_LOCK_PROB = 5, 0.85  # upright confident staff lock: sta
 STAFF_HANDOFF_SECONDS = 6.0  # counter/pillar exit handoff window for an active staff track
 WAITER_LOCK_SECONDS, WAITER_LOCK_SHARE = 5.0, 0.8  # waiter box in >= 80% of rounds for 5 s = staff for the rest of the visit (user 2026-11-26)
 LIVE_EMPTY_SECONDS = 10.0  # floor plan: table shown empty after this long without anyone seated
+PARTY_SEEN_SECONDS = 2.0  # party size counts guests seen this recently: a lost ID kept until visit_timeout may be the same guest back under a new ID
 RELINK_MAX_SECONDS = 3.0  # an ID switch (occlusion) happens within seconds; older lost tracks are other people
 # ...except a guest hidden at their seat (passer-by, waiter) for longer: a new box almost on top of the lost one
 # (same place AND size) is the same person up to visit_timeout. uji_12: 123 of 294 new IDs were such 3-20 s gaps.
@@ -238,6 +239,7 @@ class RestaurantAnalytics:
         self.staff_merge: Optional[Callable[[int, int], object]] = None  # staff GenderVoter.merge on _relink
         self._food_seen: Dict[str, float] = {}
         self._food_last: Dict[str, float] = {}  # table -> last round a plate was seen on it
+        self._plate_since: Dict[str, float] = {}  # table -> first round of the plate now on it (also before a session opens)
         self._staff_gone: List[Tuple[float, np.ndarray]] = []  # (last seen, box) of staff tracks that disappeared
         self._cleaning: Dict[str, dict] = {}  # table -> watch for leftover plates after the guests left (R14)
         self._now = 0.0
@@ -422,8 +424,7 @@ class RestaurantAnalytics:
             self.staff_merge(best, tid)
         elif not best_exit:
             st.staff_locked = False  # replay CCTV 1 12 Des: M1 0.795 -> 0.919, M2 unchanged
-            if self.staff_forget:
-                self.staff_forget(best)
+            # the old ID keeps its own votes (freed with the holder's visit): the tracker may revive it (_take_back)
         for attr in ("gender", "age"):
             lookup = getattr(self, f"{attr}_lookup")
             vote = lookup(best) if lookup else (None, None)  # frees the old ID's votes
@@ -625,7 +626,8 @@ class RestaurantAnalytics:
             if z.kind != "table":
                 continue
             seated = {tid: st for tid, st in self.tracks.items() if st.sitting and z.name in st.zones}
-            sitters = list(seated.values())
+            sitters = list(seated.values())  # lost IDs too: an occluded guest still occupies the table
+            in_view = [tid for tid, st in seated.items() if t - st.last_t <= PARTY_SEEN_SECONDS]
             sess = self.table_sessions.get(z.name)
             if sitters:
                 self._cleaning.pop(z.name, None)  # guests (back) at the table: not waiting to be cleaned
@@ -635,14 +637,14 @@ class RestaurantAnalytics:
                     # food_blocked=None: decided on the first food-detection round (plate already there?)
                     self.table_sessions[z.name] = {
                         "seated_at": seated_at, "last_occupied": t, "food_blocked": None, "food_done": False,
-                        "party": len(sitters), "crowd": list(seated),  # tracker ids at the fullest moment (issue #10)
+                        "party": len(in_view), "crowd": in_view,  # tracker ids at the fullest moment (issue #10)
                     }
-                    self._store("set_party_size", z.name, seated_at, len(sitters))
+                    self._store("set_party_size", z.name, seated_at, len(in_view))
                 else:
                     sess["last_occupied"] = t
-                    if len(sitters) > sess["party"]:  # party size = most people seated at once; saved as it grows
-                        sess["party"] = len(sitters)
-                        sess["crowd"] = list(seated)
+                    if len(in_view) > sess["party"]:  # party size = most people seated at once; saved as it grows
+                        sess["party"] = len(in_view)
+                        sess["crowd"] = in_view
                         self._store("set_party_size", z.name, sess["seated_at"], sess["party"])
             elif sess is not None and t - sess["last_occupied"] > self.cfg.table_merge_gap_seconds:
                 self._close_table(z.name)
@@ -681,27 +683,32 @@ class RestaurantAnalytics:
         centers = [((x1 + x2) / 2, (y1 + y2) / 2) for x1, y1, x2, y2 in food.xyxy]
         self._update_cleaning(t, centers)
         for z in self.zones:
-            sess = self.table_sessions.get(z.name) if z.kind == "table" else None
-            if sess is None or sess["food_done"]:
-                self._food_seen.pop(z.name, None)
-                self._food_last.pop(z.name, None)
+            if z.kind != "table":
                 continue
             poly = z.polygon.astype(np.float32)
             present = any(cv2.pointPolygonTest(poly, (float(cx), float(cy)), False) >= 0 for cx, cy in centers)
             if present:
                 self._food_last[z.name] = t
-            if sess["food_blocked"] is None:
-                sess["food_blocked"] = present  # a plate already on the table before seating does not count
+                self._plate_since.setdefault(z.name, t)
+            elif t - self._food_last.get(z.name, -np.inf) > FOOD_GAP_SECONDS:
+                self._plate_since.pop(z.name, None)
+            sess = self.table_sessions.get(z.name)
+            if sess is None or sess["food_done"]:
+                self._food_seen.pop(z.name, None)
+                continue
+            if sess["food_blocked"] is None:  # a plate already on the table before seating does not count;
+                # one served during sitting_min_seconds (before the session opened) does
+                sess["food_blocked"] = present and self._plate_since[z.name] <= sess["seated_at"]
             if not present and t - self._food_last.get(z.name, -np.inf) > FOOD_GAP_SECONDS:  # really gone
                 sess["food_blocked"] = False
                 self._food_seen.pop(z.name, None)
             elif present and not sess["food_blocked"]:
-                first = self._food_seen.setdefault(z.name, t)
-                if t - first >= self.cfg.food_confirm_seconds:
+                first = self._food_seen.setdefault(z.name, self._plate_since.get(z.name, t))
+                if t - first >= self.cfg.food_confirm_seconds:  # arrived when first seen, counted once it stayed
                     sess["food_done"] = True
-                    sess["food_wait"] = t - sess["seated_at"]
+                    sess["food_wait"] = first - sess["seated_at"]
                     self._food_seen.pop(z.name, None)
-                    self._store("set_food_arrived", z.name, sess["seated_at"], t, t - sess["seated_at"])
+                    self._store("set_food_arrived", z.name, sess["seated_at"], first, first - sess["seated_at"])
 
     def food_regions(self, n: int) -> List[np.ndarray]:
         """Up to n table boxes (xyxy) whose guests still wait for food, taking turns between calls (T3.3)."""
@@ -765,7 +772,10 @@ class RestaurantAnalytics:
                     gender, conf, age, age_conf = None, None, None, None  # gender / age stats are for customers only
                 self._store("add_visit", tid, st.first_t, st.last_t, st.entry_side, gender, conf, role, age, age_conf)
             del self.tracks[tid]
-            self._lent = {old: v for old, v in self._lent.items() if v[0] != tid}
+            for old in [old for old, v in self._lent.items() if v[0] == tid]:
+                del self._lent[old]
+                if self.staff_forget:
+                    self.staff_forget(old)
 
     def _store(self, method: str, *args):
         return getattr(self.storage, method)(*args) if self.storage else None

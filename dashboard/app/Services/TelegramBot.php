@@ -100,9 +100,17 @@ class TelegramBot
         $this->startedAt ??= $now;
         $grace = $this->startedAt->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
         $open = $now->hour >= $this->cfg('open_hour') && $now->hour < $this->cfg('close_hour');
+        // uji.sh demo: only the CCTV on screen runs; the others are paused on purpose (hemat panas), not offline
+        $switch = config('rcis.demo') ? config('rcis.demo_switch_file') : null;
+        clearstatcache(true, (string) $switch);  // long-running bot: PHP would keep the first mtime
+        $active = $switch && is_file($switch) ? (int) trim((string) file_get_contents($switch)) : null;
+        $resumed = $active ? CarbonImmutable::createFromTimestamp(filemtime($switch))->diffInMinutes($now, true) < $this->cfg('offline_minutes') : false;
         foreach ($cams as $n) {
+            if ($active && (int) $n !== $active) {
+                continue;
+            }
             $row = $rows->get($n);
-            $stale = $grace && (! $row || CarbonImmutable::parse($row->updated_at)->diffInMinutes($now, true) >= $this->cfg('offline_minutes'));
+            $stale = $grace && ! $resumed && (! $row ||CarbonImmutable::parse($row->updated_at)->diffInMinutes($now, true) >= $this->cfg('offline_minutes'));
             if ($stale && $open && empty($this->offline[$n])) {
                 $this->offline[$n] = true;
                 $since = $row ? CarbonImmutable::parse($row->updated_at)->format('H:i') : '?';
@@ -120,6 +128,9 @@ class TelegramBot
         // R6 / R18 / R19 per dining-room CCTV, named as in the dashboard (e.g. "Floor A"), only where the feature is ticked
         $waiting = [];
         foreach ($this->diningCameras() as $n => $c) {
+            if ($active && (int) $n !== $active) {  // demo: a paused CCTV's live row is frozen, not "now"
+                continue;
+            }
             $row = DB::table('live_status')->where('id', $n)->first();
             $name = $c['name'] ?: "CCTV $n";
             $all = $this->tables($row, $now);

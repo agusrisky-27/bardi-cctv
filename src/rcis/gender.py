@@ -23,6 +23,40 @@ logger = logging.getLogger("rcis.gender")
 
 # User 2026-11-26: only child / adult. Elderly is too hard to guess from CCTV; its probability counts as adult.
 AGE_MERGE = {"lansia": "dewasa"}
+# Staff marker colours (OpenCV HSV). Bright, rarely worn by guests; CCTV 1 12 Jul: the real Baba Bistro uniform
+# (white tee, dark apron) caught only 48% of staff boxes, so a marker needs a vivid vest/apron (rancangan_ide/PENANDA_PELAYAN.md).
+MARKERS = {"hijau": "35,120,110,85,255,255", "kuning": "20,120,140,34,255,255", "oranye": "8,150,140,19,255,255",
+           "pink": "145,90,120,170,255,255", "merah": "170,140,100,7,255,255", "biru": "95,150,100,125,255,255"}
+
+
+def parse_marker(text: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
+    """'hijau' or 'H1,S1,V1,H2,S2,V2' -> (low, high) HSV; '' -> None."""
+    if not text:
+        return None
+    vals = [int(v) for v in MARKERS.get(text.strip().lower(), text).split(",")]
+    if len(vals) != 6:
+        raise ValueError(f"staff_marker harus nama warna {sorted(MARKERS)} atau 6 angka H,S,V,H,S,V: {text!r}")
+    return np.array(vals[:3], dtype=np.uint8), np.array(vals[3:], dtype=np.uint8)
+
+
+def marker_share(crop: np.ndarray, marker: Tuple[np.ndarray, np.ndarray]) -> float:
+    """Share of the torso (rows 18-80%, middle half of the box) in the marker colour; H low > high wraps red."""
+    h, w = crop.shape[:2]
+    torso = crop[int(0.18 * h):max(int(0.8 * h), 1), int(0.25 * w):max(int(0.75 * w), 1)]
+    if not torso.size:
+        return 0.0
+    import cv2
+
+    hsv = cv2.cvtColor(torso, cv2.COLOR_BGR2HSV)
+    lo, hi = marker
+    if lo[0] > hi[0]:
+        mask = cv2.inRange(hsv, lo, np.array([179, hi[1], hi[2]], np.uint8)) | \
+            cv2.inRange(hsv, np.array([0, lo[1], lo[2]], np.uint8), hi)
+    else:
+        mask = cv2.inRange(hsv, lo, hi)
+    return float(np.count_nonzero(mask)) / mask.size
+
+
 MIN_UPRIGHT_RATIO = 1.3  # skip_crowded (staff): bent-over / crouching / sideways-seated boxes pollute uniform votes
 
 
@@ -52,6 +86,10 @@ class GenderVoter:
         self._history: Dict[int, Deque[np.ndarray]] = {}
         self._n = 0
         self.one_by_one = False  # CoreML export: fixed batch 1
+        self.marker = parse_marker(cfg.staff_marker) if prefix == "staff" else None
+        if self.marker is not None:  # the marker alone can vote, without a trained staff model
+            self.available, self.names = True, ["staf", "tamu"]
+            logger.info("staff marker on: %s (share >= %.2f)", cfg.staff_marker, cfg.staff_marker_share)
         model_path = getattr(cfg, f"{prefix}_path")
         if not model_path:
             logger.info("%s estimate off (%s_path empty).", prefix, prefix)
@@ -101,13 +139,18 @@ class GenderVoter:
                 tids.append(int(tid))
         if not crops:
             return
-        if self.one_by_one:  # CoreML on the Neural Engine, not the GPU (less heat on a fanless Mac)
-            results = [self._model.predict(c, imgsz=self.input_size, verbose=False)[0] for c in crops]
+        if self._model is None:  # marker only: no vest seen = guest vote
+            probs = [np.array([n == "tamu" for n in self.names], dtype=np.float32) for _ in crops]
+        elif self.one_by_one:  # CoreML on the Neural Engine, not the GPU (less heat on a fanless Mac)
+            probs = [self._model.predict(c, imgsz=self.input_size, verbose=False)[0].probs.data.cpu().numpy() for c in crops]
         else:
-            results = self._model.predict(crops, imgsz=self.input_size, device=self.device, verbose=False)
-        for tid, res in zip(tids, results):
+            probs = [r.probs.data.cpu().numpy()
+                     for r in self._model.predict(crops, imgsz=self.input_size, device=self.device, verbose=False)]
+        for tid, crop, p in zip(tids, crops, probs):
+            if self.marker is not None and marker_share(crop, self.marker) >= self.cfg.staff_marker_share:
+                p = np.array([n == "staf" for n in self.names], dtype=np.float32)  # vivid vest beats an unsure model
             hist = self._history.setdefault(tid, deque(maxlen=self.cfg.gender_max_history))
-            hist.append(res.probs.data.cpu().numpy())
+            hist.append(p)
         # crops go out of scope here: nothing is saved
 
     def current(self, track_id: int) -> Tuple[Optional[str], Optional[float]]:

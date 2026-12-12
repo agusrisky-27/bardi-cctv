@@ -2,6 +2,7 @@
 votes per track, the 'waiter' detector box. Without a staff classifier the result equals the old rules."""
 
 import numpy as np
+import pytest
 import supervision as sv
 
 from rcis.analytics import staff_decision
@@ -250,3 +251,44 @@ def test_waiter_standing_long_at_a_table_stays_staff(tmp_path):
         a.update(sv.Detections.merge([_det(1, 700, 750), _det(2, 720, 760)]), t0 + step)
     assert a.tracks[1].is_staff and not a.tracks[1].has_sat
     assert a.tracks[2].has_sat and not a.tracks[2].is_staff
+
+
+def _vest_frame():
+    """Person 1 wears a bright green vest on the torso, person 2 a grey shirt (BGR frame)."""
+    frame = np.full((400, 800, 3), 90, dtype=np.uint8)
+    frame[110:250, 120:180] = (40, 230, 60)  # neon green torso of the box [100, 50, 200, 350]
+    return frame, sv.Detections(xyxy=np.array([[100, 50, 200, 350], [500, 50, 600, 350]], dtype=float),
+                                tracker_id=np.array([1, 2]))
+
+
+def test_staff_marker_works_without_a_staff_model():
+    """12 Des (mentor): a bright vest/apron colour per restaurant marks staff, no training needed."""
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path="", staff_marker="hijau", gender_every_n=1), "cpu", prefix="staff")
+    assert v.available
+    v.update(*_vest_frame())
+    assert v.share(1) == (1, 1.0) and v.share(2) == (1, 0.0)
+
+
+def test_staff_marker_overrides_an_unsure_staff_model():
+    import torch
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path="", staff_marker="40,120,120,80,255,255", gender_every_n=1), "cpu",
+                    prefix="staff")
+    v._model = type("M", (), {"predict": staticmethod(lambda crops, **kw: [
+        type("R", (), {"probs": type("P", (), {"data": torch.tensor([0.3, 0.7])})()})() for _ in crops
+    ])})()
+    v.names = ["staf", "tamu"]
+    v.update(*_vest_frame())
+    assert v.share(1) == (1, 1.0)
+    assert v.share(2)[1] == pytest.approx(0.3)  # no vest visible: the model decides
+
+
+def test_staff_marker_red_wraps_around_the_hue_circle():
+    from rcis.gender import marker_share, parse_marker
+    red = np.zeros((20, 20, 3), dtype=np.uint8)
+    red[:, :10] = (40, 20, 230)  # red, hue ~ 175 (wraps past 179 -> 0)
+    red[:, 10:] = (20, 230, 230)  # yellow
+    assert marker_share(red, parse_marker("merah")) == pytest.approx(0.5)

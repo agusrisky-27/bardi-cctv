@@ -139,6 +139,10 @@ class ModelsConfig(BaseModel):
     # the waiter-box rules alone decide. Voting uses the gender_* limits above; thresholds in analytics.STAFF_VOTE_*
     staff_path: str = "models/staff_classifier.mlpackage"
     staff_input_size: int = Field(default=128, ge=32)
+    # Staff marker (mentor 12 Des): bright vest/apron colour per restaurant, "hijau" / "oranye" / "kuning" / "pink" /
+    # "merah" / "biru" or "H1,S1,V1,H2,S2,V2" (OpenCV HSV, H 0-179; H1 > H2 wraps red). Empty = off. Works without staff_path.
+    staff_marker: str = ""
+    staff_marker_share: float = Field(default=0.15, gt=0.0, le=1.0)  # share of the torso in that colour = staff vote
     # Second plate pass on crops of tables still waiting for food (PEKERJAAN.md T3.3): max tables per detector round.
     # 0 = off (default) until heat and plate recall (M4) are measured with scripts/putar_ulang.py.
     table_crop_max: int = Field(default=0, ge=0, le=8)

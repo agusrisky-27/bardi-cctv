@@ -36,6 +36,7 @@ def main() -> int:
     ap.add_argument("--zones", default=None, help="override analytics.zones_path (e.g. configs/zones_cctv2.yaml)")
     ap.add_argument("--staff-model", default=None, help="override models.staff_path")
     ap.add_argument("--staff-imgsz", type=int, default=None, help="override models.staff_input_size")
+    ap.add_argument("--staff-marker", default=None, help="vest/apron colour (rcis.gender.MARKERS or 6 HSV numbers)")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     if (ROOT / "data" / "eval") not in out.parents:
@@ -52,6 +53,8 @@ def main() -> int:
         config.models.staff_path = args.staff_model
     if args.staff_imgsz:
         config.models.staff_input_size = args.staff_imgsz
+    if args.staff_marker:
+        config.models.staff_marker = args.staff_marker
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
     p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
 

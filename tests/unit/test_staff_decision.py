@@ -149,6 +149,27 @@ def test_relink_transfers_staff_votes_and_matches_counter_exit(tmp_path):
     assert v.share(25)[0] == 5 and v.share(10) == (0, 0.0)
 
 
+def test_ordinary_relink_keeps_staff_but_not_the_lock_or_the_votes(tmp_path):
+    """12 Des replay CCTV 1: a guest got a lost waiter's state by relink (waiter walking past her table), inherited
+    the lock and the waiter's votes, and stayed PELAYAN for 316/316 frames with one own vote P=0.01. Outside the
+    counter handoff the new ID keeps is_staff (until its own votes decide) but must earn the lock itself."""
+    from collections import deque
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    v = GenderVoter(ModelsConfig(staff_path=""), "cpu", prefix="staff")
+    v.names = ["staf", "tamu"]
+    v._history[10] = deque([np.array([0.92, 0.08])] * 5, maxlen=30)
+    a = _make(tmp_path)
+    a.staff_votes, a.staff_forget, a.staff_merge = v.share, v.pop, v.merge
+    t0 = 1_700_000_000.0
+    a.update(_det(10, 400, 450), t0)
+    assert a.tracks[10].is_staff and a.tracks[10].staff_locked and not a.tracks[10].staff_place
+    a.update(_det(25, 405, 455), t0 + 1.0)
+    assert 25 in a.tracks and a.tracks[25].is_staff
+    assert not a.tracks[25].staff_locked
+    assert v.share(25) == (0, 0.0) and v.share(10) == (0, 0.0)
+
+
 def test_locked_staff_unlocks_when_recent_votes_turn_guest_after_id_swap(tmp_path):
     from collections import deque
     from rcis.config.settings import ModelsConfig

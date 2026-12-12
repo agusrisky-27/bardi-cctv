@@ -387,10 +387,11 @@ class RestaurantAnalytics:
     def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int],
                 box: Optional[np.ndarray] = None) -> Optional[TrackState]:
         """Tracker ID switch (occlusion, arms raised, or staff stepping out from behind a counter): give the new ID
-        the state of the nearest just-lost track, so one person stays one visit and staff keep their votes/lock."""
+        the state of the nearest just-lost track, so one person stays one visit. Only the counter handoff carries
+        the staff votes and lock: an ordinary relink can hand a passing waiter's state to a seated guest (12 Des)."""
         if self.cfg.relink_max_distance <= 0:
             return None
-        best, best_d = None, self.cfg.relink_max_distance * self.h
+        best, best_d, best_exit = None, self.cfg.relink_max_distance * self.h, False
         upright_new = box is not None and (box[3] - box[1]) >= 1.3 * max(box[2] - box[0], 1.0)
         for old, st in self.tracks.items():  # lost tracks stay here until visit_timeout_seconds
             if old in current or not st.history:
@@ -411,13 +412,17 @@ class RestaurantAnalytics:
                 head_d = float(np.hypot(0.5 * (st.box[0] + st.box[2]) - 0.5 * (box[0] + box[2]), st.box[1] - box[1]))
                 d = min(d, head_d)
             if d <= best_d:
-                best, best_d = old, d
+                best, best_d, best_exit = old, d, staff_exit
         if best is None:
             return None
         st = self.tracks.pop(best)
         self._lent[best] = (tid, t)
-        if self.staff_merge:
+        if best_exit and self.staff_merge:
             self.staff_merge(best, tid)
+        elif not best_exit:
+            st.staff_locked = False  # replay CCTV 1 12 Des: M1 0.795 -> 0.919, M2 unchanged
+            if self.staff_forget:
+                self.staff_forget(best)
         for attr in ("gender", "age"):
             lookup = getattr(self, f"{attr}_lookup")
             vote = lookup(best) if lookup else (None, None)  # frees the old ID's votes

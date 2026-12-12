@@ -132,6 +132,12 @@ def score(gold: dict, counts: Dict[str, Dict[str, int]], storage) -> Dict[str, o
     metric("M7_ukuran_rombongan_tepat", party_k, party_n)
     out["sesi_rcis"] = len(sessions)
     out["kunjungan_rcis"] = visits
+    # customers = people seated at tables (Laporan "pelanggan"); door count only where a door line is drawn
+    out["pelanggan_duduk"] = {"rcis": sum(p or 0 for _, _, p, _ in sessions),
+                              "gold": sum(g.get("orang") or 0 for g in gold.get("sesi") or [])}
+    door_in = conn.execute("SELECT COUNT(*) FROM line_crossings WHERE door IS NOT NULL AND direction = 'in' "
+                           "AND role = 'customer'").fetchone()[0]
+    out["masuk_pintu"] = {"rcis": door_in, "gold": gold.get("masuk")}
     return out
 
 

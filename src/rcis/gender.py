@@ -26,7 +26,9 @@ AGE_MERGE = {"lansia": "dewasa"}
 # Staff marker colours (OpenCV HSV). Bright, rarely worn by guests; CCTV 1 12 Jul: the real Baba Bistro uniform
 # (white tee, dark apron) caught only 48% of staff boxes, so a marker needs a vivid vest/apron (rancangan_ide/PENANDA_PELAYAN.md).
 MARKERS = {"hijau": "35,120,110,85,255,255", "kuning": "20,120,140,34,255,255", "oranye": "8,150,140,19,255,255",
-           "pink": "145,90,120,170,255,255", "merah": "170,140,100,7,255,255", "biru": "95,150,100,125,255,255"}
+           "pink": "145,90,120,170,255,255", "merah": "170,140,100,7,255,255", "biru": "95,150,100,125,255,255",
+           # real uniforms (weak: use with staff_marker_weight): Baba Bistro dark apron/trousers, Social Monkey navy
+           "seragam_gelap": "0,0,0,179,255,60", "seragam_navy": "95,70,25,125,255,90"}
 
 
 def parse_marker(text: str) -> Optional[Tuple[np.ndarray, np.ndarray]]:
@@ -148,10 +150,21 @@ class GenderVoter:
                      for r in self._model.predict(crops, imgsz=self.input_size, device=self.device, verbose=False)]
         for tid, crop, p in zip(tids, crops, probs):
             if self.marker is not None and marker_share(crop, self.marker) >= self.cfg.staff_marker_share:
-                p = np.array([n == "staf" for n in self.names], dtype=np.float32)  # vivid vest beats an unsure model
+                p = self._with_marker(p)
             hist = self._history.setdefault(tid, deque(maxlen=self.cfg.gender_max_history))
             hist.append(p)
         # crops go out of scope here: nothing is saved
+
+    def _with_marker(self, p: np.ndarray) -> np.ndarray:
+        """Probabilities after a marker was seen on the crop (see ModelsConfig.staff_marker_weight)."""
+        staff = np.array([n == "staf" for n in self.names], dtype=np.float32)
+        w = self.cfg.staff_marker_weight
+        if w is None or self._model is None:
+            return staff  # vivid vest beats an unsure model
+        q = float(np.clip(p @ staff, 1e-4, 1 - 1e-4))
+        q = 1.0 / (1.0 + np.exp(-(np.log(q / (1 - q)) + w)))
+        rest = p * (1 - staff)
+        return (staff * q + rest * ((1 - q) / max(float(rest.sum()), 1e-6))).astype(np.float32)
 
     def current(self, track_id: int) -> Tuple[Optional[str], Optional[float]]:
         """Voted result so far for a track still in view (the votes are kept, unlike pop)."""

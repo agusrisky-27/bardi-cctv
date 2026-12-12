@@ -44,6 +44,7 @@ def main() -> int:
     ap.add_argument("--staff-imgsz", type=int, default=None, help="override models.staff_input_size")
     ap.add_argument("--staff-marker", default=None, help="vest/apron colour (rcis.gender.MARKERS or 6 HSV numbers)")
     ap.add_argument("--staff-marker-share", type=float, default=None, help="override models.staff_marker_share")
+    ap.add_argument("--staff-marker-weight", type=float, default=None, help="override models.staff_marker_weight")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     if (ROOT / "data" / "eval") not in out.parents:
@@ -64,6 +65,8 @@ def main() -> int:
         config.models.staff_marker = args.staff_marker
     if args.staff_marker_share:
         config.models.staff_marker_share = args.staff_marker_share
+    if args.staff_marker_weight:
+        config.models.staff_marker_weight = args.staff_marker_weight
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
     p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
 

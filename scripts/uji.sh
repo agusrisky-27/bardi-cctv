@@ -175,7 +175,9 @@ echo "============================================================"
 if [ "${1:-}" = "demo" ]; then
   # Only the CCTV on screen runs; the dashboard writes data/run/demo_active when a CCTV tab (Beranda) or a location
   # tab (Laporan) is clicked. Paused engines use no CPU and resume where they stopped (fanless Mac, user 2026-11-26).
-  PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml" &
+  # Baba Bistro uniform (dark apron/trousers) strengthens the staff model: replay 12 Des M2 0.872 -> 0.881, M1/M3 same
+  PYTHONPATH=src .venv/bin/python -m rcis.cli "${SRC[@]}" --web --zones "$R/zones.yaml" \
+    --staff-marker seragam_gelap --staff-marker-weight 2.77 &
   CCTV1_PID=$!; CAM_PID[1]=$CCTV1_PID
   echo 1 >"$R/demo_active"
   ( last=""

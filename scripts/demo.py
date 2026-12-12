@@ -65,6 +65,8 @@ def engine_commands(python: str, dining_zones: Path, empty_zones: Path, loop: bo
             continue
         cmd = [python, "-m", "rcis.cli", "--camera", str(n), "--video", str(video), "--realtime", "--web",
                "--zones", str(zones[n - 1])]
+        if n == 1:  # Baba Bistro uniform strengthens the staff model (replay 12 Des: M2 0.872 -> 0.881)
+            cmd += ["--staff-marker", "seragam_gelap", "--staff-marker-weight", "2.77"]
         if n == 2 and ((ROOT / "models/staff_socialmonkey.mlpackage").exists() or (ROOT / "models/staff_socialmonkey.pt").exists()):
             cmd += ["--staff-model", "models/staff_socialmonkey.mlpackage", "--staff-imgsz", "224", "--staff-vote-on", "0.55"]
         cmds.append(cmd + (["--stride", "3"] if n > 1 else []) + (["--loop"] if loop else []))

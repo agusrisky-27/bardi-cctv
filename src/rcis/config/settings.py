@@ -143,6 +143,11 @@ class ModelsConfig(BaseModel):
     # "merah" / "biru" or "H1,S1,V1,H2,S2,V2" (OpenCV HSV, H 0-179; H1 > H2 wraps red). Empty = off. Works without staff_path.
     staff_marker: str = ""
     staff_marker_share: float = Field(default=0.15, gt=0.0, le=1.0)  # share of the torso in that colour = staff vote
+    # None = a seen marker replaces the model's vote (vivid vest). A number = it is added to the model's log-odds of staff
+    # (log of how much more often staff wear it than guests), only towards staff: a real uniform colour strengthens an
+    # unsure model but does not overrule a sure guest. Measured 12 Des: CCTV 1 "seragam_gelap" 44,6% staff / 2,8% guest
+    # boxes -> 2.77; CCTV 2 "seragam_navy" 13,7% / 0,4% -> 3.5.
+    staff_marker_weight: Optional[float] = Field(default=None, gt=0.0)
     # Second plate pass on crops of tables still waiting for food (PEKERJAAN.md T3.3): max tables per detector round.
     # 0 = off (default) until heat and plate recall (M4) are measured with scripts/putar_ulang.py.
     table_crop_max: int = Field(default=0, ge=0, le=8)

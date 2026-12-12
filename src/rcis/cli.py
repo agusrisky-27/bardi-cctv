@@ -128,6 +128,11 @@ def parse_args() -> argparse.Namespace:
         help="Share of the torso in --staff-marker colour that counts as a staff vote (default 0.15)",
     )
     parser.add_argument(
+        "--staff-marker-weight",
+        type=float,
+        help="Real uniform colour (seragam_gelap/seragam_navy): log-odds added to the staff model when seen (unset = vest wins)",
+    )
+    parser.add_argument(
         "--web",
         action="store_true",
         help="Serve live video and alert photos for the Laravel dashboard at http://127.0.0.1:PORT",
@@ -188,6 +193,8 @@ def main() -> int:
         config.models.staff_marker = args.staff_marker
     if args.staff_marker_share:
         config.models.staff_marker_share = args.staff_marker_share
+    if args.staff_marker_weight:
+        config.models.staff_marker_weight = args.staff_marker_weight
     if args.staff_vote_on is not None:
         config.analytics.staff_vote_on = args.staff_vote_on
         config.analytics.staff_vote_hold = min(config.analytics.staff_vote_hold, round(max(0.35, args.staff_vote_on - 0.15), 2))

@@ -329,6 +329,24 @@ def test_staff_marker_overrides_an_unsure_staff_model():
     assert v.share(2)[1] == pytest.approx(0.3)  # no vest visible: the model decides
 
 
+def test_uniform_marker_strengthens_the_model_but_does_not_overrule_a_sure_guest():
+    """A real uniform colour is weaker than a vest (CCTV 1 dark: 44,6% of staff boxes, 2,8% of guests): it adds
+    log(16) to the model's log-odds instead of replacing its vote."""
+    import torch
+    from rcis.config.settings import ModelsConfig
+    from rcis.gender import GenderVoter
+    for model_staff, expected in ((0.3, 0.87), (0.02, 0.25)):
+        v = GenderVoter(ModelsConfig(staff_path="", staff_marker="40,120,120,80,255,255", staff_marker_weight=2.77,
+                                     gender_every_n=1), "cpu", prefix="staff")
+        v._model = type("M", (), {"predict": staticmethod(lambda crops, p=model_staff, **kw: [
+            type("R", (), {"probs": type("P", (), {"data": torch.tensor([p, 1 - p])})()})() for _ in crops
+        ])})()
+        v.names = ["staf", "tamu"]
+        v.update(*_vest_frame())
+        assert v.share(1)[1] == pytest.approx(expected, abs=0.01)  # marker seen: stronger, not certain
+        assert v.share(2)[1] == pytest.approx(model_staff)  # no marker: the model alone, never pushed to guest
+
+
 def test_staff_marker_red_wraps_around_the_hue_circle():
     from rcis.gender import marker_share, parse_marker
     red = np.zeros((20, 20, 3), dtype=np.uint8)

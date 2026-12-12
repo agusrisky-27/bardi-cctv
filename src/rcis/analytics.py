@@ -107,7 +107,7 @@ def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes:
     """Staff or guest from three layers (PEKERJAAN.md T2.4).
     Once locked=True (earned from >= STAFF_LOCK_VOTES upright votes >= STAFF_LOCK_PROB while not seated), stays True
     through brief back-views/table stops, unless has_sat=True (>= 60s at one table) or clear guest votes (prob <= 0.30).
-    When classifier_on=True, decides from classifier votes (+ inner staff zone unless classifier says clear guest).
+    When classifier_on=True, decides from classifier votes (+ inner staff zone / waiter-box lock unless classifier says clear guest).
     When classifier_on=False, falls back to baseline rules."""
     on = STAFF_VOTE_ON if vote_on is None else vote_on
     hold = STAFF_VOTE_HOLD if vote_hold is None else vote_hold
@@ -117,6 +117,8 @@ def staff_decision(*, place: bool, waiter_lock: bool, waiter_share: bool, votes:
             return True
         if has_sat:
             return False
+        if waiter_lock and not (sure and prob <= STAFF_VOTE_OFF):  # 12 Des: replay CCTV 1 staff recall 0.848 -> 0.871
+            return True
         if locked and not (votes >= STAFF_LOCK_VOTES and prob <= STAFF_VOTE_OFF):
             return True
         if not sure:
@@ -454,7 +456,7 @@ class RestaurantAnalytics:
             for z in self.zones)
         if st.sitting:
             st.sat_in.update(z.name for z in self.zones if z.kind == "table" and z.name in st.zones)
-        if not st.staff_place:
+        if st.sitting and not st.staff_place and not st.staff_locked:  # seated guest only: a waiter serving a table > 60 s stays staff (user 12 Des)
             st.has_sat |= any(z.kind == "table" and z.name in st.zones and t - st.zones[z.name] >= GUEST_SAT_SECONDS
                               for z in self.zones)
         if st.has_sat:

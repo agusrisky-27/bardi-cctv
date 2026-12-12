@@ -56,10 +56,18 @@ def test_active_classifier_waits_for_min_votes_before_waiter_share_flash():
 
 def test_active_classifier_decides_purely_without_waiter_or_place_overrides():
     assert not d(place=True, lock=True, share=True, votes=8, prob=0.2, clf=True)
-    assert not d(lock=True, share=True, votes=1, prob=0.9, clf=True)
+    assert not d(share=True, votes=1, prob=0.9, clf=True)
     assert d(place=True, votes=1, prob=0.9, clf=True)  # behind inner bar (<3 votes yet): staff unless clearly guest
     assert d(votes=3, prob=0.8, clf=True)
     assert not d(votes=3, prob=0.8, sat=True, was=True, clf=True)
+
+
+def test_active_classifier_keeps_the_waiter_lock_unless_it_says_clear_guest():
+    """12 Des: CCTV 1 'waiter' box hits staff 69% vs guests 10% of rounds; replay M2 0.848 -> 0.871, M3 stays 0."""
+    assert d(lock=True, votes=1, prob=0.0, clf=True)  # too few votes yet: the lock decides
+    assert d(lock=True, votes=8, prob=0.45, clf=True)  # unsure classifier (SM staff average 0.46)
+    assert not d(lock=True, votes=8, prob=0.2, clf=True)  # clear guest wins (issue #3 gown)
+    assert not d(lock=True, votes=8, prob=0.9, sat=True, clf=True)  # seated guest
 
 
 def test_per_camera_staff_vote_on_threshold_detects_far_uniform(tmp_path):
@@ -78,7 +86,8 @@ def test_locked_staff_stays_staff_while_tentative_staff_demotes_after_sitting(tm
     assert not d(votes=6, prob=0.40, sat=True, was=True, clf=True, locked=True)
     assert not d(votes=6, prob=0.20, sat=False, was=True, clf=True, locked=True)
     a = _make(tmp_path)  # meja_1 = [500..900, 500..900]
-    # Track 1: even if locked earlier, sitting >= 60s at meja_1 demotes back to guest.
+    # Track 1 (user 12 Des): locked staff with steady staff votes at meja_1 for 65 s stays PELAYAN (no has_sat);
+    # it becomes a guest only when its votes turn guest.
     # Track 2: locked staff serving at meja_1 for 30s (< 60s) with back turned (prob=0.40) stays PELAYAN.
     state = {1: (6, 0.90), 2: (6, 0.90)}
     a.staff_votes = lambda tid: state[tid]
@@ -89,8 +98,11 @@ def test_locked_staff_stays_staff_while_tentative_staff_demotes_after_sitting(tm
     for step in range(65):
         dets = [_det(1, 700, 750), _det(2, 720, 750) if step < 30 else _det(2, 250, 300)]
         a.update(sv.Detections.merge(dets), t0 + 1 + step)
-    assert a.tracks[1].has_sat and not a.tracks[1].is_staff and not a.tracks[1].staff_locked
+    assert a.tracks[1].is_staff and not a.tracks[1].has_sat
     assert a.tracks[2].staff_locked and a.tracks[2].is_staff
+    state[1] = (6, 0.10)  # votes now say guest (e.g. an early wrong lock)
+    a.update(sv.Detections.merge([_det(1, 700, 750), _det(2, 250, 300)]), t0 + 70)
+    assert not a.tracks[1].is_staff
 
 
 def test_gender_voter_skips_crouched_boxes_when_requested():
@@ -225,3 +237,16 @@ def test_staff_classifier_follows_the_table_features_not_r28():
     m = ModelsConfig()
     apply_features(m, {"P1"})
     assert not m.staff_path
+
+
+def test_waiter_standing_long_at_a_table_stays_staff(tmp_path):
+    """User 12 Des: a waiter serving one table for > 60 s turned into a guest (has_sat came from table-zone time,
+    not from sitting). Staff with steady staff votes must stay PELAYAN; a guest with guest votes still gets has_sat."""
+    a = _make(tmp_path)  # meja_1 = [500..900, 500..900]
+    state = {1: (4, 0.80), 2: (6, 0.05)}  # 1 = waiter (0.80 < lock 0.85), 2 = guest
+    a.staff_votes = lambda tid: state[tid]
+    t0 = 1_700_000_000.0
+    for step in range(90):
+        a.update(sv.Detections.merge([_det(1, 700, 750), _det(2, 720, 760)]), t0 + step)
+    assert a.tracks[1].is_staff and not a.tracks[1].has_sat
+    assert a.tracks[2].has_sat and not a.tracks[2].is_staff

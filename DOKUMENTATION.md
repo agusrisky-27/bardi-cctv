@@ -628,3 +628,13 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
 5. **Tracking & garis pintu `R1`:** `lost_track_buffer_frames` 50 → 150, `relink_max_distance` 0,3 → 0,4. Garis `pintu` ditambah di `configs/demo_ruang_makan_a5.yaml` (replay: 2 tamu masuk vs 12 `visits` tanpa pintu).
 6. **Editor Kotak Meja di web:** `/snapshot.jpg` di `src/rcis/web/__init__.py`, muat ulang zona pada `kenali_meja_cctvN` di `pipeline.py`, `POST /cctv/{cam}/meja` di `CameraController.php`, dan modal "Atur kotak meja" di `dashboard.blade.php`.
 7. **Diuji:** 185 test Python + 70 test Laravel (470 assertion) lulus; suhu Mac aman (`pmset -g therm`).
+
+## 12 Desember 2026: audit model, perbaikan pelayan vs tamu
+
+1. **Audit model (dari metadata `.pt`):** orang `person_detector` mAP50 0,945, restoran v7 mAP50 0,943, staf Baba Bistro top1 0,923, kendaraan mAP50 0,969 = baik. Lemah: `staff_socialmonkey` top1 0,85, usia 0,769, gender 0,81.
+2. **Penyebab Social Monkey sulit (terukur):** label pelayan kamera ch14 (CCTV 2) hanya 31 kotak dari 595; rata-rata P(staf) pelayan di gold set 0,46 (tamu 0,04), jadi model ragu; kotak `waiter` detektor restoran hanya muncul 2 dari 17 putaran pada pelayan SM. Ukuran bukan penyebab utama (hanya 4% kotak pelayan < 12% tinggi gambar). Gold set SM sangat kecil (3 pelayan, 53 kotak).
+3. **Perbaikan `has_sat`:** pelayan yang berdiri > 60 detik di satu meja dulu berubah jadi tamu (perubahan agy memindahkan `has_sat` keluar dari syarat duduk). Sekarang `has_sat` hanya untuk orang yang duduk dan belum terkunci staf. Test `test_waiter_standing_long_at_a_table_stays_staff`.
+4. **Kunci kotak `waiter` dipakai lagi saat model staf aktif**, kecuali model staf yakin tamu (≥ 3 suara, P ≤ 0,30). Kotak `waiter` mengenai pelayan 69% putaran vs tamu 10% di CCTV 1. Replay (`scripts/putar_ulang.py`): CCTV 1 M1 0,790 → 0,795 (2133/2684), M2 0,848 → 0,871 (2133/2449), M3 tetap 0/485; CCTV 2 (`cfg.staff_vote_on=0.55`, `cfg.staff_vote_hold=0.40`) tetap M1 0,857 (42/49), M2 0,792 (42/53). Catatan: M1 7 Des 92,5% sudah turun ke 79% sebelum perubahan hari ini.
+5. **Notebook `colab/train_staff_dari_video.ipynb`:** validasi dulu dibagi per gambar sehingga gambar orang yang sama ada di latih dan validasi (skor terlalu bagus). Sekarang dibagi per orang (ID utuh).
+6. **Dokumen:** `rancangan_ide/PARAMETER.md` (daftar parameter), `rancangan_ide/ANALISIS_9_CASE.md` dikembalikan dari arsip.
+7. **Diuji:** 196 test Python lulus. Replay: `--set cfg.staff_vote_hold` wajib diisi untuk CCTV 2 (CLI mengisinya otomatis dari `--staff-vote-on`, replay tidak).

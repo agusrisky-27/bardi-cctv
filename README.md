@@ -110,7 +110,7 @@ Semua angka batas bisa diubah di `configs/detection.yaml`.
 5. **Gender hanya perkiraan** (akurasi validasi 81%).
 6. **Mac harus menyala terus.** IP kamera bisa berubah saat ganti Wi-Fi.
 7. **Dashboard tanpa HTTPS:** hanya untuk jaringan lokal.
-8. **Lisensi jika dijual:** YOLO dan tracker Ultralytics AGPL-3.0 (perlu lisensi Enterprise); dataset meja CC BY 4.0 (wajib mencantumkan sumber).
+8. **Lisensi jika dijual:** RCIS berlisensi AGPL-3.0 (lihat bagian Lisensi). Menjual jasa pasang dan perawatan boleh; menjual kode tertutup perlu lisensi Enterprise Ultralytics atau mengganti YOLO dan tracker. Dataset meja CC BY 4.0 (wajib mencantumkan sumber).
 
 ---
 
@@ -251,3 +251,11 @@ Bot juga mengirim sendiri: makanan belum datang > 20 menit, mesin offline > 5 me
 8. **`tests/`**: Test otomatis (`PYTHONPATH=src pytest -q`, `cd dashboard && php artisan test`)
 
 **Sumber data training:** dataset "Restaurant Tables" oleh insper-erh3j di Roboflow Universe (CC BY 4.0), dan PA-100K gender split (4TU / Figshare, CC0).
+
+---
+
+## Lisensi
+
+1. RCIS berlisensi **GNU AGPL-3.0** (file `LICENSE`), sama dengan Ultralytics YOLO dan BYTETracker yang dipakainya.
+2. Artinya: siapa pun boleh memakai, mengubah, dan menjalankan RCIS. Kalau RCIS (atau versi ubahannya) diberikan ke orang lain atau dipakai orang lain lewat jaringan (misalnya dashboard), kode sumbernya juga harus diberikan dengan lisensi yang sama.
+3. Data dan model hasil training tidak ikut repo ini. Sumber dataset publik: "Restaurant Tables" oleh insper-erh3j di Roboflow Universe (CC BY 4.0, wajib mencantumkan sumber) dan PA-100K (4TU / Figshare, CC0).

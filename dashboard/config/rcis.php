@@ -48,13 +48,14 @@ return [
             'R18' => ['label' => 'Peringatan ruang makan penuh (per CCTV)', 'show' => 'telegram'],
             'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan (per CCTV)', 'show' => 'telegram'],
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],
-            'R1' => ['label' => 'Pengunjung hari ini: semua orang yang masuk, termasuk yang tidak duduk (perkiraan sampai garis pintu digambar)', 'show' => 'beranda'],
+            'R1' => ['label' => 'Pengunjung hari ini: lewat garis pintu, termasuk yang tidak duduk (tanpa garis pintu = tamu yang duduk)', 'show' => 'beranda'],
             'R11' => ['label' => 'Jumlah orang per meja', 'show' => 'laporan'],
             'R14' => ['label' => 'Lama meja dibersihkan setelah tamu pergi', 'show' => 'laporan', 'ready' => false],
-            'R28' => ['label' => 'Gender (laki-laki / perempuan) dan kelompok usia (anak-anak / dewasa)', 'show' => 'laporan'],
+            // R28 trial (issue #2): blind test 28 Nov gender read for 36% of people, children 0/7; below the 80% rule
+            'R28' => ['label' => 'Gender (laki-laki / perempuan) dan kelompok usia (anak-anak / dewasa)', 'show' => 'laporan', 'trial' => true],
             // ready=false = "Sedang dikembangkan": listed but cannot be ticked, hidden from Beranda/Laporan/Telegram.
             // trial=true = "uji coba" (user 2026-12-03): shown everywhere with an 'uji coba' tag; numbers not proven yet.
-            // Features ready in Laporan/Beranda: people, tables free/taken, time seated, party size, gender/age (R28).
+            // Features ready in Laporan/Beranda: people, tables free/taken, time seated, party size.
             'R15' => ['label' => 'Laporan bersih meja sesuai jadwal, dengan foto bukti', 'show' => 'telegram', 'ready' => false],
         ],
         'dapur' => [

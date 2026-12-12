@@ -136,7 +136,7 @@ Belum: paket harga (batas jumlah fitur), dibahas di rapat.
    2. Tampil di: Telegram, menu Peringatan
    3. Catatan: `RCIS_NO_STAFF_MINUTES` (5), hanya saat ada tamu duduk, staf di zona `staff` (bar) tidak dihitung. Akurasi ikut pengenalan pelayan (issue #3)
 16. **R28**: Jenis kelamin dan kelompok usia pengunjung
-   1. Status: Dikembangkan
+   1. Status: Uji coba (12 Des, issue #2: uji label buta 28 Nov jenis kelamin hanya terbaca 36% orang, anak 0 dari 7; di bawah aturan 80%)
    2. Tampil di: Laporan
    3. Catatan: 27 Nov: Akurasi di kamera belum diukur (validasi 75–81%). Usia hanya anak / dewasa sejak 26 Nov (keputusan user: lansia terlalu sulit; peluang lansia dari model ditambahkan ke dewasa). 6 Des: Sekarang dihitung **per sesi meja** (bukan per kunjungan) memakai kolom `table_sessions.composition` (JSON hitungan saat meja paling penuh; staf tidak dihitung; tamu bolak-balik tidak dobel).
 17. **R29**: Komposisi tamu per jam dan per hari (usia, jenis kelamin)

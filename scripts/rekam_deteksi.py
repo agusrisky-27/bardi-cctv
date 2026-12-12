@@ -17,10 +17,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "tests"))
 
 from rcis.config.settings import AppConfig, load_dotenv  # noqa: E402
 from rcis.pipeline import VideoAnalyticsPipeline  # noqa: E402
 from rcis.replay import Frame, boxes  # noqa: E402
+from rcis.storage import Storage  # noqa: E402
+from memdb import memory_storage  # noqa: E402
+
+# CLAUDE.md rule 4: a recording must never write test visits/sessions/live rows into the real MySQL `rcis` (12 Des).
+Storage.from_env = staticmethod(memory_storage)
 
 LOW = 0.15
 
@@ -37,6 +43,7 @@ def main() -> int:
     ap.add_argument("--staff-model", default=None, help="override models.staff_path")
     ap.add_argument("--staff-imgsz", type=int, default=None, help="override models.staff_input_size")
     ap.add_argument("--staff-marker", default=None, help="vest/apron colour (rcis.gender.MARKERS or 6 HSV numbers)")
+    ap.add_argument("--staff-marker-share", type=float, default=None, help="override models.staff_marker_share")
     args = ap.parse_args()
     out = Path(args.out).resolve()
     if (ROOT / "data" / "eval") not in out.parents:
@@ -55,6 +62,8 @@ def main() -> int:
         config.models.staff_input_size = args.staff_imgsz
     if args.staff_marker:
         config.models.staff_marker = args.staff_marker
+    if args.staff_marker_share:
+        config.models.staff_marker_share = args.staff_marker_share
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
     p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
 

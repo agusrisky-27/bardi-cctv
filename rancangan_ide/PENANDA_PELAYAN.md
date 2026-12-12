@@ -9,7 +9,9 @@ Ide dari mentor (12 Des 2026): pelayan memakai penanda khas supaya RCIS mudah me
 3. Warna paling pembeda adalah badan bawah yang gelap. Tamu yang salah tertangkap hanya 3%, tetapi pelayan yang tertangkap hanya 48%.
 4. Kaos putih terlihat abu-abu di bawah lampu kuning, jadi hampir tidak membantu.
 5. 8 dari 19 pelayan sama sekali tidak menunjukkan warna penanda (barista di balik bar, atau orang yang jauh).
-6. Kesimpulan: perlu penanda baru yang besar dan berwarna mencolok.
+6. Simulasi warna gelap sebagai penanda di CCTV 1: hanya 28% suara pelayan yang kena (hampir semuanya satu pelayan yang memang sudah dikenali model), dan 2% tamu ikut kena. Tidak dipasang.
+7. CCTV 2 (Social Monkey): pelayan tampak biru tua (navy) di kamera, tetapi tamu berbaju gelap juga. Diuji penuh dengan putar ulang: ketepatan pelayan turun dari 0,857 menjadi 0,253, dan pelayan yang tertangkap tidak bertambah (0,792). Tidak dipasang.
+8. Kesimpulan: warna seragam yang sekarang tidak bisa dijadikan penanda di kedua CCTV. Perlu penanda baru yang besar dan berwarna mencolok.
 
 ## 2. Penanda yang cocok dan yang tidak
 

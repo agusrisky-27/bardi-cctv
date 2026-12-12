@@ -63,6 +63,7 @@ def test_backup_runs_mysqldump_and_keeps_14_days(tmp_path, monkeypatch):
     cmd, pwd = calls[0]
     assert "rahasia" not in cmd and pwd == "rahasia"  # password via env, never visible in `ps`
     assert "users" not in cmd and "visits" in cmd  # analytics only, no account hashes in backups
+    assert "cameras" in cmd  # CCTV settings (location, features) come back with a restore
     assert daily.read_bytes().startswith(b"INSERT") and (dest / "rcis_latest.sql").exists()
     dailies = sorted(dest.glob("rcis_????-??-??.sql"))
     assert len(dailies) == 14 and dailies[-1] == daily
@@ -217,3 +218,31 @@ def test_demo_database_is_never_backed_up_over_the_real_backup(tmp_path, monkeyp
     s = memory_storage()
     s._settings = {"host": "127.0.0.1", "port": 3306, "user": "u", "password": "", "database": "rcis_demo"}
     assert s.backup(tmp_path) is None and not list(tmp_path.iterdir())
+
+
+def test_kitchen_or_parking_cctv_1_still_purges_old_rows():
+    storage, now = memory_storage(), 1_800_000_000.0
+    _fill(storage, 40, now)
+    storage.live_only = True  # CCTV 1 set to dapur / parkiran: it alone runs the retention cleanup
+    storage.purge_old(30, 365, now)
+    assert storage.conn.execute("SELECT COUNT(*) FROM zone_events").fetchone()[0] == 0
+
+
+def test_failed_backup_keeps_the_earlier_backup_of_today(tmp_path, monkeypatch):
+    import subprocess
+    from datetime import datetime
+    daily = tmp_path / f"rcis_{datetime.now():%Y-%m-%d}.sql"
+    daily.write_text("backup 13:00")
+
+    def fail(cmd, stdout, **kw):
+        stdout.write(b"half a dump")
+        raise subprocess.CalledProcessError(2, cmd)
+
+    monkeypatch.setattr("rcis.storage.subprocess.run", fail)
+    s = memory_storage()
+    s._settings = {"host": "127.0.0.1", "port": 3306, "user": "u", "password": "", "database": "rcis"}
+    try:
+        s.backup(tmp_path)
+    except subprocess.CalledProcessError:
+        pass
+    assert daily.read_text() == "backup 13:00" and not list(tmp_path.glob("*.tmp"))

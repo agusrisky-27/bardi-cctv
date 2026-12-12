@@ -184,7 +184,8 @@ class VideoAnalyticsPipeline:
             analytics.staff_recent, analytics.staff_merge = self.staff.recent_share, self.staff.merge
         self.security = Security(self.config.security, analytics.storage)
         if self.cleaning_windows:
-            self.cleaning = CleaningWatch([Window.parse(w) for w in self.cleaning_windows], storage, self.security.sender,
+            sender = self.security.send_later if self.security.sender else None  # never stall the video on Telegram
+            self.cleaning = CleaningWatch([Window.parse(w) for w in self.cleaning_windows], storage, sender,
                                           self.config.security.alerts_dir,
                                           PoseWrists(self.config.models.pose_path, self.detector.device))
             logger.info("Cek bersih meja (R15): %s", ", ".join(f"{w['name']} {w['start']}-{w['end']}" for w in self.cleaning_windows))
@@ -417,8 +418,9 @@ class VideoAnalyticsPipeline:
                 self.analytics.finalize(last_t)
                 if self.passerby is not None:
                     self.passerby.finalize(last_t)
-                if self.analytics.storage is not None and self.camera == 1:
-                    self._backup()
+                if self.analytics.storage is not None:
+                    if self.camera == 1:  # backup once per site; every CCTV sends its own waiting rows
+                        self._backup()
                     self.analytics.storage.close()
             self.video_source.release()
             if writer is not None:

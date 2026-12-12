@@ -22,6 +22,19 @@ class DashboardTest extends TestCase
         ]);
     }
 
+    public function test_same_table_name_on_two_cctvs_counts_as_two_tables_when_all_cctvs_are_shown(): void
+    {
+        DB::table('table_sessions')->insert([
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00', 'party_size' => 2],
+            ['camera_id' => 2, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:30:00', 'party_size' => 4],
+        ]);
+        $s = app(StatsService::class)->stats('today', CarbonImmutable::parse('2026-11-19 14:00:00'));
+        $this->assertSame(1.0, $s['table_use']);  // 2 sessions over 2 real tables
+        $this->assertCount(2, $s['tables']);
+        $one = app(StatsService::class)->stats('today', CarbonImmutable::parse('2026-11-19 14:00:00'), null, 2);
+        $this->assertSame('meja_1', $one['tables'][0]['table']);  // one CCTV: plain name, links to its history
+    }
+
     public function test_guest_is_sent_to_login_and_cannot_read_stats(): void
     {
         $this->get('/')->assertRedirect('/login');

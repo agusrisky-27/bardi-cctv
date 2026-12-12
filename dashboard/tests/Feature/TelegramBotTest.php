@@ -103,6 +103,34 @@ class TelegramBotTest extends TestCase
         $this->assertSame(['food_late', 'meja_1', 1], [$row->type, $row->zone_name, (int) $row->camera_id]);
     }
 
+    public function test_late_food_alert_for_every_dining_cctv(): void
+    {
+        $now = CarbonImmutable::parse('2026-11-19 14:00:00');
+        DB::table('cameras')->insert([
+            ['id' => 1, 'name' => null, 'location' => 'ruang_makan', 'features' => json_encode(['R6']), 'enabled' => true, 'updated_at' => now()],
+            ['id' => 2, 'name' => 'Lantai 2', 'location' => 'ruang_makan', 'features' => json_encode(['R6']), 'enabled' => true, 'updated_at' => now()],
+        ]);
+        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 21 * 60)]);
+        $this->live('2026-11-19 14:00:00', [$this->table('meja_1', 'menunggu_makanan', 25 * 60)], cam: 2);
+        $bot = $this->bot();
+        $alerts = $bot->due($now);
+        $this->assertCount(2, $alerts);  // the same table name on two CCTVs = two tables
+        $this->assertStringContainsString('Lantai 2', $alerts[1]);
+        $this->assertSame([1, 2], DB::table('alerts')->where('type', 'food_late')->orderBy('camera_id')->pluck('camera_id')->map(fn ($c) => (int) $c)->all());
+        $this->assertSame([], $bot->due($now->addMinute()));
+        $this->assertStringContainsString('Lantai 2', $bot->reply('/tugas', $now));
+    }
+
+    public function test_meja_command_names_the_cctv_when_two_have_that_table(): void
+    {
+        DB::table('table_sessions')->insert([
+            ['camera_id' => 1, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:00:00', 'party_size' => 2],
+            ['camera_id' => 2, 'table_zone' => 'meja_1', 'seated_at' => '2026-11-19 12:30:00', 'party_size' => 4],
+        ]);
+        $text = $this->bot()->reply('/meja 1', CarbonImmutable::parse('2026-11-19 14:00:00'));
+        $this->assertStringContainsString('CCTV 2', $text);
+    }
+
     public function test_offline_alert_only_during_opening_hours_and_once(): void
     {
         $bot = $this->bot();

@@ -19,7 +19,8 @@ Artisan::command('rcis:bot', function (App\Services\TelegramBot $bot) {
     }
     $api = "https://api.telegram.org/bot$token";
     $send = fn (string $chat, string $text) => Illuminate\Support\Facades\Http::timeout(10)
-        ->post("$api/sendMessage", ['chat_id' => $chat, 'text' => $text]);
+        ->post("$api/sendMessage", ['chat_id' => $chat, 'text' => $text])->throw();
+    $pending = [];  // [chat, text] not delivered yet: retried next round, so an alert is not lost while the network is down
     $updates = fn (int $offset, int $wait) => Illuminate\Support\Facades\Http::timeout($wait + 10)
         ->get("$api/getUpdates", ['offset' => $offset, 'timeout' => $wait])->throw()->json('result', []);
 
@@ -49,8 +50,20 @@ Artisan::command('rcis:bot', function (App\Services\TelegramBot $bot) {
             }
             foreach ($bot->due(Carbon\CarbonImmutable::now()) as $msg) {
                 foreach ($chats as $chat) {
-                    $send($chat, $msg);
+                    $pending[] = [$chat, $msg];
                 }
+            }
+            while ($pending) {
+                try {
+                    $send(...$pending[0]);
+                } catch (Illuminate\Http\Client\RequestException $e) {
+                    $status = $e->response->status();
+                    if (! $e->response->clientError() || $status === 429) {
+                        throw $e;  // Telegram busy or down: keep it for the next round
+                    }
+                    $this->warn("Telegram menolak pesan (HTTP $status), dibuang.");  // e.g. bot blocked in that chat
+                }
+                array_shift($pending);
             }
         } catch (Throwable $e) {
             $this->warn('Telegram/DB error: '.class_basename($e).', coba lagi 5 detik.'); // message may contain the token URL

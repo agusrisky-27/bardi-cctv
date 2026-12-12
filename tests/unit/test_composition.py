@@ -60,3 +60,14 @@ def test_voter_current_does_not_free_the_votes():
     v._history[1] = deque([np.array([0.1, 0.9]), np.array([0.2, 0.8])])
     assert v.current(1)[0] == "male" and 1 in v._history
     assert v.current(5) == (None, None)
+
+
+def test_guest_relinked_to_a_new_id_keeps_their_label_in_the_composition(tmp_path):
+    a = _make(tmp_path)
+    a.gender_lookup = lambda tid: ("male", 0.9) if tid == 1 else (None, None)  # votes of ID 1, handed over on relink
+    _two_guests(a)
+    for i in range(20):  # guest 1 now tracked as ID 11 at the same seat
+        a.update(sv.Detections.merge([_det(11, 640, 700), _det(2, 760, 700)]), T + 10 + i * 0.5)
+    a.update(sv.Detections.empty(), T + 30)
+    a.update(sv.Detections.empty(), T + 40)
+    assert _composition(a) == [(2, {"male": 1})]

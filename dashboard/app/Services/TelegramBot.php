@@ -96,7 +96,6 @@ class TelegramBot
         // CCTV 1 plus every CCTV set up in the dashboard: a dead kitchen or parking engine must be noticed too
         $cams = DB::table('cameras')->where('enabled', true)->pluck('id')->push(1)->unique()->sort();
         $rows = DB::table('live_status')->whereIn('id', $cams)->get()->keyBy('id');
-        $live = $rows->get(1);
 
         $this->startedAt ??= $now;
         $grace = $this->startedAt->diffInMinutes($now, true) >= $this->cfg('offline_minutes');
@@ -118,23 +117,19 @@ class TelegramBot
             }
         }
 
-        $tables = $this->tables($live, $now);
+        // R6 / R18 / R19 per dining-room CCTV, named as in the dashboard (e.g. "Floor A"), only where the feature is ticked
         $waiting = [];
-        foreach ($tables as $t) {
-            if ($this->on('R6') && $t['status'] === 'menunggu_makanan' && $t['minutes'] >= $this->cfg('food_late_minutes')) {
-                $waiting[$t['name']] = true;
-                if (! isset($this->lateFood[$t['name']]) && ! $muted) {
-                    $out[] = $this->kept($now, 'food_late', $t['name'], "⚠️ {$t['name']}: menunggu makanan {$t['minutes']} menit.");
-                }
-            }
-        }
-        $this->lateFood = $muted ? $this->lateFood : $waiting; // muted: alert after the mute if still late
-
-        // R18 / R19 per dining-room CCTV, named as in the dashboard (e.g. "Floor A"), only where the feature is ticked
         foreach ($this->diningCameras() as $n => $c) {
             $row = DB::table('live_status')->where('id', $n)->first();
             $name = $c['name'] ?: "CCTV $n";
             $all = $this->tables($row, $now);
+            foreach ($this->lateTables($all, $c) as $t) {
+                $key = "$n:{$t['name']}";  // meja_1 exists on every dining CCTV
+                $waiting[$key] = true;
+                if (! isset($this->lateFood[$key]) && ! $muted) {
+                    $out[] = $this->kept($now, 'food_late', $t['name'], "⚠️ {$t['name']} ($name): menunggu makanan {$t['minutes']} menit.", $n);
+                }
+            }
             $isFull = $this->on('R18') && $c['ticks']('R18') && $all && ! array_filter($all, fn ($t) => $t['status'] === 'kosong');
             $this->fullSince[$n] = $isFull ? ($this->fullSince[$n] ?? $now) : null;
             $full = $isFull && $this->fullSince[$n]->diffInSeconds($now, true) >= self::FULL_HOLD_SECONDS;
@@ -150,6 +145,7 @@ class TelegramBot
             }
             $this->noStaff[$n] = $muted ? ($this->noStaff[$n] ?? false) : $noStaff;
         }
+        $this->lateFood = $muted ? $this->lateFood : $waiting; // muted: alert after the mute if still late
 
         [$h, $m] = array_map('intval', explode(':', $this->cfg('report_at')));
         if ($now->gte($now->setTime($h, $m)) && Cache::add('telegram-report-'.$now->toDateString(), 1, 172800)) {
@@ -157,6 +153,13 @@ class TelegramBot
         }
 
         return $out;
+    }
+
+    /** R6: tables of one dining CCTV waiting for food at least food_late_minutes. */
+    private function lateTables(array $tables, array $cam): array
+    {
+        return array_filter($tables, fn ($t) => $this->on('R6') && $cam['ticks']('R6') && $t['status'] === 'menunggu_makanan'
+            && $t['minutes'] >= $this->cfg('food_late_minutes'));
     }
 
     /** Dining-room CCTVs switched on: number => name + which features are ticked. CCTV 1 not set up yet = all features. */
@@ -219,9 +222,15 @@ class TelegramBot
 
     private function tasks(CarbonImmutable $now): string
     {
-        $live = DB::table('live_status')->where('id', 1)->first();
-        $tables = $this->tables($live, $now);
-        $rows = array_filter($tables, fn ($t) => $this->on('R6') && $t['status'] === 'menunggu_makanan');
+        $rows = [];
+        foreach ($this->diningCameras() as $n => $c) {
+            $tables = $this->tables(DB::table('live_status')->where('id', $n)->first(), $now);
+            foreach ($tables as $t) {
+                if ($this->on('R6') && $c['ticks']('R6') && $t['status'] === 'menunggu_makanan') {
+                    $rows[] = $t + ['cam' => $c['name'] ?: "CCTV $n"];
+                }
+            }
+        }
         usort($rows, fn ($a, $b) => $b['minutes'] <=> $a['minutes']);
         if (! $rows) {
             return '✅ Tidak ada meja yang menunggu makanan.';
@@ -229,7 +238,7 @@ class TelegramBot
         $late = $this->cfg('food_late_minutes');
 
         return "Tugas sekarang:\n".implode("\n",
-            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']}: menunggu makanan {$t['minutes']} mnt", $rows));
+            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']} ({$t['cam']}): menunggu makanan {$t['minutes']} mnt", $rows));
     }
 
     /** $cam null = all CCTVs together (daily report), a number = that CCTV only (/rekap 2). */
@@ -264,11 +273,12 @@ class TelegramBot
             return "$name belum dipakai hari ini.";
         }
         $time = fn (?string $at) => $at ? CarbonImmutable::parse($at)->format('H:i') : null;
+        $cams = $rows->pluck('camera_id')->unique()->count() > 1;  // meja_1 on two CCTVs: say which one
 
         return "Riwayat $name hari ini:\n".$rows->map(fn ($r) => '• duduk '.$time($r->seated_at)
             .' · makanan '.($r->wait_seconds === null ? 'belum' : round($r->wait_seconds / 60).' mnt')
             .' · '.($r->left_at ? 'pergi '.$time($r->left_at) : 'masih duduk')
-            .($r->party_size ? " · {$r->party_size} orang" : ''))->implode("\n");
+            .($r->party_size ? " · {$r->party_size} orang" : '').($cams ? " · CCTV {$r->camera_id}" : ''))->implode("\n");
     }
 
     private function mute(int $minutes, CarbonImmutable $now): string

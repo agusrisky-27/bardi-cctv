@@ -10,13 +10,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * "Unduh rekap": one CSV per time range with the same features as Laporan (ticked + ready): summary, per hour/day,
- * party sizes, areas, every table visit (to check against the restaurant's order notes), doors and visits once ready.
+ * party sizes, areas, every table visit (to check against the restaurant's order notes).
+ * R1 (visitors) is a Beranda number only: DashboardController::reported() leaves it out, so it has no CSV part.
  * Semicolon separator + decimal comma + UTF-8 BOM so it opens in columns in Excel/Numbers with Indonesian settings.
  */
 class ExportController extends Controller
 {
-    private const GENDER = ['male' => 'Laki-laki', 'female' => 'Perempuan'];
-
     public function __invoke(Request $request, StatsService $service): StreamedResponse
     {
         $in = $request->validate(['range' => ['nullable', Rule::in(array_keys(StatsService::RANGES))],
@@ -28,12 +27,9 @@ class ExportController extends Controller
         $ticked = DashboardController::reported(DB::table('cameras')->whereNotNull('location')->when($cam, fn ($q) => $q->where('id', $cam))->pluck('features')
             ->flatMap(fn ($f) => json_decode($f, true) ?: [])->unique()->all());
         $on = fn (string $code) => in_array($code, $ticked, true);
-        $visits = ! $on('R1') ? collect() : DB::table('visits')->where('role', 'customer')->when($cam, fn ($q) => $q->where('camera_id', $cam))
-            ->where('entered_at', '>=', $s['start'])->where('entered_at', '<', $s['end'])
-            ->orderBy('entered_at')->get(['entered_at', 'exited_at', 'total_seconds', 'entry_side', 'gender_est', 'age_est']);
         $name = sprintf('rekap-cctv%s-%s-%s.csv', $cam ?? '', $range, substr($s['start'], 0, 10));
 
-        return response()->streamDownload(function () use ($s, $visits, $range, $on) {
+        return response()->streamDownload(function () use ($s, $range, $on) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
             $row = fn (array $cells) => fputcsv($out, array_map([$this, 'cell'], $cells), ';', '"', '');
@@ -57,10 +53,6 @@ class ExportController extends Controller
             }
             if ($on('R2')) {
                 $row(['Maks. orang bersamaan', $s['peak_people']]);
-            }
-            if ($on('R1')) {
-                $row(['Kunjungan (orang masuk)', $s['visitors']]);
-                $row(['Rata-rata lama tinggal (menit)', $min($s['avg_dwell_seconds'])]);
             }
             if ($on('R6')) {
                 $row(['Rata-rata tunggu makanan (menit)', $min($s['avg_food_wait_seconds'])]);
@@ -89,7 +81,6 @@ class ExportController extends Controller
             $cols = array_filter([
                 'Pelanggan duduk' => $on('R11') ? $s['seated_series']['people'] : null,
                 'Meja terlayani' => $on('R11') ? $s['seated_series']['parties'] : null,
-                'Masuk' => $on('R1') ? $s['series']['in'] : null, 'Keluar' => $on('R1') ? $s['series']['out'] : null,
                 'Pelanggan per pegawai dapur' => $on('D13') ? $s['kitchen']['load']['per_staff'] : null,
                 'Kendaraan masuk' => $on('P1') ? $s['parking']['series']['in'] : null,
                 'Kendaraan keluar' => $on('P1') ? $s['parking']['series']['out'] : null,
@@ -99,13 +90,6 @@ class ExportController extends Controller
                 $row([$s['bucket'] === 'hour' ? 'Jam' : 'Tanggal', ...array_keys($cols)]);
                 foreach ($s['series']['labels'] as $i => $label) {
                     $row([$s['bucket'] === 'hour' ? "$label:00" : $label, ...array_map(fn ($c) => $c[$i], array_values($cols))]);
-                }
-            }
-            if ($on('R1')) {
-                $row([]);
-                $row(['Pintu', 'Masuk', 'Keluar']);
-                foreach ($s['doors'] as $d) {
-                    $row([$d['door'], $d['in'], $d['out']]);
                 }
             }
             if ($on('R11')) {
@@ -127,15 +111,6 @@ class ExportController extends Controller
                 foreach ($s['session_list'] as $v) {
                     $row([$v['table'], $v['seated_at'], $v['left_at'] ?? '-', $v['party'],
                         $v['left_at'] ? $min(strtotime($v['left_at']) - strtotime($v['seated_at'])) : '-']);
-                }
-            }
-            if ($on('R1')) {
-                $row([]);
-                $row(array_merge(['Daftar kunjungan: masuk', 'Keluar', 'Lama (menit)', 'Arah datang'], $on('R28') ? ['Gender (estimasi)', 'Usia (estimasi)'] : []));
-                foreach ($visits as $v) {
-                    $row(array_merge([$v->entered_at, $v->exited_at, $min($v->total_seconds), $v->entry_side ?? '-'], $on('R28')
-                        ? [self::GENDER[$v->gender_est] ?? 'Tidak diketahui', ($v->age_est === 'lansia' ? 'dewasa' : $v->age_est) ?? 'Tidak diketahui']  // child / adult only since 2026-11-26
-                        : []));
                 }
             }
             fclose($out);

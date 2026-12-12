@@ -75,3 +75,19 @@ def test_nobody_over_the_street_line_is_not_a_passerby():
         p.update(None, dets([(3, 0, x, 100, x + 40, 200)]), float(i))
     p.finalize(10.0)
     assert rows(s) == []
+
+
+def test_parked_car_history_stays_bounded():
+    p = Passerby(AnalyticsConfig(), [STREET], NAMES, memory_storage())
+    for i in range(5000):  # a car parked in view for a long time
+        p.update(None, dets([(7, 2, 300, 150, 420, 250)]), i * 0.1)
+    assert len(p._tracks[7]["hist"]) <= 600
+
+
+def test_pose_runs_at_most_twice_a_second_per_person():
+    calls = []
+    p = Passerby(AnalyticsConfig(), [STREET], NAMES, memory_storage(),
+                 pose=lambda frame, boxes: calls.append(len(boxes)) or [kp(0, 0, False) for _ in boxes])
+    for i in range(12):  # one second at 12 FPS
+        p.update(None, dets([(5, 0, 100 + i, 100, 140 + i, 200)]), i / 12)
+    assert sum(calls) <= 2

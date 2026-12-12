@@ -94,19 +94,19 @@ class CleaningWatch:
                  alerts_dir: str, pose: Pose) -> None:
         self.windows, self.storage, self.sender, self.pose = windows, storage, sender, pose
         self.alerts_dir = Path(alerts_dir)
-        self.runs: Dict[str, _Run] = {}
+        self.runs: Dict[int, _Run] = {}  # window index -> run (two windows may share the default name)
         self.stays: Dict[str, _Stay] = {}
 
     def update(self, frame: np.ndarray, people: sv.Detections, tables: Dict[str, Sequence[float]], t: float) -> None:
         now = datetime.fromtimestamp(t)
-        for w in self.windows:
+        for i, w in enumerate(self.windows):
             occ = w.occurrence(now)
-            run = self.runs.get(w.name)
+            run = self.runs.get(i)
             if run is not None and (occ is None or occ[0] != run.start):
                 self._deadline(run, frame, people, t)
-                del self.runs[w.name]
-            if occ is not None and w.name not in self.runs:
-                self.runs[w.name] = _Run(w, *occ)
+                del self.runs[i]
+            if occ is not None and i not in self.runs:
+                self.runs[i] = _Run(w, *occ)
         if not self.runs:
             self.stays.clear()
             return

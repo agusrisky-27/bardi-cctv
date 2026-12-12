@@ -382,6 +382,7 @@ class RestaurantAnalytics:
             self.tracks[holder] = TrackState(first_t=since, last_t=st.last_t, entry_side=st.entry_side)
         elif self.staff_merge:
             self.staff_merge(holder, tid)
+        self._rename_in_crowds(holder, tid)
         return st
 
     def _relink(self, tid: int, x: float, y: float, t: float, current: Set[int],
@@ -428,7 +429,13 @@ class RestaurantAnalytics:
             vote = lookup(best) if lookup else (None, None)  # frees the old ID's votes
             if vote[0] is not None:
                 setattr(st, attr, vote)
+        self._rename_in_crowds(best, tid)
         return st
+
+    def _rename_in_crowds(self, old: int, new: int) -> None:
+        """A guest's state moved to a new tracker ID: the table composition must read the new one (else 'unknown')."""
+        for sess in self.table_sessions.values():
+            sess["crowd"] = [new if c == old else c for c in sess.get("crowd", [])]
 
     def _at_table(self, boxes: np.ndarray) -> Dict[str, np.ndarray]:
         """Per table: which people are at it. A person is at the ONE table their box covers most, if that share of

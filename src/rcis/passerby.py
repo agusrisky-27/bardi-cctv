@@ -12,6 +12,7 @@ Privacy: keypoints only, no face is recognised or stored; one row per passer-by.
 
 from __future__ import annotations
 
+from collections import deque
 from typing import Callable, Dict, List, Optional, Sequence
 
 import numpy as np
@@ -26,6 +27,8 @@ STREET_PREFIX = "jalan"  # door lines named jalan... are street lines, the other
 RIDER_SHARE = 0.3  # share of a person box on a vehicle box = its rider
 FAST_SHARE, SLOW_SHARE = 0.6, 0.4  # of the passer-by's own top speed
 MIN_STEP_SECONDS = 0.4  # speed measured over at least this long (box jitter)
+HIST_MAX = 600  # positions kept per object (~50 s at 12 FPS): a parked car stays in view for hours
+POSE_EVERY_SECONDS = 0.5  # pose per person at most twice a second (heat on the fanless Mac), like R15
 Pose = Callable[[np.ndarray, Sequence], List[Optional[np.ndarray]]]  # frame, boxes -> COCO keypoints (17, 3) or None
 
 
@@ -77,8 +80,9 @@ class Passerby:
                 share = iw * ih / np.maximum((a[:, 2] - a[:, 0]) * (a[:, 3] - a[:, 1]), 1.0)[:, None]
                 rides[people] = np.where(share.max(axis=1) >= RIDER_SHARE, vehicles[share.argmax(axis=1)], -1)
             for box, tid, cls in zip(detections.xyxy, detections.tracker_id, detections.class_id):
-                st = self._tracks.setdefault(int(tid), {"kind": self._kind(int(cls)), "hist": [], "glances": 0,
-                                                        "passed": None, "rider": 0, "known": cls == self.person})
+                st = self._tracks.setdefault(int(tid), {"kind": self._kind(int(cls)), "hist": deque(maxlen=HIST_MAX),
+                                                        "glances": 0, "passed": None, "rider": 0,
+                                                        "known": cls == self.person, "pose_t": -1e18})
                 st["last"] = t
                 st["hist"].append((t, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, box[3] - box[1]))
             for i in np.flatnonzero(rides >= 0):  # a vehicle with a visible rider: its glance can be judged
@@ -90,8 +94,11 @@ class Passerby:
                     st = self._tracks[int(detections.tracker_id[i])]
                     st["passed"] = t if st["passed"] is None else st["passed"]
             if self.pose is not None and people.any():
-                idx = np.flatnonzero(people)
-                for i, k in zip(idx, self.pose(frame, detections.xyxy[idx])):
+                idx = [i for i in np.flatnonzero(people)
+                       if t - self._tracks[int(detections.tracker_id[i])]["pose_t"] >= POSE_EVERY_SECONDS]
+                for i in idx:
+                    self._tracks[int(detections.tracker_id[i])]["pose_t"] = t
+                for i, k in zip(idx, self.pose(frame, detections.xyxy[idx]) if idx else []):
                     if facing_camera(k):  # a rider's glance belongs to its vehicle, the passer-by
                         owner = detections.tracker_id[rides[i]] if rides[i] >= 0 else detections.tracker_id[i]
                         self._tracks[int(owner)]["glances"] += 1
@@ -108,4 +115,4 @@ class Passerby:
             glanced = st["glances"] >= self.cfg.passerby_glance_votes
             if self.storage is not None:
                 self.storage.add_passerby(st["kind"], st["passed"], glanced,
-                                          slowed_down(st["hist"], self.cfg.passerby_slow_seconds), bool(st["known"]))
+                                          slowed_down(list(st["hist"]), self.cfg.passerby_slow_seconds), bool(st["known"]))

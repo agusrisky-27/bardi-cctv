@@ -83,9 +83,12 @@ class StatsService
         $outs = $atDoor ? $door->where('direction', 'out')->countBy(fn ($c) => $key($c->crossed_at))
             : $visits->whereNotNull('exited_at')->countBy(fn ($v) => $key($v->exited_at));
 
-        $allSessions = $in('table_sessions', 'seated_at')->get(['table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds',
+        $allSessions = $in('table_sessions', 'seated_at')->get(['camera_id', 'table_zone', 'seated_at', 'left_at', 'party_size', 'area', 'wait_seconds',
             'clean_seconds', 'food_arrived_at', 'composition']);
         $sessions = $allSessions->whereNotNull('party_size'); // the engine saves the party size as people sit down
+        // all CCTVs together: meja_1 of CCTV 1 and meja_1 of CCTV 2 are two tables
+        $multi = ! $camera && $allSessions->pluck('camera_id')->unique()->count() > 1;
+        $tableOf = fn ($s) => $multi ? "{$s->table_zone} (CCTV {$s->camera_id})" : $s->table_zone;
         // R28/R29 per table session (issue #10): guests at the fullest moment, so a guest back from the toilet and
         // staff never count; seated guests whose gender / age was not read are 'unknown'
         $mixOf = fn ($s, array $keys) => array_sum(array_map(fn ($k) => (int) ((json_decode((string) $s->composition, true) ?: [])[$k] ?? 0), $keys));
@@ -183,7 +186,7 @@ class StatsService
                     'avg_wait_seconds' => $avgOrNull($rows, 'wait_seconds'),
                 ])->sortBy([['sessions', 'desc'], ['area', 'asc']])->values(),
             // Per table, busiest first. Sessions still seated count as use; their duration comes when they leave.
-            'tables' => $allSessions->groupBy('table_zone')
+            'tables' => $allSessions->groupBy($tableOf)
                 ->map(fn (Collection $rows, $table) => [
                     'table' => $table,
                     'area' => $rows->last()->area,
@@ -197,11 +200,11 @@ class StatsService
             // someone walking in and out is not a new customer). Tables still taken count already.
             'customers' => (int) $sessions->sum('party_size'),
             'parties' => $sessions->count(),
-            'table_use' => ($n = $sessions->pluck('table_zone')->unique()->count()) ? round($sessions->count() / $n, 1) : null,
+            'table_use' => ($n = $sessions->map($tableOf)->unique()->count()) ? round($sessions->count() / $n, 1) : null,
             'seated_series' => ['parties' => $perBucket($sessions, 'seated_at'),
                 'people' => array_map(fn ($l) => (int) $sessions->filter(fn ($r) => $key($r->seated_at) === $l)->sum('party_size'), $labels)],
             // evidence behind every number: the parties of the range (Laporan: click an hour)
-            'session_list' => $sessions->sortBy('seated_at')->take(500)->map(fn ($r) => ['table' => $r->table_zone,
+            'session_list' => $sessions->sortBy('seated_at')->take(500)->map(fn ($r) => ['table' => $tableOf($r),
                 'seated_at' => (string) $r->seated_at, 'left_at' => $r->left_at === null ? null : (string) $r->left_at,
                 'party' => (int) $r->party_size])->values()->all(),
             'avg_food_wait_seconds' => $avgOrNull($allSessions, 'wait_seconds'), // includes tables still eating

@@ -102,3 +102,13 @@ def test_dark_frames_do_not_count_as_watched(tmp_path):
         t += 30
     w.update(FRAME, sv.Detections.empty(), TABLES, _t(8, 0, 1))
     assert "kamera hanya aktif" in sent[0]
+
+
+def test_two_windows_with_the_same_name_do_not_report_every_frame(tmp_path):
+    sent = []
+    windows = [Window.parse({"name": "Bersih meja", "start": s, "end": e}) for s, e in (("06:00", "08:00"), ("22:00", "23:00"))]
+    w = CleaningWatch(windows, memory_storage(), lambda caption, jpeg: sent.append(caption), str(tmp_path),
+                      FakePose([0.5]))
+    for i in range(20):
+        w.update(FRAME, _person(AT["meja_1"]), TABLES, _t(6, 30, i * 0.5))
+    assert sent == []  # 06:00-08:00 is still running, the 22:00 window has not started

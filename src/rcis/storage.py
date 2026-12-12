@@ -24,8 +24,9 @@ logger = logging.getLogger("rcis.storage")
 ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_crossings", "live_status",
                     "kitchen_staff", "vehicle_crossings", "cleaning_events", "passersby")
 # kitchen / parking CCTV: own counters and alerts only, never restaurant visits, zones or tables
-LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts",
-                    "INSERT INTO kitchen_staff", "INSERT INTO vehicle_crossings", "INSERT INTO passersby")
+LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT INTO kitchen_staff",
+                    "INSERT INTO vehicle_crossings", "INSERT INTO passersby",
+                    "DELETE FROM")  # retention: CCTV 1 runs it for every CCTV, also when CCTV 1 is dapur / parkiran
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 # can't connect / server gone / connection lost: retry later. Any other error = MySQL rejects that row.
@@ -295,13 +296,19 @@ class Storage:
         dest = Path(dest_dir).expanduser()
         dest.mkdir(parents=True, exist_ok=True)
         daily = dest / f"rcis_{datetime.now():%Y-%m-%d}.sql"
-        with open(daily, "wb") as out:
-            subprocess.run(
-                [dump, "-h", s["host"], "-P", str(s["port"]), "-u", s["user"], "--single-transaction",
-                 "--skip-comments", s["database"], *ANALYTICS_TABLES],
-                stdout=out, stderr=subprocess.PIPE, check=True, timeout=120,
-                env={**os.environ, "MYSQL_PWD": s["password"]},  # not on the command line, so `ps` cannot show it
-            )
+        tmp = daily.with_suffix(".tmp")  # a failed dump must not overwrite today's earlier good backup
+        try:
+            with open(tmp, "wb") as out:
+                subprocess.run(
+                    # cameras: CCTV settings, not in ANALYTICS_TABLES because uji.sh / demo.py empty those
+                    [dump, "-h", s["host"], "-P", str(s["port"]), "-u", s["user"], "--single-transaction",
+                     "--skip-comments", s["database"], *ANALYTICS_TABLES, "cameras"],
+                    stdout=out, stderr=subprocess.PIPE, check=True, timeout=120,
+                    env={**os.environ, "MYSQL_PWD": s["password"]},  # not on the command line, so `ps` cannot show it
+                )
+            tmp.replace(daily)
+        finally:
+            tmp.unlink(missing_ok=True)
         shutil.copy2(daily, dest / "rcis_latest.sql")
         for old in sorted(dest.glob("rcis_????-??-??.sql"))[:-keep_days]:  # names sort by date
             old.unlink()

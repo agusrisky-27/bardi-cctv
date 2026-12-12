@@ -128,9 +128,13 @@ class Security:
             self.storage.add_alert(kind, zone, t, str(path))
         logger.warning("ALERT %s (%s): %s", kind, zone or "-", path.name)
         ok, jpeg = cv2.imencode(".jpg", img)
-        if self.sender is not None and ok:
-            threading.Thread(target=self._send, args=(f"ALERT: {text} ({stamp:%H:%M:%S})", jpeg.tobytes()),
-                             daemon=True).start()
+        if ok:
+            self.send_later(f"ALERT: {text} ({stamp:%H:%M:%S})", jpeg.tobytes())
+
+    def send_later(self, caption: str, jpeg: bytes) -> None:
+        """Telegram in its own thread: a slow network must not stop the video loop (15 s timeout per chat)."""
+        if self.sender is not None:
+            threading.Thread(target=self._send, args=(caption, jpeg), daemon=True).start()
 
     def _send(self, caption: str, jpeg: bytes) -> None:
         try:

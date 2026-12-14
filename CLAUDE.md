@@ -16,7 +16,7 @@ Folder utama hanya `README.md`, `CLAUDE.md`, `AGY.md`, `DOKUMENTATION.md`. `.md`
 
 ## Project
 
-RCIS (*Restaurant CCTV Intelligence System*), project magang **khusus restoran** (kantor dihapus 16 Nov, jangan dihidupkan). CCTV (RTSP / klip DVR) → mesin Python (MacBook Air M4, CoreML) → MySQL XAMPP `rcis` → dashboard Laravel + bot Telegram. Lokal, tanpa cloud. User (Risky) mahasiswa TI, pemula CCTV: **balas Bahasa Indonesia sederhana**. Claude = agen A (Risky); file Ryan/Fajar hanya dianalisis.
+RCIS (*Restaurant CCTV Intelligence System*), project magang **khusus restoran** (kantor dihapus 16 Nov, jangan dihidupkan). CCTV (RTSP / klip DVR) → mesin Python (MacBook Air M4, CoreML) → MySQL XAMPP `rcis` → dashboard Laravel + bot Telegram. Lokal, tanpa cloud. User (Risky) mahasiswa TI, pemula CCTV: **balas Bahasa Indonesia sederhana**. Claude = agen A (Risky); file Ryan (dapur), Atha (parkiran), Fajar (data) hanya dianalisis (`PEMBAGIAN_TUGAS.md`).
 
 Lokasi per CCTV (dipilih di dashboard): ruang makan (tamu duduk, meja, makanan, pelayan vs tamu, usia/gender), dapur (D1/D2/D11/D12/D13), parkiran (P1/P2/P3/P7/P8/P9/P10).
 

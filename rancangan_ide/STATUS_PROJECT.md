@@ -221,7 +221,7 @@ Rekan Windows: `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` (`scripts/ambil_data.py` 
 
 Lainnya:
 1. Laporan dan bot belum memisahkan angka per CCTV di lokasi yang sama (`camera_id` belum difilter di `StatsService`, ekspor, `TelegramBot`).
-2. Auto-start belum dipasang; video live `/video` diburamkan sejak 14 Des (kepala orang terdeteksi).
+2. Auto-start belum dipasang; blur video live siap tapi mati selama uji/demo (`security.live_blur`).
 3. Label v7 belum sempurna: sebagian piring kecil/tertutup dan staf ch02 di balik kasir masih tanpa label.
 4. PR #11 Ryan (`fitur/dapur-parkiran`) konflik dengan `main`; Ryan belum tercatat di Contributors sampai PR di-merge.
 

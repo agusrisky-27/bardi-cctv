@@ -166,6 +166,7 @@ class SecurityConfig(BaseModel):
     close_hour: Optional[int] = Field(default=None, ge=0, le=23)
     after_hours_people: bool = True  # "people after hours" alert; kitchen CCTV only with D12 (camera.after_hours_people)
     head_blur_fraction: float = Field(default=0.25, gt=0.0, le=1.0)  # top part of a person box that is blurred
+    live_blur: bool = False  # blur heads in live video / display / --save; off while testing and demoing (user 14 Dec)
 
 
 class AppConfig(BaseModel):

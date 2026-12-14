@@ -246,8 +246,9 @@ class VideoAnalyticsPipeline:
 
         # 3. Visualization
         t_vis_start = time.perf_counter()
-        annotated_frame = self.visualizer.annotate(  # heads blurred: live video, display and --save show no faces
-            frame=blur_people(frame, tracked_detections, self.detector.names, self.config.security.head_blur_fraction),
+        sec = self.config.security
+        annotated_frame = self.visualizer.annotate(  # security.live_blur: live video, display and --save show no faces
+            frame=blur_people(frame, tracked_detections, self.detector.names, sec.head_blur_fraction) if sec.live_blur else frame,
             detections=tracked_detections,
             profiler=self.profiler,
             frame_idx=frame_data.frame_index,

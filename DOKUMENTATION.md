@@ -684,3 +684,13 @@ Analisis lengkap ada di `rancangan_ide/ANALISIS_9_CASE.md`. Yang dikerjakan mala
    4. Hasil replay: CCTV 1 pelanggan duduk 3 → **2 (gold 2)**. CCTV 2 tetap 12 (gold 10), tetapi gambar menunjukkan gold yang kurang: `meja_1`+`meja_2` = 4 tamu satu rombongan (gold 3), `meja_4` terlihat 5–6 orang (gold 4). Hitungan saya dari gambar 12–13. M1/M2/M3 staf tidak berubah.
    5. **Dashboard/Laporan/Telegram:** tanpa garis pintu, "Pengunjung" sekarang = tamu duduk di meja (jumlah `party_size`), bukan potongan jejak (`visits`, CCTV 1 19 jejak untuk 8 orang, CCTV 2 28 untuk 15). Grafik masuk/keluar ikut sesi meja (duduk/pergi). `visitors_source` = `duduk`.
    6. Diuji: 219 test Python + 76 test Laravel lulus.
+
+## 13–14 Desember 2026: laporan magang, blur video live, tim 4 orang
+
+1. **Laporan magang versi FIKS (di luar repo, `~/Documents/KEBUTUHAN MAGANG/FIKS/`):** laporan akhir final + logbook dua versi (Senin–Minggu, dan Senin–Jumat dengan Sabtu–Minggu libur). Fakta mitra dicek ke situs resmi guestpro.id; referensi dicek lewat DOI. Judul BAB memakai "page break before" agar tata letak tidak bergeser di Word Online.
+2. **Blur video live (`blur_people` di `security.py`):** kepala orang yang terdeteksi diburamkan sebelum kotak digambar; kendaraan tidak. Berlaku untuk video live, jendela tampilan, dan `--save`. Dicek di 1 frame Social Monkey (11 orang, kepala buram). 1 test baru, 220 test Python lulus.
+3. **Blur video live dimatikan selama uji dan demo (keputusan Risky 14 Des):** `security.live_blur: false` di `configs/detection.yaml`. Ubah ke `true` saat dipasang di restoran. Foto peringatan tetap diburamkan.
+4. **Dashboard dari HP:** sudah bisa tanpa kode baru (mesin terbuka ke jaringan karena `RCIS_WEB_PASSWORD` terisi, dashboard `0.0.0.0:8080`, `RCIS_ENGINE_SECRET` sama). Belum dicoba dari HP sungguhan; firewall Mac aktif, jadi izinkan `php`/`python` saat ditanya.
+5. **Tim 4 orang:** Atha (Universitas Udayana) bergabung dan memegang parkiran (`parking.py`, `passerby.py`, kode `P*`, branch `fitur/parkiran`); Ryan dapur saja (`fitur/dapur`); Fajar data. `rancangan_ide/PEMBAGIAN_TUGAS.md` ditulis ulang, README, STATUS_PROJECT, TARGET_DESEMBER, AGY.md, PARAMETER.md, dan aturan agen diperbarui.
+6. **Menunggu:** rekaman restoran baru dari Fajar (13 Des) belum ada di Drive, jadi uji "sebelum training" belum bisa jalan.
+7. **Diuji:** 220 test Python + 76 test Laravel lulus.

@@ -68,14 +68,14 @@ Gold set = kunci jawaban dari manusia untuk mengukur sistem (M1–M7). Rekaman d
 ### 1.3 Privasi dan hukum
 
 1. Video live: blur kepala sudah ada (`security.live_blur`), tapi dimatikan selama uji dan demo (keputusan Risky 14 Des). Nyalakan saat dipasang di restoran. Foto peringatan tetap diburamkan.
-2. Belum ada file LICENSE. YOLO dan tracker berlisensi AGPL-3.0: kalau dijual, perlu lisensi Enterprise atau ganti keduanya (issue #6).
+2. SELESAI 12 Des: file LICENSE AGPL-3.0. Kalau dijual sebagai kode tertutup, perlu lisensi Enterprise atau ganti YOLO dan tracker.
 3. Izin pemilik restoran untuk uji lapangan belum dicatat.
 
 ### 1.4 Data dan tim
 
 1. Label dataset v7 belum sempurna (piring kecil/tertutup, staf di balik kasir Social Monkey).
 2. Restoran baru yang mejanya tidak dikenali butuh label + training ulang (±1 minggu, cara di `RESTORAN_BARU.md`).
-3. PR #11 Ryan (dapur-parkiran) masih konflik dengan `main`.
+3. Tim 4 orang sejak 14 Des: Atha memegang parkiran, Ryan dapur saja (`PEMBAGIAN_TUGAS.md`). PR #11 Ryan sudah di-merge 2 Des.
 4. Model terbaru (`staff_classifier.pt`, `person_detector.pt`) belum ada di Drive tim.
 
 ## 2. Target mingguan

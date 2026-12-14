@@ -1,4 +1,4 @@
-# Status Project RCIS (per Minggu, 6 Desember 2026)
+# Status Project RCIS (per Senin, 14 Desember 2026)
 
 Catatan final posisi project: apa yang sudah jadi, buktinya, apa yang belum, dan langkah berikutnya. Untuk tim, mentor, dan AI agent (Claude, agy) yang melanjutkan. Detail harian ada di `DOKUMENTATION.md`; daftar semua kode fitur di `rancangan_ide/FITUR.md`; daftar kerja agen ada di `rancangan_ide/PEKERJAAN.md`.
 
@@ -6,12 +6,12 @@ Catatan final posisi project: apa yang sudah jadi, buktinya, apa yang belum, dan
 
 RCIS (*Restaurant CCTV Intelligence System*) mengubah video CCTV restoran menjadi angka dan peringatan untuk pemilik/manajer: orang di dalam, meja kosong/terisi, lama duduk, ukuran rombongan, waktu makanan datang, pelayan ada atau tidak, dapur, dan parkiran. Semua berjalan lokal (mesin Python di MacBook Air M4, dashboard Laravel + MySQL, bot Telegram), tanpa cloud dan tanpa pengenalan wajah.
 
-1. **Repo**: GitHub `agusrisky-27/bardi-cctv`, **public**, branch `main`, 122 commit, kontributor utama Risky; Ryan (PR #11) belum di-merge
-2. **Test**: 190 test Python + 68 test Laravel (460 assertion) lulus (6 Des)
+1. **Repo**: GitHub `agusrisky-27/bardi-cctv`, **public**, branch `main`, 160+ commit, lisensi AGPL-3.0. Tim 4 orang (14 Des): Risky ruang makan + fondasi, Ryan dapur, Atha parkiran, Fajar data (`rancangan_ide/PEMBAGIAN_TUGAS.md`). PR #11 Ryan di-merge 2 Des
+2. **Test**: 220 test Python + 76 test Laravel (496 assertion) lulus (14 Des)
 3. **Model terpasang**: Model restoran **v7** (CoreML, cadangan v4), model staf `staff_classifier` (`.pt` + CoreML 128 FP16, 6 Des), YOLO11s orang (CoreML), gender + usia (CoreML), YOLO11n-pose (R15), kendaraan (opsional)
 4. **Dataset terbaru**: Roboflow `object-direction-4hzkg` **versi 7** (7.454 gambar), sudah ditraining; dataset v8 sedang disiapkan (menunggu labeling)
 5. **Demo**: `bash scripts/uji.sh demo` (Mac) / `python scripts/demo.py` (Windows), database `rcis_demo`; `RCIS_DEMO_KEEP=1` = data demo lama tidak dikosongkan (dipakai saat presentasi 4 Des)
-6. **Issue terbuka**: 10 (#1–#10), lihat bagian 7
+6. **Issue terbuka**: 6 (#1–#5, #8), lihat bagian 7
 
 ## 2. Arsitektur singkat
 
@@ -179,6 +179,8 @@ D3/D4/D5 (piring di meja saji) dihapus 6 Des (keputusan Risky): arsip `~/Documen
 
 ## 5. Keputusan penting (ringkas, terbaru dulu)
 
+1. 2026-12-14: Tim 4 orang, Atha (Unud) memegang parkiran, Ryan dapur saja. Blur video live dibuat (`security.live_blur`) tapi dimatikan selama uji dan demo.
+2. 2026-12-12: Gender/usia (R28) turun jadi uji coba; seragam asli hanya penguat model staf, penanda = rompi warna bila restoran setuju; P10 corong depan restoran dibuat (uji coba); LICENSE AGPL-3.0.
 1. 2026-12-03: Demo 4 CCTV (1 Baba Bistro, 2 Social Monkey ch14, 3 dapur, 4 parkiran); Laporan per CCTV; D3/D4/P2/P3 tampil sebagai "uji coba"; Laporan dapur D1/D2 dari tabel `kitchen_staff`. Drive tim tidak punya kamera dapur.
 2. 2026-12-02: R13 tamu belum disapa dihapus (ambigu); R14/R15 tetap menunggu data; P2/P3 dipertimbangkan ulang sesuai sudut kamera parkiran asli.
 3. 2026-12-02: Skor layanan (R24) dihapus; diganti total pengunjung di Laporan. R1 kembali sebagai "Pengunjung hari ini" di Beranda (reset 00:00).
@@ -213,17 +215,15 @@ Rekan Windows: `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` (`scripts/ambil_data.py` 
 3. **#3**: Tamu bergaun/berbaju gelap masih dikira pelayan (R19 ikut terpengaruh)
 4. **#4**: Meja di restoran lain harus dikenali tanpa digambar
 5. **#5**: `demo.py` dan `ambil_data.py` belum diuji di Windows
-6. **#6**: Belum ada file LICENSE (Ultralytics + ByteTrack AGPL-3.0)
-7. **#7**: D3/D4 butuh video meja saji
-8. **#8**: Garis pintu belum digambar (R1 masih perkiraan)
-9. **#9**: Test kecepatan kadang gagal saat Mac sibuk
-10. **#10**: Gender/usia dihitung per kunjungan, bisa dobel
+6. **#8**: Garis pintu belum digambar (R1 masih perkiraan)
+
+Ditutup: #6 LICENSE (12 Des), #7 D3/D4 dihapus (6 Des), #9 test kecepatan (6 Des), #10 gender/usia per sesi meja (6 Des).
 
 Lainnya:
 1. Laporan dan bot belum memisahkan angka per CCTV di lokasi yang sama (`camera_id` belum difilter di `StatsService`, ekspor, `TelegramBot`).
 2. Auto-start belum dipasang; blur video live siap tapi mati selama uji/demo (`security.live_blur`).
 3. Label v7 belum sempurna: sebagian piring kecil/tertutup dan staf ch02 di balik kasir masih tanpa label.
-4. PR #11 Ryan (`fitur/dapur-parkiran`) konflik dengan `main`; Ryan belum tercatat di Contributors sampai PR di-merge.
+4. Rekaman restoran baru dari Fajar (13 Des) belum diterima; uji "sebelum training" menunggu.
 
 ## 8. Langkah berikutnya
 

@@ -11,6 +11,8 @@ Wajib (ringkas dari `CLAUDE.md`):
 6. Push ke GitHub hanya jika user minta. Commit tanpa melewati hook, tanpa force push.
 7. Kamera: hanya kamera milik restoran/kantor yang diizinkan. Jangan menebak atau mencoba-coba password (kamera Hikvision/EZVIZ mengunci login ±30 menit); password diisi user sendiri ke `.env`.
 
+Tim 4 orang (14 Des): A Risky (ruang makan + fondasi, `main`), B Ryan (dapur, `fitur/dapur`), C Fajar (data), D Atha (parkiran, `fitur/parkiran`). Agen hanya mengedit file milik orang yang menjalankannya; daftar file per orang di `rancangan_ide/PEMBAGIAN_TUGAS.md`.
+
 Mulai sesi dengan skill `rcis-lanjutan`. Pilih skill project sesuai tugas: `rcis-kamera-cctv`, `rcis-data-training`, `rcis-riset`, `rcis-uji-akurasi`, `rcis-jalankan-dan-test`, dan selalu `rcis-jawaban-jelas` untuk cara menulis jawaban.
 
 File `.md` untuk dibaca manusia (user, mentor, tim) ditulis seperti `rancangan_ide/PANDUAN_DASHBOARD.md`: judul bagian bernomor, daftar bernomor 1, 2, 3, kalimat sederhana, tanpa tabel (keputusan user 3 Des). File untuk agent (CLAUDE.md, AGY.md, `.agents/`, `UNGGAH_ROBOFLOW.md`) boleh bertabel.

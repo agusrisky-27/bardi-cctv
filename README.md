@@ -12,13 +12,13 @@ Panduan pribadi untuk memahami dan memakai project ini. File lain: `DOKUMENTATIO
 
 RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah video CCTV menjadi **angka statistik untuk pemilik restoran**, tanpa mengenali siapa pun.
 
-1. berapa orang masuk dan keluar, dan lewat pintu mana paling banyak
-2. duduk di bagian ruangan mana
-3. berapa lama orang tinggal
-4. berapa lama makanan datang setelah duduk
-5. jenis rombongan: sendiri, berdua, kelompok (3–4), rombongan (5+)
+1. **Ruang makan:** tamu yang duduk, meja kosong/terisi, lama duduk, ukuran rombongan, waktu makanan datang, pelayan vs tamu
+2. **Dapur:** jumlah pegawai, dapur kosong di jam buka, jam tersibuk, orang di luar jam buka, beban dapur per jam
+3. **Parkiran:** kendaraan masuk/keluar per jenis, kendaraan sekarang, jam teramai, kendaraan di luar jam buka, slot dan parkir penuh (uji coba), orang yang lewat di depan restoran (uji coba)
 
-Semua berjalan di **satu MacBook**, tanpa internet dan tanpa biaya cloud. Video tidak direkam dan tidak dikirim ke mana pun; yang disimpan hanya angka.
+Setiap CCTV dipilih lokasinya (ruang makan, dapur, parkiran) dan fiturnya di dashboard. Semua berjalan di **satu MacBook**, tanpa cloud. Video tidak direkam dan tidak dikirim ke mana pun; yang disimpan hanya angka.
+
+Dikerjakan tim magang 4 orang di PT GuestPro Teknologi Indonesia: Risky (ruang makan + fondasi), Ryan (dapur), Atha (parkiran), Fajar (data rekaman). Rincian: `rancangan_ide/PEMBAGIAN_TUGAS.md`.
 
 ### Gambaran besar
 
@@ -46,69 +46,71 @@ Keduanya bertemu di MySQL: Python menulis, Laravel membaca.
 
 ### Cara sistem menilai
 
-1. **Kunjungan**: Satu orang dari pertama terlihat sampai hilang > 5 detik. Keluar lalu masuk lagi = kunjungan baru, karena sistem tidak mengenali wajah. Nomor yang hilang sebentar lalu muncul lagi di dekatnya tetap dianggap orang yang sama
+1. **Kunjungan**: Satu orang dari pertama terlihat sampai hilang > 20 detik. Keluar lalu masuk lagi = kunjungan baru, karena sistem tidak mengenali wajah. Nomor yang hilang sebentar lalu muncul lagi di dekatnya tetap dianggap orang yang sama
 2. **Masuk / keluar, pintu**: Orang melintasi garis pintu yang Anda gambar sekali (misalnya `pintu_depan`). Tanpa garis pintu: sisi gambar tempat orang pertama terlihat
 3. **Meja**: Dikenali otomatis oleh model, **tidak perlu digambar**, jadi meja boleh dipindah. Muncul sekitar 15 detik setelah program jalan, lalu dicek ulang tiap 5 menit. Meja yang sedang ditempati tidak hilang walau tertutup orang
 4. **Bagian ruangan**: Gambar dibagi otomatis: `area_grid: [1, 1]` = satu ruangan, `[3, 3]` = depan/tengah/belakang × kiri/tengah/kanan ("depan" = paling dekat kamera)
-5. **Duduk**: Kaki orang di sekitar meja dan hampir diam ≥ 30 detik
-6. **Rombongan**: Satu meja terisi sampai kosong lagi ≥ 2 menit. Ukurannya = jumlah orang terbanyak yang duduk bersamaan. Tidak menebak usia atau hubungan
+5. **Duduk (pelanggan)**: Kotak orang menempel di meja ≥ 20 detik dan bukan pelayan. Pelanggan = orang yang duduk di meja
+6. **Rombongan**: Satu meja terisi sampai kosong lagi ≥ 60 detik. Ukurannya = jumlah orang terbanyak yang duduk bersamaan; dua kotak pada satu badan dihitung satu. Tidak menebak hubungan
 7. **Tunggu makanan**: Dari mulai duduk sampai piring makanan terlihat di meja ≥ 3 detik. Piring yang sudah ada sebelum duduk tidak dihitung
-8. **Pelayan**: Dikenali model `waiter`, atau mendatangi ≥ 3 meja. Tidak dihitung sebagai tamu
-9. **Gender**: Tebakan dari beberapa gambar tubuh; `unknown` jika ragu. Hanya statistik
-10. **Alert**: Orang di luar jam 08–17 atau di zona terlarang. Foto disimpan setelah kepala diburamkan, lalu dikirim ke Telegram
+8. **Pelayan**: Gabungan zona bar, kotak `waiter` dari model restoran, dan model pembeda pelayan/tamu per restoran. Tamu yang sudah duduk lama tetap tamu. Tidak dihitung sebagai tamu
+9. **Gender dan usia**: Tebakan per meja dari beberapa gambar tubuh; `unknown` jika ragu. Masih **uji coba** (akurasi < 80%)
+10. **Alert**: Orang di luar jam buka 07–22 atau di zona terlarang, makanan > 20 menit, ruang makan penuh, tanpa pelayan ≥ 5 menit. Foto disimpan setelah kepala diburamkan, lalu dikirim ke Telegram
 
 Semua angka batas bisa diubah di `configs/detection.yaml`.
 
 ### Prinsip privasi
 
 1. Tidak ada pengenalan wajah dan tidak ada identitas. Nomor orang hanya sementara.
-2. Tidak ada foto/video pengunjung yang disimpan, kecuali foto alert yang kepalanya diburamkan.
+2. Tidak ada foto/video pengunjung yang disimpan, kecuali foto alert yang kepalanya diburamkan. Video live bisa diburamkan juga (`security.live_blur`); sekarang dimatikan selama uji dan demo.
 3. Database hanya berisi angka anonim. Data lama dihapus otomatis: event dan foto alert setelah 30 hari, kunjungan setelah 1 tahun.
 4. Pasang papan di lokasi: *"Area ini diawasi CCTV dan analitik anonim. Kamera digunakan untuk keamanan dan statistik pengunjung. Tidak ada pengenalan wajah. Tidak ada data identitas yang disimpan."*
 
 ---
 
-## 2. Progres Saat Ini (per 16 November 2026)
+## 2. Progres Saat Ini (per 14 Desember 2026)
 
-1. **Kamera BARDI via RTSP (stream utama `101`, 1920x1080)**: Jalan, sambung ulang otomatis jika putus
-2. **Deteksi + tracking orang (CoreML, Neural Engine)**: Jalan; orang terdeteksi di 100% frame uji, ~27 FPS
-3. **Alert Telegram + blur kepala**: Jalan
-4. **Meja otomatis, area, rombongan, tunggu makanan, pelayan**: **Kode selesai, menunggu model hasil training**
-5. **Beberapa pintu bernama**: Kode selesai, garis pintu belum digambar
-6. **Dashboard satu halaman + unduh CSV**: Selesai; diuji dengan video contoh dan database sementara
-7. **Database `rcis`**: Sudah versi restoran dan dikosongkan; data lama di `data/backups/rcis_sebelum_restoran_2026-11-16.sql`
-8. **Notebook Colab (`table`, `plate_food`, `waiter`)**: Siap, belum dijalankan
-9. **Test otomatis**: 63 Python + 12 Laravel lulus
+1. **Demo 4 CCTV** dari rekaman asli: Baba Bistro (ruang makan), Social Monkey (ruang makan), dapur, parkiran. Perintah: `bash scripts/uji.sh demo`
+2. **Model terpasang** (CoreML di Mac): pendeteksi orang khusus CCTV, model restoran v7 (meja, piring, pelayan; mAP50 0,903), model pembeda pelayan/tamu per restoran, gender, usia
+3. **Ruang makan**: meja otomatis, tamu duduk, rombongan, waktu makanan, pelayan vs tamu. Pelayan CCTV 1 tepat 91,9%; jumlah tamu duduk di rekaman uji sama dengan hitungan manual. Piring baru ±71% ditemukan
+4. **Dapur**: hitung pegawai 95% benar (40 cuplikan); dapur kosong, jam tersibuk, orang di luar jam buka, beban dapur per jam
+5. **Parkiran**: kendaraan masuk/keluar, kendaraan sekarang, jam teramai, di luar jam buka. Slot, parkir penuh, dan corong depan restoran (P10) masih uji coba
+6. **Dashboard Laravel**: Beranda per CCTV, Laporan (Excel/PDF), Peringatan, Akun; bisa dibuka dari HP di Wi-Fi yang sama. Bot Telegram dengan perintah per CCTV dan rekap harian 22.30
+7. **Fitur hanya ditampilkan bila terbukti ≥ 80% benar**; sisanya berlabel "uji coba" (status lengkap: `rancangan_ide/FITUR.md`)
+8. **Test otomatis**: 220 Python + 76 Laravel lulus
+9. **Lisensi**: AGPL-3.0 (file `LICENSE`)
 
 ---
 
 ## 3. Rencana
 
-1. Training `colab/train_restaurant_detector.ipynb` di Google Colab (perkiraan 30–60 menit dengan GPU T4).
-2. Uji coba di satu ruangan dengan **data sementara**: ikuti `AGY.md`, atau bilang ke Claude "mau mulai uji".
-3. Gambar garis pintu, pasang auto-start, buka dashboard dari HP.
-4. Setel angka dari hasil uji, lalu pasang di restoran: `area_grid: [3, 3]` dan jam buka/tutup restoran.
-5. Opsional: kunci IP kamera di router, backup ke Google Drive, batasi akun MySQL ke database `rcis`, push ke GitHub.
+Target sampai 31 Desember: `rancangan_ide/TARGET_DESEMBER.md`.
+
+1. Uji model dan logika di rekaman restoran baru (1 jam uji dipisah, tidak dipakai training), sebelum dan sesudah training.
+2. Siap pasang: auto-start setelah Mac/mini PC menyala, skrip pasang satu perintah, uji 24 jam tanpa henti.
+3. Uji lapangan 3–5 hari di restoran asli: gambar garis pintu, cek meja, bandingkan tamu duduk dengan catatan kasir.
+4. Panduan pasang untuk teknisi dan panduan singkat untuk pemilik restoran.
 
 ---
 
 ## 4. Kelebihan dan Kekurangan
 
 ### Kelebihan
-1. **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, rombongan tanpa tebakan usia/hubungan.
-2. **Meja boleh dipindah:** dikenali otomatis, tidak perlu digambar ulang.
-3. **Gratis dan lokal:** tanpa server, cloud, atau langganan.
-4. **Ringan:** model orang berjalan di Neural Engine Mac.
-5. **Tahan gangguan:** kamera putus tersambung ulang, backup tiap jam, data lama dihapus otomatis, tanpa model restoran program tetap jalan.
-6. **Banyak pengguna:** akun bos (admin) dan petugas, bisa dibuka dari HP di Wi-Fi yang sama.
+1. **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, foto alert diburamkan, rombongan tanpa tebakan hubungan.
+2. **Meja boleh dipindah:** dikenali otomatis oleh model; bisa dirapikan dari editor meja di dashboard.
+3. **Lokal:** tanpa server, cloud, atau langganan.
+4. **Ringan:** semua model berjalan di Neural Engine Mac (CoreML).
+5. **Tahan gangguan:** kamera putus tersambung ulang, data ditahan di memori saat MySQL putus, backup tiap jam, data lama dihapus otomatis.
+6. **Banyak CCTV dan pengguna:** lokasi dan fitur dipilih per CCTV; akun admin dan petugas, bisa dibuka dari HP.
+7. **Angka jujur:** fitur yang belum terbukti tidak ditampilkan atau diberi label "uji coba".
 
 ### Kekurangan
-1. **Model meja/piring/pelayan belum diuji di kamera.** Datanya foto restoran lain, jadi akurasinya di ruangan Anda belum diketahui. Pelayan tanpa seragam kemungkinan tidak dikenali.
-2. **Rombongan hanya dari meja:** datang bersama tapi duduk di dua meja = dua rombongan. Ukurannya baru tercatat setelah meja ditinggal.
-3. **Satu kamera:** yang tidak terlihat kamera tidak terhitung. Kalau kamera PTZ diputar, garis pintu jadi salah.
-4. **Nomor orang bisa berganti** saat tertutup orang lain, sehingga bisa terhitung dua kali.
-5. **Gender hanya perkiraan** (akurasi validasi 81%).
-6. **Mac harus menyala terus.** IP kamera bisa berubah saat ganti Wi-Fi.
+1. **Belum diuji di restoran baru:** model restoran dilatih dari dua restoran; restoran lain mungkin butuh label dan training ulang (±1 minggu).
+2. **Piring yang dibawa pelayan hampir tidak terdeteksi**; piring di meja ±71%.
+3. **Pelayan berbaju gelap** (seperti di Social Monkey) masih sulit dibedakan dari tamu.
+4. **Nomor orang bisa berganti** saat tertutup orang lain; rombongan di dua meja terhitung dua.
+5. **Gender dan usia masih uji coba**: hanya 36% tamu yang bisa ditebak, anak belum dikenali.
+6. **Mac harus menyala terus**; auto-start dan jalur mini PC non-Mac belum ada.
 7. **Dashboard tanpa HTTPS:** hanya untuk jaringan lokal.
 8. **Lisensi jika dijual:** RCIS berlisensi AGPL-3.0 (lihat bagian Lisensi). Menjual jasa pasang dan perawatan boleh; menjual kode tertutup perlu lisensi Enterprise Ultralytics atau mengganti YOLO dan tracker. Dataset meja CC BY 4.0 (wajib mencantumkan sumber).
 

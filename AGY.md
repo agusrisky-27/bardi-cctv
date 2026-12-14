@@ -1,6 +1,6 @@
 # AGY.md: tugas berikutnya untuk agen (agy / Antigravity, Claude)
 
-Diperbarui 2 Des 2026. Sejak Desember, user lebih banyak memakai **agy (Antigravity)** karena kuota Claude habis. Isi file ini berlaku untuk agen apa pun yang dijalankan dari folder `~/Documents/cctv`.
+Diperbarui 14 Des 2026 (tim 4 orang: `rancangan_ide/PEMBAGIAN_TUGAS.md`). Sejak Desember, user lebih banyak memakai **agy (Antigravity)** karena kuota Claude habis. Isi file ini berlaku untuk agen apa pun yang dijalankan dari folder `~/Documents/cctv`.
 
 **Sejak 6 Des: daftar kerja lengkap (masalah, solusi, urutan, syarat selesai) ada di `rancangan_ide/PEKERJAAN.md`. Pakai itu untuk tugas baru; daftar di bawah tetap berlaku untuk data dapur dan uji 1 jam.**
 
@@ -51,7 +51,7 @@ Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). U
 - Tampilan web: user menilai web belum layak dipasarkan (berantakan, sulit untuk staf yang tidak paham teknologi). Brainstorm dulu dengan user sebelum mengubah: satu layar = satu tugas, kata-kata sehari-hari, mode tablet tanpa video. Gambar alur RCIS tanpa/dengan POS: artifact "Alur RCIS dan POS" (link di chat user, privat). Pilihan tampilan (2 Des): artifact "Pilihan Tampilan RCIS" berisi 6 pola (A kokpit, B denah meja tablet, C daftar tugas, D laporan bercerita, E peristiwa + foto, F ringkas 3 lokasi di HP). Usulan: F untuk HP, A untuk Beranda, B untuk tablet, D untuk Laporan, E untuk Peringatan. **Keputusan user 2 Des: tampilan web sekarang DIPERTAHANKAN**, tidak dirombak ke pola mana pun. Perbaikan hanya kecil dan atas permintaan user.
 
 ### 6. Menunggu keputusan user
-- PR #11 (Ryan, branch `fitur/dapur-parkiran`): konflik, belum di-merge.
+- PR dari Ryan (`fitur/dapur`) dan Atha (`fitur/parkiran`): periksa sesuai `rancangan_ide/PEMBAGIAN_TUGAS.md` bagian 1. PR #11 sudah di-merge 2 Des.
 - Tablet layar staf: perlu atau tidak (`~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` (arsip di luar repo, hanya di Mac Risky) bagian 5).
 
 ## Selesai kerja

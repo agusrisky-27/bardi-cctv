@@ -87,8 +87,9 @@ Dihitung dari file `.pt` di `models/` pada 12 Desember 2026.
 2. Peringatan "orang di luar jam buka" paling sering sekali per 10 menit.
 3. Peringatan zona terlarang paling sering sekali per menit.
 4. Bagian atas kotak orang (25%) diburamkan di foto peringatan.
-5. Data kejadian, sesi meja, dan peringatan disimpan 30 hari. Kunjungan disimpan 365 hari.
-6. Backup database setiap 1 jam.
+5. `security.live_blur`: `false` = video live, jendela tampilan, dan `--save` tidak diburamkan (selama uji dan demo, 14 Des). Ubah ke `true` saat dipasang di restoran.
+6. Data kejadian, sesi meja, dan peringatan disimpan 30 hari. Kunjungan disimpan 365 hari.
+7. Backup database setiap 1 jam.
 
 ## 12. Training (di Kaggle atau Colab, tidak di Mac)
 

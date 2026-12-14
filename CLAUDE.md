@@ -120,7 +120,7 @@ Di zsh, panggil `mysql` lewat fungsi. macOS tidak punya `timeout`.
 
 ## Keputusan (jangan dibuka ulang tanpa alasan baru)
 
-1. Meja dari model hasil training (bukan COCO, bukan digambar); area grid otomatis.
+1. Meja dari model hasil training (bukan COCO); area grid otomatis. Sejak 14 Des (rencana, belum dibangun): di restoran baru model memberi usulan meja yang dikonfirmasi teknisi di editor (`TARGET_DESEMBER.md` 5.4).
 2. Jumlah orang per meja: 1 orang / 2 orang / 3 orang atau lebih (istilah "rombongan" tidak dipakai lagi sejak 14 Des); label hubungan ditolak.
 3. Pintu digambar sekali. Ruang makan demo: hanya rekaman asli Baba Bistro / Social Monkey.
 4. Model umum (orang, piring, meja) + model khusus per restoran (staf, file zona, ambang per CCTV).

@@ -147,3 +147,40 @@ Fokus Desember = ruang makan. Dapur dan parkiran TIDAK dihapus: fitur hitung ora
 2. Meja restoran uji tidak dikenali. Cadangan: meja gambar sementara.
 3. Izin restoran uji terlambat. Minggu 3 mundur, minggu 4 jadi uji.
 4. Model orang/staf tidak lebih baik di gold set. Tetap pakai yang lama, fitur pelayan tetap "uji coba".
+
+## 5. Keputusan 14 Des: dikerjakan saat data baru datang
+
+Data baru = rekaman restoran dari Fajar (1 jam uji dipisah, tidak ikut training). Bagian 5.3 dikerjakan sekarang; yang lain menunggu data itu.
+
+### 5.1 Hitung manual vs sistem
+
+Tujuannya menemukan masalah dari angka, bukan dari dugaan (ID tracker pecah, pelayan dikira tamu, piring terlewat).
+
+1. Pilih potongan rekaman baru 10–15 menit yang ramai: ada tamu datang, duduk, makanan datang, pelayan lewat.
+2. Claude menjalankan sistem di potongan itu (`rekam_deteksi.py` sekali, lalu `putar_ulang.py`) dan mencatat per menit: tamu duduk, jumlah orang per meja, jam piring sampai di meja, siapa yang dianggap pelayan.
+3. Risky menghitung manual di potongan yang sama, tanpa melihat hasil sistem dulu.
+4. Bandingkan per menit. Setiap selisih dicari penyebabnya.
+5. Yang diperbaiki hanya penyebab yang terbukti dari perbandingan ini. ReID (BoT-SORT, mengenali ulang orang dari pakaian, tanpa wajah, hanya di memori) baru dicoba kalau ID pecah terbukti membuat angka salah, dan ditanyakan dulu ke Risky karena menyangkut privasi.
+
+### 5.2 Piring
+
+1. Aturan sekarang dipertahankan: piring di meja paling sedikit 3 detik = makanan datang. Piring yang hilang sebentar (sampai 2 detik, misalnya tertutup tangan) tetap dianggap ada.
+2. Piring yang dibawa pelayan tidak dikejar, karena waktu makanan dihitung saat piring sampai di meja.
+3. Dicek 14 Des dengan rekaman yang ada: gold set 12 Juli tidak punya kejadian makanan, gold set Social Monkey hanya 2 dan keduanya belum tertangkap (0 dari 2). Mengubah toleransi dari 2 ke 5 detik tidak mengubah hasil. Sampelnya terlalu kecil untuk menyetel apa pun, jadi piring diuji ulang di 5.1 (jam piring sampai dicatat manual).
+
+### 5.3 Jenis kelamin dan usia (dikerjakan sekarang)
+
+1. Label uji 28 Nov tidak tersimpan lagi (foto dan label dihapus setelah uji), jadi diukur ulang dengan alat baru.
+2. Rekam klip 12 Juli 12:00–12:40 dengan `rekam_deteksi.py --demografi`. Yang disimpan hanya peluang gender/usia dan tinggi kotak per orang, tanpa gambar.
+3. `lembar_label.py` membuat checklist foto per orang di luar folder project. Risky memilih laki-laki/perempuan dan dewasa/anak per orang, lalu mengunduh YAML-nya. Folder foto dihapus setelah selesai.
+4. `uji_gender.py` mencoba 45 kombinasi ambang (tinggi badan minimal, jumlah suara, keyakinan). Dipilih kombinasi yang menebak orang paling banyak dengan tebakan benar paling sedikit 80%, lalu dipasang di `configs/detection.yaml`.
+5. Anak (0 dari 7 di uji 28 Nov) tidak bisa diperbaiki dengan ambang. Untuk anak perlu foto anak dari sudut CCTV, lalu training di Colab.
+
+### 5.4 Meja di restoran baru (disetujui 14 Des)
+
+Keputusan lama "meja tidak digambar" diubah sedikit: teknisi memeriksa usulan meja saat pasang. Tiga lapis, dari yang paling cepat:
+
+1. **Saat pasang, sekitar 10 menit per CCTV:** model mencari meja dengan ambang rendah selama beberapa menit. Hasilnya tampil sebagai usulan di editor meja dashboard. Teknisi menghapus yang salah, menarik kotak yang kurang, lalu menyimpan. Tanpa training.
+2. **Hari pertama, otomatis:** tempat tamu sering duduk lama dikumpulkan. Kalau di tempat itu belum ada meja, sistem mengusulkan meja baru di editor. Cara ini juga menangkap meja yang dipindah.
+3. **Kalau tetap kurang, training cepat:** kamera CCTV diam, jadi kotak meja yang sudah dikonfirmasi bisa langsung menjadi label untuk ratusan frame dari kamera itu. Dataset siap dalam hitungan jam, lalu training sekali di Colab.
+4. Diuji di rekaman restoran baru dari Fajar. Target: paling sedikit 9 dari 10 meja benar setelah lapis 1.

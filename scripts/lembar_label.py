@@ -176,6 +176,8 @@ function buildYaml() {{
     const extra = [s.gender, s.age].filter(Boolean).join(', ');
     lines.push(`  ${{x.id}}: ${{s.role}}   # mulai ${{s.time}}${{extra ? ' · ' + extra : ''}}`);
   }});
+  const map = (k, key) => [key + ':'].concat(ITEMS.filter(x => state[x.id][k]).map(x => `  ${{x.id}}: ${{state[x.id][k]}}`));
+  lines.push(...map('gender', 'jk'), ...map('age', 'usia'));  // scripts/uji_gender.py (issue #2)
   lines.push(`tamu_sulit: [${{sulit.join(', ')}}]`, `orang_unik: ${{unik}}`, 'sesi:');
   return lines.join('\\n') + '\\n';
 }}

@@ -141,7 +141,7 @@ Syarat selesai bagian 3: gold set disetujui user, dua skrip jalan, angka M1–M8
 | T4.1 detektor orang | NOTEBOOK SELESAI | `c984b6e`: `colab/train_person_detector(.ipynb\|_kaggle.ipynb)`. Tersisa: user training, ekspor CoreML, ukur M6 |
 | T4.2 setel tracker | MENUNGGU REKAMAN | `putar_ulang.py --set tracking.FIELD=...`; ReID butuh keputusan user |
 | T5.1 restoran baru | SELESAI | `rancangan_ide/RESTORAN_BARU.md` |
-| T5.2 gender/usia | MENUNGGU USER | bagian 7 |
+| T5.2 gender/usia | MENUNGGU LABEL | 14 Des: user minta diselesaikan; label 28 Nov hilang → `rekam_deteksi.py --demografi` + `scripts/uji_gender.py` (sapu ambang vs label checklist `lembar_label.py`), rencana di `TARGET_DESEMBER.md` 5.3 |
 | T5.3 per sesi meja | SELESAI | `a35a571`, kolom `table_sessions.composition`; DB asli perlu backup + `php artisan migrate`; issue #10 belum ditutup |
 | (tambahan) bot per CCTV | SELESAI | `698f100`: `/status N`, `/rekap N` |
 

@@ -27,6 +27,8 @@ class Frame:
     tracked: Tuple[np.ndarray, np.ndarray, np.ndarray]  # xyxy, confidence, tracker id
     rest: Optional[Tuple[Boxes, Boxes, Boxes]] = None  # food, waiters, tables; None = detector did not run
     staff: Dict[int, Tuple[int, float]] = field(default_factory=dict)  # tracker id -> (votes, P(staf))
+    # tracker id -> (box height / frame height, gender probs, age probs) of the crops classified this frame (rekam --demografi)
+    votes: Optional[Dict[int, Tuple[float, Optional[np.ndarray], Optional[np.ndarray]]]] = None
 
 
 def boxes(det: Optional[sv.Detections]) -> Boxes:
@@ -74,6 +76,34 @@ def replay(frames: List[Frame], analytics, food_conf: float, waiter_conf: float,
     if frames:
         analytics.finalize(frames[-1].t + 3600)
     return counts
+
+
+GOLD_GENDER = {"laki-laki": "male", "perempuan": "female"}
+
+
+def demographics(frames: List[Frame], gold: dict, gender_names: List[str], age_names: List[str],
+                 min_height: float, min_votes: int, min_conf: float, max_history: int = 30) -> Dict[str, Tuple[int, int]]:
+    """Gender / age vote per gold-labelled track, as GenderVoter would give it with these thresholds (issue #2).
+    gold: jk {id: laki-laki|perempuan}, usia {id: anak|dewasa}. Each value = (k, n)."""
+    from rcis.gender import aggregate_votes
+
+    hist: Dict[int, list] = {}
+    for fr in frames:
+        for tid, vote in (fr.votes or {}).items():
+            if vote[0] >= min_height:
+                hist.setdefault(int(tid), []).append(vote)
+    out = {}
+    for key, idx, names, labels in (("jk", 1, gender_names, {k: GOLD_GENDER.get(v) for k, v in (gold.get("jk") or {}).items()}),
+                                    ("usia", 2, age_names, dict(gold.get("usia") or {}))):
+        labels = {int(k): v for k, v in labels.items() if v}
+        guess = {tid: aggregate_votes([v[idx] for v in hist.get(tid, []) if v[idx] is not None][-max_history:],
+                                      names, min_votes, min_conf)[0] for tid in labels}
+        named = [tid for tid in labels if guess[tid]]
+        out[f"{key}_ditebak"] = (len(named), len(labels))
+        out[f"{key}_benar"] = (sum(guess[tid] == labels[tid] for tid in named), len(named))
+    kids = [tid for tid, v in labels.items() if v == "anak"]  # labels / guess = the age pass, last in the loop
+    out["anak_dikenali"] = (sum(guess[tid] == "anak" for tid in kids), len(kids))
+    return out
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> Tuple[float, float]:

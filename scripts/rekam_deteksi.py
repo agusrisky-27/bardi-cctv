@@ -4,7 +4,8 @@
         --out data/eval/rekaman_12jul.pkl [--max-frames 3000] [--stride 2] [--sleep 0.02]
 
 Saved per frame (no pixels: privacy): time, raw person boxes, tracked boxes + IDs, restaurant detector output at a
-LOW threshold (0.15, replay applies the real ones), staff classifier votes. Fanless Mac: check `pmset -g therm`;
+LOW threshold (0.15, replay applies the real ones), staff classifier votes. --demografi: also the gender / age
+probabilities of every classified crop + its box height (scripts/uji_gender.py tunes the thresholds offline, issue #2). Fanless Mac: check `pmset -g therm`;
 warming up -> raise --stride / --sleep (CLAUDE.md rule 8). PEKERJAAN.md bagian 3.3.
 """
 
@@ -39,6 +40,7 @@ def main() -> int:
     ap.add_argument("--max-frames", type=int, default=0)
     ap.add_argument("--stride", type=int, default=2)
     ap.add_argument("--sleep", type=float, default=0.0, help="pause per frame (s): less heat")
+    ap.add_argument("--demografi", action="store_true", help="also record gender/age votes (all box sizes)")
     ap.add_argument("--zones", default=None, help="override analytics.zones_path (e.g. configs/zones_cctv2.yaml)")
     ap.add_argument("--staff-model", default=None, help="override models.staff_path")
     ap.add_argument("--staff-imgsz", type=int, default=None, help="override models.staff_input_size")
@@ -69,6 +71,25 @@ def main() -> int:
         config.models.staff_marker_weight = args.staff_marker_weight
     config.models.restaurant_conf = config.models.food_conf = config.models.waiter_conf = LOW
     p = VideoAnalyticsPipeline(config=config, camera=1, location="ruang_makan")
+    if args.demografi:  # classify every size and keep every vote: uji_gender.py applies the real limits afterwards
+        demo_cfg = config.models.model_copy(update={"gender_min_height_ratio": 0.0, "gender_max_history": 10**9})
+        p.gender.cfg = p.age.cfg = demo_cfg
+    seen = {"gender": {}, "age": {}}
+
+    def new_votes(trk, tids) -> dict:
+        """tid -> (height share, gender probs | None, age probs | None) of the crops classified this frame."""
+        # shortcut: a relink (GenderVoter.merge) grows a history by several votes at once and its last one is saved
+        # again; relinks are rare next to every_n crops, fine for tuning thresholds
+        out = {}
+        for i, tid in enumerate(int(t) for t in tids):
+            got = []
+            for name, voter in (("gender", p.gender), ("age", p.age)):
+                hist = voter._history.get(tid) or ()
+                got.append(hist[-1].copy() if len(hist) > seen[name].get(tid, 0) else None)
+                seen[name][tid] = len(hist)
+            if any(v is not None for v in got):
+                out[tid] = (float((trk.xyxy[i][3] - trk.xyxy[i][1]) / meta.height), *got)
+        return out
 
     frames = []
     if not p.video_source.open():
@@ -101,7 +122,8 @@ def main() -> int:
                 t=p._clock(fd), raw=boxes(last["raw"]),
                 tracked=(*boxes(trk), tids.copy() if len(tids) else tids),
                 rest=tuple(boxes(d) for d in last["rest"]) if "rest" in last else None,
-                staff={int(t): p.staff.share(int(t)) for t in tids} if p.staff.available else {}))
+                staff={int(t): p.staff.share(int(t)) for t in tids} if p.staff.available else {},
+                votes=new_votes(trk, tids) if args.demografi else None))
             if len(frames) % 300 == 0:
                 print(f"{len(frames)} frame", flush=True)
             if args.max_frames and len(frames) >= args.max_frames:
@@ -117,7 +139,8 @@ def main() -> int:
     with open(out, "wb") as f:
         pickle.dump({"meta": {"source": str(args.source), "size": (meta.width, meta.height), "stride": args.stride,
                               "recorded": date.today().isoformat(), "thresholds": thresholds,
-                              "staff_model": p.staff.available}, "frames": frames}, f)
+                              "staff_model": p.staff.available,
+                              "gender_names": p.gender.names, "age_names": p.age.names}, "frames": frames}, f)
     print(f"Tersimpan {len(frames)} frame -> {out.relative_to(ROOT)}")
     return 0
 

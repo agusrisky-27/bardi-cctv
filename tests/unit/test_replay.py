@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from rcis.replay import Frame, replay, score, wilson
+from rcis.replay import Frame, demographics, replay, score, wilson
 from tests.unit.test_restaurant import _det, _make
 
 T = 1_700_000_000.0
@@ -84,3 +84,21 @@ def test_label_sheet_picks_spread_frames_of_long_tracks():
     w = lembar.wanted(frames)
     assert sorted(w) == [1, 2]  # id 9 seen once: too short to label
     assert w[1][0] == T and w[1][-1] == T + 39 * 0.25 and len(w[1]) == 4
+
+
+def test_demographics_scores_gender_and_age_per_labelled_track():
+    """Votes recorded per classified crop (box height share, gender probs, age probs); small crops are left out."""
+    g_names, a_names = ["female", "male"], ["anak", "dewasa", "dewasa"]
+    male, female = np.array([0.1, 0.9]), np.array([0.8, 0.2])
+    adult, child = np.array([0.1, 0.8, 0.1]), np.array([0.7, 0.2, 0.1])
+    frames = [Frame(t=T + i, raw=(np.zeros((0, 4)), np.zeros(0)), tracked=(np.zeros((0, 4)), np.zeros(0), np.zeros(0)),
+                    votes={1: (0.30, male, adult), 2: (0.30, female if i % 2 else male, child), 3: (0.05, female, child)})
+              for i in range(6)]
+    gold = {"jk": {1: "laki-laki", 2: "perempuan", 3: "perempuan"}, "usia": {1: "dewasa", 2: "anak", 3: "anak"}}
+    out = demographics(frames, gold, g_names, a_names, min_height=0.10, min_votes=5, min_conf=0.6)
+    assert out["jk_ditebak"] == (1, 3)  # id 2: mixed votes 0.5 < 0.6; id 3: every crop too small
+    assert out["jk_benar"] == (1, 1)
+    assert out["usia_ditebak"] == (2, 3)
+    assert out["usia_benar"] == (2, 2)
+    assert out["anak_dikenali"] == (1, 2)  # id 3 is a child the model never saw big enough
+    assert demographics(frames, gold, g_names, a_names, 0.0, 5, 0.6)["jk_ditebak"] == (2, 3)

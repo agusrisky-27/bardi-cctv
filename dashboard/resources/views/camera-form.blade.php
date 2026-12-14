@@ -1,8 +1,8 @@
-{{-- Location + feature checklist of one CCTV. Only the chosen location's group is shown and submitted (see script in dashboard). --}}
-<form method="post" action="{{ route('cameras.update', $c['id']) }}" class="camform" data-camform>
+{{-- Location + feature checklist of one CCTV. Only the chosen location's group is shown and submitted (Alpine: loc). --}}
+<form method="post" action="{{ route('cameras.update', $c['id']) }}" class="camform" x-data="{ loc: @js($c['location'] ?? '') }">
   @csrf @method('put')
   <label class="locpick">Lokasi CCTV {{ $c['id'] }}
-    <select name="location" required data-locselect>
+    <select name="location" required x-model="loc">
       <option value="" @selected(! $c['location'])>Pilih lokasi…</option>
       @foreach ($locations as $key => $label)<option value="{{ $key }}" @selected($c['location'] === $key)>{{ $label }}</option>@endforeach
     </select>
@@ -12,7 +12,7 @@
     <label class="check"><input type="hidden" name="enabled" value="0"><input type="checkbox" name="enabled" value="1" @checked($c['enabled'])> Aktif (matikan = tab disembunyikan, mesin tidak dinyalakan)</label>
   </div>
   @foreach ($catalog as $loc => $features)
-    <fieldset data-loc="{{ $loc }}" @if ($c['location'] !== $loc) hidden disabled @endif>
+    <fieldset @if ($c['location'] !== $loc) hidden disabled @endif :hidden="loc !== @js($loc)" :disabled="loc !== @js($loc)">
       <legend>Fitur {{ $locations[$loc] }}</legend>
       {{-- ongoing (ready=false): listed so the owner knows it is coming, but not tickable; ticks saved before are kept --}}
       @foreach ($features as $code => $f)
@@ -26,7 +26,7 @@
     </fieldset>
   @endforeach
   @if ($catalog['ruang_makan']['R15']['ready'] ?? true)
-  <fieldset data-loc="ruang_makan" @if ($c['location'] !== 'ruang_makan') hidden disabled @endif>
+  <fieldset @if ($c['location'] !== 'ruang_makan') hidden disabled @endif :hidden="loc !== 'ruang_makan'" :disabled="loc !== 'ruang_makan'">
     <legend>Jadwal bersih meja (fitur R15)</legend>
     <p class="muted">Mulai = jam pelayan mulai membersihkan meja, Batas = jam paling lambat harus selesai. Contoh: Mulai 07:00, Batas 08:00. Jadwal yang lewat tengah malam juga bisa: Mulai 23:00, Batas 01:00 (01:00 dibaca sebagai jam 1 dini hari berikutnya).</p>
     @foreach (array_pad($c['cleaning'], 3, []) as $i => $w)
@@ -39,7 +39,7 @@
     @endforeach
   </fieldset>
   @endif
-  <p class="muted pickhint" @if ($c['location']) hidden @endif>Pilih lokasi dulu, daftar fiturnya muncul di sini.</p>
+  <p class="muted" @if ($c['location']) hidden @endif :hidden="loc">Pilih lokasi dulu, daftar fiturnya muncul di sini.</p>
   <p class="muted">Tampilan langsung berganti. Perhitungan di mesin berlaku setelah mesin CCTV ini dinyalakan ulang.</p>
   <div><button class="btn">Simpan pengaturan</button></div>
 </form>

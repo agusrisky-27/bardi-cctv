@@ -428,17 +428,6 @@ function showCam(n) {
 document.querySelectorAll('[data-cam]').forEach(b => b.addEventListener('click', () => showCam(Number(b.dataset.cam))));
 demoWatch(active);
 
-// Settings form: only the chosen location's features are shown and sent
-document.querySelectorAll('[data-camform]').forEach(form => {
-  const sel = form.querySelector('[data-locselect]');
-  const sync = () => {
-    form.querySelectorAll('fieldset[data-loc]').forEach(fs => { fs.hidden = fs.disabled = fs.dataset.loc !== sel.value; });
-    form.querySelector('.pickhint').hidden = !!sel.value;
-  };
-  sel.addEventListener('change', sync);
-  sync();
-});
-
 showCam(active);
 setInterval(loadLive, 3000);
 </script>

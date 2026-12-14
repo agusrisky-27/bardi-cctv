@@ -4,11 +4,12 @@
   "scripts": {
     "css": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify",
     "css:watch": "tailwindcss -i resources/css/app.css -o public/css/app.css --watch",
-    "alpine": "cp node_modules/alpinejs/dist/cdn.min.js public/js/alpine.min.js"
+    "alpine": "cp node_modules/alpinejs/dist/cdn.min.js public/js/alpine.min.js && cp node_modules/chart.js/dist/chart.umd.js public/js/chart.umd.min.js"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "alpinejs": "^3.17.6",
+    "chart.js": "^4.4.1",
     "tailwindcss": "^4.3.5"
   }
 }

@@ -319,3 +319,100 @@
   .settings > summary::after { content: "▾"; color: var(--ink-3); }
   .settings[open] > summary { margin-bottom: 16px; }
 }
+
+/* Laporan: angka ringkasan, grafik, riwayat meja */
+@layer components {
+
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: -6px; }
+  /* cells draw their own right/bottom line, the box clips the outer ones: tidy at any width and any wrap */
+  .stats { display: flex; flex-wrap: wrap; overflow: hidden; background: var(--surface);
+           border: 1px solid var(--line); border-radius: 10px; }
+  .stats > div { flex: 1 1 150px; padding: 16px 18px; min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
+  .stats .v { font-size: 28px; line-height: 1.05; }
+  .stats .v small { font-size: 14px; color: var(--ink-3); font-weight: 500; margin-left: 3px; letter-spacing: 0; }
+  .stats .l { color: var(--ink-2); font-size: 13.5px; margin-top: 6px; font-weight: 500; }
+  .stats .hint { color: var(--ink-3); font-size: 12px; margin-top: 2px; line-height: 1.35; }
+  @media (max-width: 560px) { .stats > div { flex-basis: 40%; padding: 13px 14px; } .stats .v { font-size: 24px; } }
+  .chart { position: relative; height: 260px; }
+  .chart.is-empty canvas { visibility: hidden; }
+  .chart.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
+                           text-align: center; padding: 16px; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
+
+  .two { display: grid; gap: 20px; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+  .two.swap { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .two > .panel { display: flex; flex-direction: column; }
+  .two > .panel .donut-wrap { margin: auto 0; }
+  .two > .panel .foodbox { flex: 1; }
+  @media (max-width: 1000px) { .two, .two.swap { grid-template-columns: 1fr; } }
+  #table_rows tr { cursor: pointer; }
+  #table_rows tr:hover td { background: var(--surface-2); }
+  #table_rows tr[aria-expanded="true"] td { background: var(--basil-soft); }
+  #table_rows td:first-child { font-weight: 600; }
+  #table_rows .chev { display: inline-block; width: 16px; color: var(--ink-3); transition: transform .2s var(--ease); }
+  #table_rows tr[aria-expanded="true"] .chev { transform: rotate(90deg); color: var(--basil); }
+  #table_rows tr.detail, #table_rows tr.detail:hover td { cursor: default; background: var(--surface-2); }
+  #table_rows tr.detail td { padding: 14px 18px 16px 34px; }
+  #table_rows .more { color: var(--basil); font-size: 13px; font-weight: 600; margin-left: 8px; }
+  .usebar { display: flex; align-items: center; gap: 10px; }
+  .usebar span { height: 6px; border-radius: 3px; background: var(--basil); min-width: 3px; transition: width .7s var(--ease); }
+
+  .history { display: grid; gap: 14px; }
+  .visit { display: grid; gap: 0; border-left: 2px solid var(--line-strong); margin-left: 6px; padding-left: 16px; }
+  .step { position: relative; display: flex; gap: 12px; padding: 6px 0; font-size: 14px; animation: rise .3s var(--ease) both;
+          animation-delay: calc(var(--k, 0) * 60ms); }
+  .step::before { content: ""; position: absolute; left: -22px; top: 13px; width: 10px; height: 10px; border-radius: 50%;
+                  background: var(--surface); border: 2px solid var(--c, var(--ink-3)); }
+  .step time { font-variant-numeric: tabular-nums; font-weight: 600; width: 44px; flex: none; }
+  .step em { font-style: normal; color: var(--ink-3); }
+  .bars { display: grid; gap: 8px; }
+  .bars div { display: grid; grid-template-columns: 120px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: 14px; }
+  .bars i { height: 8px; border-radius: 4px; background: var(--c, var(--basil)); min-width: 3px; transition: width .8s var(--ease); }
+  .bars b { text-align: right; font-variant-numeric: tabular-nums; }
+  .foodbox { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); }
+  .foodbox > div { background: var(--surface-2); border-radius: 8px; padding: 12px 14px; display: grid; gap: 4px; align-content: center; }
+  .tag-unknown { gap: 5px; font-variant-numeric: tabular-nums; }
+  .tag-unknown b { color: var(--ink); font-weight: 600; }
+  .foodbox b { font-size: 22px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; display: flex; align-items: baseline; gap: 6px; }
+  .foodbox span { font-size: 13px; color: var(--ink-3); }
+  .gbar { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 4px; }
+  .gbar i { display: block; height: 100%; background: var(--c, var(--basil)); border-radius: 3px; transition: width .7s var(--ease); }
+  .mini { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 12px; color: var(--ink-2); font-size: 14px; }
+  .mini b { font-size: 20px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); margin-right: 5px; }
+  /* "Yang perlu diketahui": one card per finding = what (small), the value (big), why (sentence) */
+  .insights { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0; padding: 0; list-style: none; }
+  .insights li { display: grid; gap: 4px; align-content: start; padding: 12px 14px; background: var(--surface-2); border-radius: 8px;
+                 font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .insights .ih { font-size: 12.5px; color: var(--ink-3); }
+  .insights .iv { font-size: 22px; font-weight: 600; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .insights b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .insights button { all: unset; cursor: pointer; justify-self: start; margin-top: 4px; color: var(--ink); font-weight: 600; font-size: 12.5px;
+                     text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+  .insights button:hover { text-decoration-color: currentColor; }
+  .insights button:focus-visible { outline: 2px solid var(--basil); outline-offset: 2px; border-radius: 3px; }
+  .insights .k-note { grid-column: 1 / -1; background: none; padding: 2px 2px 0; color: var(--ink-3); font-size: 12.5px; }
+  .insights .k-note .ih { display: none; }
+  .donut-wrap { position: relative; height: 210px; }
+  .donut-wrap.is-empty canvas, .donut-wrap.is-empty .donut-center { visibility: hidden; }
+  .donut-wrap.is-empty::after { content: attr(data-empty); position: absolute; inset: 0; display: grid; place-items: center;
+                                 text-align: center; padding: 16px; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
+  .donut-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+  .donut-center b { font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .donut-center span { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .donut-leg { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin-top: 10px; font-size: 12.5px; color: var(--ink-2); }
+  .donut-leg span { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .donut-leg i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); flex: none; }
+  #c_seated { cursor: pointer; }
+  #hour_log td.n, .panel th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #hour_log tr.quiet td { color: var(--ink-3); }
+  #hour_sessions:not(:empty) { margin-top: 14px; }
+  .foodbox small { font-size: 13px; color: var(--ink-3); font-weight: 400; margin-left: 4px; }
+  .empty { padding: 26px 16px; text-align: center; color: var(--ink-3); background: var(--surface-2); border-radius: 8px; }
+}
+
+/* Peringatan: jenis peringatan */
+@layer components { .tag-warn { background: var(--chili-soft); color: var(--chili); border-color: color-mix(in srgb, var(--chili) 25%, transparent); } }
+
+/* Alpine: hidden until Alpine has started */
+[x-cloak] { display: none !important; }

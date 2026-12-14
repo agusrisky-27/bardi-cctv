@@ -47,6 +47,21 @@ def place(downloaded: Path, root: Path) -> list:
     for f in sorted(p for p in downloaded.rglob("*") if p.is_file()):
         if f.suffix == ".pt":
             put(f, root / "models" / f.name)
+        elif f.name.endswith(".mlpackage.zip"):  # CoreML (Mac only): a folder, zipped with ditto --keepParent
+            pkg = root / "models" / f.name[:-len(".zip")]
+            if pkg.exists():
+                print(f"  sudah ada, dilewati: {pkg.relative_to(root)}")
+                continue
+            with zipfile.ZipFile(f) as z:
+                for name in z.namelist():
+                    parts = Path(name).parts
+                    if name.endswith("/") or parts[0] != pkg.name or ".." in parts:
+                        continue  # only files under <name>.mlpackage/, nothing outside models/
+                    dst = root / "models" / Path(*parts)
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    dst.write_bytes(z.read(name))
+            done.append(pkg)
+            print(f"  ok: {pkg.relative_to(root)}")
         elif f.name in VIDEOS:
             put(f, root / VIDEOS[f.name])
         elif f.name.startswith("ch14_20261107") and f.suffix == ".mp4":

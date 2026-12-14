@@ -54,3 +54,21 @@ def test_zip_cannot_write_outside_the_clip_folder(tmp_path):
     root = tmp_path / "cctv"
     ambil_data.place(d, root)
     assert not (tmp_path / "jahat.mp4").exists() and not (root / "data" / "jahat.mp4").exists()
+
+
+def test_coreml_zip_unpacks_into_models_and_stays_inside(tmp_path):
+    d = tmp_path / "unduhan" / "deteksi" / "models"
+    d.mkdir(parents=True)
+    with zipfile.ZipFile(d / "person_detector.mlpackage.zip", "w") as z:  # ditto -c -k --keepParent
+        z.writestr("person_detector.mlpackage/Manifest.json", b"{}")
+        z.writestr("person_detector.mlpackage/Data/com.apple.CoreML/model.mlmodel", b"m")
+        z.writestr("../jahat.txt", b"x")
+    root = tmp_path / "proj"
+    ambil_data.place(tmp_path / "unduhan", root)
+    pkg = root / "models" / "person_detector.mlpackage"
+    assert (pkg / "Manifest.json").read_bytes() == b"{}"
+    assert (pkg / "Data/com.apple.CoreML/model.mlmodel").read_bytes() == b"m"
+    assert not (tmp_path / "jahat.txt").exists() and not (root / "jahat.txt").exists()
+    (pkg / "Manifest.json").write_bytes(b"punya saya")
+    ambil_data.place(tmp_path / "unduhan", root)  # already there: not overwritten
+    assert (pkg / "Manifest.json").read_bytes() == b"punya saya"

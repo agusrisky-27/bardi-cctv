@@ -147,6 +147,8 @@ Skrip mengunduh folder Drive dari `RCIS_DATA_DRIVE_URL` (±3,5 GB) dan menaruh s
 
 Catatan: pada Windows/Linux, tidak perlu file `.mlpackage` (CoreML khusus Mac). Kode RCIS otomatis memakai file `.pt` dengan nama yang sama bila `.mlpackage` tidak ditemukan.
 
+**Laptop Mac:** folder Drive `deteksi/models` juga berisi versi CoreML (`*.mlpackage.zip`, sejak 14 Des) untuk 8 model di atas (kecuali `vehicle_detector`). `ambil_data.py` mengekstraknya otomatis ke `models/<nama>.mlpackage`, jadi Mac memakai Neural Engine (lebih dingin dan cepat) tanpa perlu ekspor CoreML sendiri.
+
 ### Daftar video demo CCTV 1–4
 1. **`cctv1_ruang_makan.zip`** → `data/videos/bababistro/Floor_utama_A5_12/` (`321` klip): CCTV 1 ruang makan Baba Bistro A5 (12 Juli). Nama klip `ch05_YYYYMMDDhhmmss.mp4` jangan diubah karena jam dashboard diambil dari nama file.
 2. **`cctv2_socialmonkey.zip`** atau file **`ch14_20261107*.mp4`** → `data/videos/socialmonkey_ch14/`: CCTV 2 ruang makan Social Monkey (`ch14_20261107050425.mp4` otomatis diganti namanya menjadi `ch14_20261107120425.mp4`).

@@ -87,6 +87,40 @@ def test_rows_wait_in_memory_while_mysql_is_down(tmp_path):
     assert real.execute("SELECT COUNT(*) FROM visits").fetchone()[0] == 2
 
 
+def test_rows_waiting_for_mysql_survive_a_power_cut(tmp_path):
+    """MySQL down, then the engine dies without close() (power cut): the waiting rows are on disk and sent next start."""
+    spill = tmp_path / "antrian.jsonl"
+    s = memory_storage()
+    real = s.conn
+    s.spill_path = spill
+
+    class Down:
+        def cursor(self):
+            raise ConnectionError("mysql off")
+
+        def close(self):
+            pass
+
+    s.conn = Down()
+    s.add_visit(1, 0, 60, "kiri")   # fails: whole queue written to disk
+    s.add_visit(2, 0, 60, "kanan")  # while waiting to retry: appended to disk
+    assert len(spill.read_text().splitlines()) == 2
+    del s                           # no close(): power cut
+
+    s2 = Storage(lambda: real, placeholder="?")
+    s2.spill_path = spill
+    s2.add_visit(3, 0, 60, "kiri")  # first write after the restart sends the saved rows first
+    assert [r[0] for r in real.execute("SELECT track_id FROM visits ORDER BY id")] == [1, 2, 3]
+    assert not spill.exists()       # sent: the file is gone, nothing is sent twice
+
+
+def test_no_spill_file_while_mysql_is_up(tmp_path):
+    s = memory_storage()
+    s.spill_path = tmp_path / "antrian.jsonl"
+    s.add_visit(1, 0, 60, "kiri")
+    assert not s.spill_path.exists()
+
+
 def test_rejected_row_is_dropped_and_does_not_block_the_queue():
     s = memory_storage()
     assert s._write("INSERT INTO no_such_table (x) VALUES (%s)", (1,)) is None  # e.g. DB not migrated yet

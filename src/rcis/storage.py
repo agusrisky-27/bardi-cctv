@@ -27,6 +27,7 @@ ANALYTICS_TABLES = ("visits", "zone_events", "table_sessions", "alerts", "line_c
 LIVE_ONLY_WRITES = ("REPLACE INTO live_status", "INSERT INTO alerts", "INSERT INTO kitchen_staff",
                     "INSERT INTO vehicle_crossings", "INSERT INTO passersby",
                     "DELETE FROM")  # retention: CCTV 1 runs it for every CCTV, also when CCTV 1 is dapur / parkiran
+SPILL_DIR = Path(__file__).resolve().parents[2] / "data" / "run"  # gitignored
 RETRY_SECONDS = 30  # after MySQL drops out, so a dead server does not stall every frame with connect timeouts
 PENDING_MAX = 50_000  # rows kept in memory while MySQL is down (~hours of restaurant traffic)
 # can't connect / server gone / connection lost: retry later. Any other error = MySQL rejects that row.
@@ -71,6 +72,9 @@ class Storage:
         self._retry_at = 0.0
         self.camera_id = 1  # live_status row = CCTV number (dashboard tab)
         self.live_only = False  # kitchen / parking CCTV: only live counts, never restaurant visits or tables
+        # rows waiting for MySQL are mirrored here, so a power cut while MySQL is down loses nothing (None = memory only)
+        self.spill_path: Optional[Path] = None
+        self._spill_loaded = False
         self.conn = connect()  # fail fast: the pipeline must not start while MySQL is off
 
     @classmethod
@@ -79,12 +83,14 @@ class Storage:
 
         settings = mysql_settings()
         try:
-            return cls(lambda: pymysql.connect(**settings, charset="utf8mb4", connect_timeout=3), settings=settings)
+            s = cls(lambda: pymysql.connect(**settings, charset="utf8mb4", connect_timeout=3), settings=settings)
         except pymysql.MySQLError as e:
             raise SystemExit(
                 f"MySQL tidak bisa dihubungi di {settings['host']}:{settings['port']} ({e}). "
                 "Nyalakan MySQL di XAMPP dan cek RCIS_MYSQL_* di .env."
             ) from None
+        s.spill_path = SPILL_DIR / f"antrian_{settings['database']}_cctv{{cam}}.jsonl"  # per database: demo rows never reach rcis
+        return s
 
     # ------------------------------------------------------------------ writing
     def _write(self, sql: str, params: tuple) -> Optional[int]:
@@ -94,7 +100,23 @@ class Storage:
         if self._placeholder != "%s":
             sql = sql.replace("%s", self._placeholder)
         self._pending.append((sql, params))
+        if self._spill() is not None and time.time() < self._retry_at:  # MySQL down: this row goes to disk too
+            with self._spill().open("a") as f:
+                f.write(json.dumps([sql, list(params)]) + "\n")
         return self._flush()
+
+    def _spill(self) -> Optional[Path]:
+        """This CCTV's spill file (camera_id is set after __init__). On first use, rows a dead run left are queued first."""
+        if self.spill_path is None:
+            return None
+        path = Path(str(self.spill_path).replace("{cam}", str(self.camera_id)))
+        if not self._spill_loaded:
+            self._spill_loaded = True
+            if path.exists():
+                old = [tuple(json.loads(line)) for line in path.read_text().splitlines() if line.strip()]
+                self._pending.extendleft(reversed(old))
+                logger.info("%d baris tertunda dari run sebelumnya dibaca dari %s.", len(old), path)
+        return path
 
     def _flush(self) -> Optional[int]:
         if not self._pending or time.time() < self._retry_at:
@@ -119,11 +141,17 @@ class Storage:
                     continue
                 self._pending.popleft()
                 last_id = cur.lastrowid
+            # shortcut: a crash in the middle of this loop sends the rows already done twice on the next start; rare
+            if (path := self._spill()) is not None:
+                path.unlink(missing_ok=True)
             return int(last_id) if last_id else None
         except Exception as e:  # MySQL stopped, network, timeout: keep analysing, retry later
             if len(self._pending) == PENDING_MAX:
                 logger.error("Antrian MySQL penuh (%d baris): data tertua mulai terbuang.", PENDING_MAX)
             logger.warning("MySQL gagal (%s); %d baris ditahan, coba lagi %d dtk.", e, len(self._pending), RETRY_SECONDS)
+            if (path := self._spill()) is not None:  # the whole queue to disk (bounded by PENDING_MAX)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("".join(json.dumps([q, list(p)]) + "\n" for q, p in self._pending))
             self._disconnect()
             self._retry_at = time.time() + RETRY_SECONDS
             return None
@@ -318,5 +346,7 @@ class Storage:
         self._retry_at = 0.0
         self._flush()
         if self._pending:
-            logger.error("%d baris belum terkirim ke MySQL dan hilang saat program berhenti.", len(self._pending))
+            logger.error("%d baris belum terkirim ke MySQL%s.", len(self._pending),
+                         f", disimpan di {self._spill()} dan dikirim saat mesin menyala lagi" if self.spill_path else
+                         " dan hilang saat program berhenti")
         self._disconnect()

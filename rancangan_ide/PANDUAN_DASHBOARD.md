@@ -23,7 +23,7 @@ Di bagian atas ada **tab CCTV 1, 2, 3**. Tiap tab menampilkan hanya fitur yang d
 1. R2 orang di dalam,
 2. R4 meja kosong/terisi,
 3. R7 lama duduk,
-4. R11 ukuran kunjungan meja (sendiri / berdua / rombongan 3+).
+4. R11 jumlah orang per meja (1 orang / 2 orang / 3 orang atau lebih).
 
 Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di daftar bawah tetap dicatat, dan muncul lagi setelah fiturnya lolos uji.
 
@@ -47,7 +47,7 @@ Angka di Beranda diperbarui otomatis tiap beberapa detik. Kalau mesin mati, ada 
 Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipindah atau disatukan tamu, admin bisa menekan **Kenali ulang meja** di panel denah. Mesin membangun daftar meja dari beberapa detik berikutnya.
 1. Meja yang hanya bergeser sedikit tetap memakai nomornya.
 2. Meja yang pindah jauh mendapat nomor baru.
-3. Dua meja yang disatukan bisa terbaca 1 meja besar atau tetap 2 meja. Kalau terbaca 2 meja, rombongannya masih terhitung 2 kali; aturannya belum dibuat karena belum ada video untuk mengujinya.
+3. Dua meja yang disatukan bisa terbaca 1 meja besar atau tetap 2 meja. Kalau terbaca 2 meja, tamunya masih terhitung 2 meja terlayani; aturannya belum dibuat karena belum ada video untuk mengujinya.
 4. Mesin CCTV itu harus menyala.
 
 ## 3. Laporan (rekap)
@@ -66,9 +66,9 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 **Pelanggan = orang yang duduk di meja** (duduk ≥ 20 detik, bukan pelayan). Ini sama dengan cara restoran mencatat (jumlah orang per pesanan), jadi bisa dibandingkan. Orang yang keluar lalu kembali tanpa duduk lagi tidak dihitung lagi. Yang tidak terhitung: pesan bawa pulang dan yang hanya berdiri di bar.
 
 1. **Ringkasan**: **Pelanggan duduk**, **meja terlayani** (1 = satu kelompok tamu duduk sampai pergi), **orang per meja**, **rata-rata lama duduk**, dan **perputaran meja** (rata-rata tiap meja dipakai berapa kali; makin tinggi = meja makin sering berganti tamu). Tanpa perbandingan dengan minggu lalu (keputusan user 3 Des)
-2. **Yang perlu diketahui**: Kalimat otomatis dari angka di halaman: jam paling ramai (+ tombol "Lihat mejanya"), ukuran rombongan terbanyak, meja paling sering dipakai. Kalau rombongan < 5, ada peringatan "data masih sedikit"
+2. **Yang perlu diketahui**: Kalimat otomatis dari angka di halaman: jam paling ramai (+ tombol "Lihat mejanya"), jumlah orang per meja yang paling sering, meja paling sering dipakai. Kalau meja terlayani < 5, ada peringatan "data masih sedikit"
 3. **Pelanggan duduk per jam**: Batang biru = orang, oranye = meja terlayani. **Klik batang** → daftar meja di jam itu (meja, jam duduk, jam pergi, jumlah orang, lama). Ini bukti di balik setiap angka
-4. **Datang berapa orang**: Angka biasa: sendiri (1), berdua (2), rombongan (3 orang atau lebih di satu meja), tanpa persen. Dihitung per meja terlayani, apa pun ukurannya
+4. **Datang berapa orang**: Angka biasa: berapa meja berisi 1 orang, 2 orang, atau 3 orang atau lebih, tanpa persen. Dihitung per meja terlayani, apa pun ukurannya
 5. **Pelanggan (sedang dikembangkan)**: Angka biasa: pria, wanita, anak, dewasa, tidak terbaca. Muncul setelah lolos cek akurasi
 6. **Meja dan riwayatnya**: Daftar meja (berapa kali dipakai, rata-rata lama duduk). Klik meja → jam duduk dan jam pergi
 

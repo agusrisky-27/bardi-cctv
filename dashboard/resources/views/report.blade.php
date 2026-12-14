@@ -132,9 +132,9 @@
   <section class="stats" aria-label="Ringkasan">
     @if ($visitorsOn)<div><div class="v num" id="visitors">-</div><div class="l" id="visitors_label">Pengunjung datang</div></div>@endif
     @if ($on('R11'))
-    <div><div class="v num" id="customers">-</div><div class="l" title="Orang yang duduk di meja (paling banyak orang duduk bersamaan per rombongan). Orang yang bolak-balik tanpa duduk lagi tidak dihitung dua kali.">Pelanggan duduk</div></div>
-    <div><div class="v num" id="parties">-</div><div class="l">Meja terlayani</div><div class="hint">1 = satu kelompok duduk sampai pergi</div></div>
-    <div><div class="v num" id="party">-</div><div class="l">Orang per meja</div><div class="hint">Rata-rata per kelompok</div></div>
+    <div><div class="v num" id="customers">-</div><div class="l" title="Orang yang duduk di meja (paling banyak orang duduk bersamaan di satu meja). Orang yang bolak-balik tanpa duduk lagi tidak dihitung dua kali.">Pelanggan duduk</div></div>
+    <div><div class="v num" id="parties">-</div><div class="l">Meja terlayani</div><div class="hint">1 = satu meja terisi sampai kosong lagi</div></div>
+    <div><div class="v num" id="party">-</div><div class="l">Orang per meja</div><div class="hint">Rata-rata orang di satu meja</div></div>
     @endif
     @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div></div>@endif
     <div><div class="v num" id="table_use">-</div><div class="l">Perputaran meja</div><div class="hint">Rata-rata tiap meja dipakai</div></div>
@@ -151,12 +151,12 @@
     </div>
     <div class="panel">
       <div class="panelhead">
-        <div><h2 id="donut_title">Komposisi tamu</h2><p id="donut_sub">Jumlah tamu per kelompok.</p></div>
+        <div><h2 id="donut_title">Komposisi tamu</h2><p id="donut_sub">Meja terlayani per jumlah orang.</p></div>
         @if ($on('R11') && $on('R28'))
         <div class="seg" role="tablist" aria-label="Pilih grafik bulat">
           <button type="button" role="tab" data-donut="gender" aria-pressed="true">Gender</button>
           <button type="button" role="tab" data-donut="age" aria-pressed="false">Usia</button>
-          <button type="button" role="tab" data-donut="groups" aria-pressed="false">Rombongan</button>
+          <button type="button" role="tab" data-donut="groups" aria-pressed="false">Orang per meja</button>
         </div>
         @elseif ($on('R28'))
         <div class="seg" role="tablist" aria-label="Pilih grafik bulat">
@@ -211,7 +211,7 @@
   @if ($on('R28') || $on('R6'))
   <section class="two swap">
     <div class="panel">
-      <div class="panelhead"><div><h2>Jumlah orang per meja</h2><p>Sendiri, berdua, atau rombongan 3 orang ke atas di satu meja.</p></div></div>
+      <div class="panelhead"><div><h2>Jumlah orang per meja</h2><p>Berapa meja berisi 1 orang, 2 orang, atau 3 orang atau lebih.</p></div></div>
       <div class="foodbox" id="group_nums"></div>
     </div>
     @if ($on('R28'))
@@ -254,7 +254,7 @@
   @endif
   @else
   <section class="panel">
-    <div class="panelhead"><div><h2>Jumlah orang per meja</h2><p>Sendiri, berdua, atau rombongan 3 orang ke atas di satu meja.</p></div></div>
+    <div class="panelhead"><div><h2>Jumlah orang per meja</h2><p>Berapa meja berisi 1 orang, 2 orang, atau 3 orang atau lebih.</p></div></div>
     <div class="foodbox" id="group_nums"></div>
   </section>
   @endif
@@ -480,7 +480,7 @@ function drawDonut(s) {
     },
     groups: {
       title: 'Jumlah orang per meja', sub: 'Meja terlayani per jumlah orang.', center: 'Meja',
-      items: [['Sendiri (1)', s.groups?.sendiri || 0, '--series-1'], ['Berdua (2)', s.groups?.berdua || 0, '--series-2'], ['Rombongan (3+)', s.groups?.rombongan || 0, '--series-3']],
+      items: [['1 orang', s.groups?.sendiri || 0, '--series-1'], ['2 orang', s.groups?.berdua || 0, '--series-2'], ['3 orang atau lebih', s.groups?.rombongan || 0, '--series-3']],
     },
   };
   const m = modes[donutMode] || modes.groups;

@@ -121,7 +121,7 @@ Di zsh, panggil `mysql` lewat fungsi. macOS tidak punya `timeout`.
 ## Keputusan (jangan dibuka ulang tanpa alasan baru)
 
 1. Meja dari model hasil training (bukan COCO, bukan digambar); area grid otomatis.
-2. Jenis rombongan dari ukuran kelompok; label hubungan ditolak.
+2. Jumlah orang per meja: 1 orang / 2 orang / 3 orang atau lebih (istilah "rombongan" tidak dipakai lagi sejak 14 Des); label hubungan ditolak.
 3. Pintu digambar sekali. Ruang makan demo: hanya rekaman asli Baba Bistro / Social Monkey.
 4. Model umum (orang, piring, meja) + model khusus per restoran (staf, file zona, ambang per CCTV).
 5. CoreML di Mac (`.pt` cadangan). Laravel + MySQL untuk dashboard multi-user.
@@ -143,4 +143,4 @@ Restaurant Tables (Insper, CC BY 4.0, cantumkan sumber). PA-100K (CC0 Figshare).
 
 ## Keterbatasan yang diketahui
 
-ID tracker masih pecah (kunjungan ganda). Pelayan berbaju gelap Social Monkey sulit (label ch14 hanya 31). Piring yang dibawa pelayan hampir tidak terdeteksi. Rombongan di dua meja terhitung dua. Blur foto alert hanya kepala orang terdeteksi; video live tidak diburamkan selama uji/demo (`security.live_blur: false`, nyalakan saat pasang di restoran). Dashboard HTTP lokal saja. Antrian memori hilang bila program mati saat MySQL mati. Belum ada jalur mini PC non-Mac (OpenVINO), skrip pasang, auto-start non-Mac.
+ID tracker masih pecah (kunjungan ganda). Pelayan berbaju gelap Social Monkey sulit (label ch14 hanya 31). Piring yang dibawa pelayan hampir tidak terdeteksi. Satu kelompok di dua meja terhitung dua meja terlayani. Blur foto alert hanya kepala orang terdeteksi; video live tidak diburamkan selama uji/demo (`security.live_blur: false`, nyalakan saat pasang di restoran). Dashboard HTTP lokal saja. Antrian memori hilang bila program mati saat MySQL mati. Belum ada jalur mini PC non-Mac (OpenVINO), skrip pasang, auto-start non-Mac.

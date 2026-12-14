@@ -55,7 +55,7 @@ def test_score_matches_gold_sessions_by_seat_time(tmp_path):
                     "VALUES ('meja_1', '2026-07-12 12:00:05', 2, '2026-07-12 12:10:05')")
     gold = {"sesi": [{"meja": "meja_1", "duduk": "12:00:00", "orang": 2, "makanan": "12:09:00"}]}
     m = score(gold, {}, st)
-    assert m["M7_ukuran_rombongan_tepat"][:3] == (1.0, 1, 1)
+    assert m["M7_orang_per_meja_tepat"][:3] == (1.0, 1, 1)
     assert m["M4_makanan_tertangkap"][:3] == (1.0, 1, 1)
     assert m["M5_median_selisih_makanan_detik"] == 60.0  # RCIS wait 600 s vs gold 540 s
 

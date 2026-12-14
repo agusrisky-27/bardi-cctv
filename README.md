@@ -12,7 +12,7 @@ Panduan pribadi untuk memahami dan memakai project ini. File lain: `DOKUMENTATIO
 
 RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah video CCTV menjadi **angka statistik untuk pemilik restoran**, tanpa mengenali siapa pun.
 
-1. **Ruang makan:** tamu yang duduk, meja kosong/terisi, lama duduk, ukuran rombongan, waktu makanan datang, pelayan vs tamu
+1. **Ruang makan:** tamu yang duduk, meja kosong/terisi, lama duduk, jumlah orang per meja, waktu makanan datang, pelayan vs tamu
 2. **Dapur:** jumlah pegawai, dapur kosong di jam buka, jam tersibuk, orang di luar jam buka, beban dapur per jam
 3. **Parkiran:** kendaraan masuk/keluar per jenis, kendaraan sekarang, jam teramai, kendaraan di luar jam buka, slot dan parkir penuh (uji coba), orang yang lewat di depan restoran (uji coba)
 
@@ -51,7 +51,7 @@ Keduanya bertemu di MySQL: Python menulis, Laravel membaca.
 3. **Meja**: Dikenali otomatis oleh model, **tidak perlu digambar**, jadi meja boleh dipindah. Muncul sekitar 15 detik setelah program jalan, lalu dicek ulang tiap 5 menit. Meja yang sedang ditempati tidak hilang walau tertutup orang
 4. **Bagian ruangan**: Gambar dibagi otomatis: `area_grid: [1, 1]` = satu ruangan, `[3, 3]` = depan/tengah/belakang × kiri/tengah/kanan ("depan" = paling dekat kamera)
 5. **Duduk (pelanggan)**: Kotak orang menempel di meja ≥ 20 detik dan bukan pelayan. Pelanggan = orang yang duduk di meja
-6. **Rombongan**: Satu meja terisi sampai kosong lagi ≥ 60 detik. Ukurannya = jumlah orang terbanyak yang duduk bersamaan; dua kotak pada satu badan dihitung satu. Tidak menebak hubungan
+6. **Jumlah orang per meja**: Satu "meja terlayani" = meja terisi sampai kosong lagi ≥ 60 detik. Jumlah orangnya = orang terbanyak yang duduk bersamaan, dikelompokkan 1 orang / 2 orang / 3 orang atau lebih; dua kotak pada satu badan dihitung satu. Tidak menebak hubungan
 7. **Tunggu makanan**: Dari mulai duduk sampai piring makanan terlihat di meja ≥ 3 detik. Piring yang sudah ada sebelum duduk tidak dihitung
 8. **Pelayan**: Gabungan zona bar, kotak `waiter` dari model restoran, dan model pembeda pelayan/tamu per restoran. Tamu yang sudah duduk lama tetap tamu. Tidak dihitung sebagai tamu
 9. **Gender dan usia**: Tebakan per meja dari beberapa gambar tubuh; `unknown` jika ragu. Masih **uji coba** (akurasi < 80%)
@@ -72,7 +72,7 @@ Semua angka batas bisa diubah di `configs/detection.yaml`.
 
 1. **Demo 4 CCTV** dari rekaman asli: Baba Bistro (ruang makan), Social Monkey (ruang makan), dapur, parkiran. Perintah: `bash scripts/uji.sh demo`
 2. **Model terpasang** (CoreML di Mac): pendeteksi orang khusus CCTV, model restoran v7 (meja, piring, pelayan; mAP50 0,903), model pembeda pelayan/tamu per restoran, gender, usia
-3. **Ruang makan**: meja otomatis, tamu duduk, rombongan, waktu makanan, pelayan vs tamu. Pelayan CCTV 1 tepat 91,9%; jumlah tamu duduk di rekaman uji sama dengan hitungan manual. Piring baru ±71% ditemukan
+3. **Ruang makan**: meja otomatis, tamu duduk, jumlah orang per meja, waktu makanan, pelayan vs tamu. Pelayan CCTV 1 tepat 91,9%; jumlah tamu duduk di rekaman uji sama dengan hitungan manual. Piring baru ±71% ditemukan
 4. **Dapur**: hitung pegawai 95% benar (40 cuplikan); dapur kosong, jam tersibuk, orang di luar jam buka, beban dapur per jam
 5. **Parkiran**: kendaraan masuk/keluar, kendaraan sekarang, jam teramai, di luar jam buka. Slot, parkir penuh, dan corong depan restoran (P10) masih uji coba
 6. **Dashboard Laravel**: Beranda per CCTV, Laporan (Excel/PDF), Peringatan, Akun; bisa dibuka dari HP di Wi-Fi yang sama. Bot Telegram dengan perintah per CCTV dan rekap harian 22.30
@@ -96,7 +96,7 @@ Target sampai 31 Desember: `rancangan_ide/TARGET_DESEMBER.md`.
 ## 4. Kelebihan dan Kekurangan
 
 ### Kelebihan
-1. **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, foto alert diburamkan, rombongan tanpa tebakan hubungan.
+1. **Privasi terjaga:** tanpa pengenalan wajah, video tidak keluar dari Mac, foto alert diburamkan, tanpa tebakan hubungan antar-tamu.
 2. **Meja boleh dipindah:** dikenali otomatis oleh model; bisa dirapikan dari editor meja di dashboard.
 3. **Lokal:** tanpa server, cloud, atau langganan.
 4. **Ringan:** semua model berjalan di Neural Engine Mac (CoreML).
@@ -108,7 +108,7 @@ Target sampai 31 Desember: `rancangan_ide/TARGET_DESEMBER.md`.
 1. **Belum diuji di restoran baru:** model restoran dilatih dari dua restoran; restoran lain mungkin butuh label dan training ulang (±1 minggu).
 2. **Piring yang dibawa pelayan hampir tidak terdeteksi**; piring di meja ±71%.
 3. **Pelayan berbaju gelap** (seperti di Social Monkey) masih sulit dibedakan dari tamu.
-4. **Nomor orang bisa berganti** saat tertutup orang lain; rombongan di dua meja terhitung dua.
+4. **Nomor orang bisa berganti** saat tertutup orang lain; satu kelompok yang duduk di dua meja terhitung dua meja terlayani.
 5. **Gender dan usia masih uji coba**: hanya 36% tamu yang bisa ditebak, anak belum dikenali.
 6. **Mac harus menyala terus**; auto-start dan jalur mini PC non-Mac belum ada.
 7. **Dashboard tanpa HTTPS:** hanya untuk jaringan lokal.
@@ -215,7 +215,7 @@ Bot juga mengirim sendiri: makanan belum datang > 20 menit, mesin offline > 5 me
 2. **2**: 2 orang masuk, duduk di satu meja 2 menit, lalu pergi
    1. Yang diharapkan: 2 masuk, 2 keluar, meja terisi ±5 detik setelah duduk, kosong ±1 menit setelah pergi
 3. **3**: 1 orang duduk sendiri di meja lain 2 menit
-   1. Yang diharapkan: 1 rombongan sendiri
+   1. Yang diharapkan: 1 meja terlayani berisi 1 orang
 4. **4**: Duduk, setelah ±1 menit piring makanan diletakkan
    1. Yang diharapkan: Tunggu makanan ±60 detik
 5. **5**: Meja kosong digeser, tunggu 5 menit
@@ -234,8 +234,8 @@ Bot juga mengirim sendiri: makanan belum datang > 20 menit, mesin offline > 5 me
 3. **`MySQL tidak bisa dihubungi`**: Nyalakan MySQL di XAMPP
 4. **Orang tidak terdeteksi**: Lap lensa, ubah sudut, hindari backlight
 5. **Meja tidak muncul**: Cek log `Restaurant detector loaded`; tanpa `models/restaurant_detector.pt` fitur meja mati
-6. **Duduk tapi rombongan tidak tercatat**: Naikkan `table_margin` (mis. 0.4)
-7. **Rombongan muncul lama**: Normal: dicatat 2 menit setelah meja kosong
+6. **Duduk tapi meja terlayani tidak tercatat**: Naikkan `table_margin` (mis. 0.4)
+7. **Meja terlayani muncul lama**: Normal: dicatat 60 detik setelah meja kosong
 8. **Gender sering "Tidak diketahui"**: Orang terlalu kecil di gambar; dekatkan kamera
 9. **Dashboard tidak terbuka dari HP**: Izinkan `php`/`python` di firewall macOS; HP harus di Wi-Fi yang sama
 10. **Autostart `Operation not permitted`**: System Settings → Privacy & Security → Full Disk Access → tambah `/bin/bash`

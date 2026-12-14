@@ -129,7 +129,7 @@ def score(gold: dict, counts: Dict[str, Dict[str, int]], storage) -> Dict[str, o
                 diffs.append(abs((best[3] - best[1]) - (_clock(str(g["makanan"])) - seated)))
     metric("M4_makanan_tertangkap", food_k, food_n)
     out["M5_median_selisih_makanan_detik"] = float(np.median(diffs)) if diffs else None
-    metric("M7_ukuran_rombongan_tepat", party_k, party_n)
+    metric("M7_orang_per_meja_tepat", party_k, party_n)
     out["sesi_rcis"] = len(sessions)
     out["kunjungan_rcis"] = visits
     # customers = people seated at tables (Laporan "pelanggan"); door count only where a door line is drawn

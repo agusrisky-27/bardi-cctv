@@ -280,7 +280,7 @@
     <section class="daystrip" aria-label="Pelanggan hari ini" style="--cols: {{ (in_array('R11', $today, true) ? 2 : 0) + (in_array('R1', $today, true) ? 1 : 0) }}">
       @if (in_array('R11', $today, true))
         <div><div class="v num" data-today="customers">-</div><div class="l">Pelanggan duduk hari ini</div><div class="hint">Tamu yang duduk di meja sejak 00:00.</div></div>
-        <div><div class="v num" data-today="parties">-</div><div class="l">Meja terlayani hari ini</div><div class="hint">1 = satu kelompok tamu duduk sampai pergi.</div></div>
+        <div><div class="v num" data-today="parties">-</div><div class="l">Meja terlayani hari ini</div><div class="hint">1 = satu meja terisi sampai kosong lagi.</div></div>
       @endif
       @if (in_array('R1', $today, true))
         <div><div class="v num" data-today="visitors">-</div><div class="l">Pengunjung hari ini</div><div class="hint" data-today-hint="visitors">Semua yang masuk sejak 00:00, tanpa pelayan.</div></div>

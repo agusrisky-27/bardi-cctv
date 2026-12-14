@@ -184,9 +184,9 @@ class DashboardTest extends TestCase
         // the same plain sentences on Laporan and in the PDF, each checkable below it
         $this->assertSame(12, $s['insights'][0]['bucket']);
         $this->assertStringContainsString('jam 12:00–13:00: <b>2 meja terlayani, 7 orang</b>', $s['insights'][0]['html']);
-        $this->assertStringContainsString('rombongan (3+)</b>: 2 dari 3 meja terlayani.', $s['insights'][1]['html']);  // no % (user 2026-12-03)
+        $this->assertStringContainsString('<b>3 orang atau lebih</b>: 2 dari 3 meja terlayani.', $s['insights'][1]['html']);  // no % (user 2026-12-03)
         $this->assertSame(['peak', 'group'], array_column(array_slice($s['insights'], 0, 2), 'kind'));  // no 'compared with last week' card (user 2026-12-03)
-        $this->assertSame(['12:00–13:00', 'Rombongan'], array_column(array_slice($s['insights'], 0, 2), 'big'));
+        $this->assertSame(['12:00–13:00', '3 orang atau lebih'], array_column(array_slice($s['insights'], 0, 2), 'big'));
         $this->assertStringContainsString('Data masih sedikit (3 meja terlayani)', end($s['insights'])['html']);
     }
 
@@ -335,7 +335,7 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString("'=meja;", $csv); // formula injection neutralised
         $this->assertStringNotContainsString('Kunjungan (orang masuk)', $csv);  // R1 removed 2026-12-01
         $this->assertStringContainsString('"Jumlah orang per meja";"Meja terlayani"', $csv);
-        $this->assertStringContainsString('Berdua;1', $csv);
+        $this->assertStringContainsString('"2 orang";1', $csv);
         $this->assertStringContainsString('ruangan;1;-;10,0', $csv); // still seated: no duration yet, plain dash
         $this->actingAs($user)->get('/export?range=999d')->assertSessionHasErrors('range');
     }
@@ -351,7 +351,7 @@ class DashboardTest extends TestCase
         $csv = $this->actingAs(User::factory()->create())->get('/export?range=today')->streamedContent();
         $this->assertStringContainsString('"Pelanggan duduk";3', $csv);
         $this->assertStringContainsString('"Meja terlayani";1', $csv);
-        $this->assertStringContainsString('Rombongan;1', $csv);  // 3 people = rombongan
+        $this->assertStringContainsString('"3 orang atau lebih";1', $csv);  // 3 people at one table
         $this->assertStringContainsString('"Daftar meja terlayani: meja";Duduk;Pergi;Orang;"Lama (menit)"', $csv);
         $this->assertStringContainsString('meja_4;"'.$at->format('Y-m-d H:i:s').'";"'.$at->addMinutes(45)->format('Y-m-d H:i:s').'";3;45,0', $csv);
         $this->assertStringContainsString('Laki-laki;1', $csv);

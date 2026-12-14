@@ -21,8 +21,9 @@ class StatsService
     private const AGE_STORED = ['anak' => ['anak'], 'dewasa' => ['dewasa', 'lansia']];
 
     /** party_size -> group kind */
-    // user 2026-11-28: 3 or more people at one table = rombongan (the 3-4 / 5+ split was confusing; 5+ almost never seen)
-    public const GROUPS = ['sendiri' => 'Sendiri (1)', 'berdua' => 'Berdua (2)', 'rombongan' => 'Rombongan (3+)'];
+    // user 2026-11-28: 3 or more people at one table is one bucket (5+ almost never seen); user 2026-12-14: labels say the
+    // number of people at the table, not 'rombongan' (confusing). Keys stay as stored/returned to the pages.
+    public const GROUPS = ['sendiri' => '1 orang', 'berdua' => '2 orang', 'rombongan' => '3 orang atau lebih'];
 
     public static function group(int $party): string
     {
@@ -254,8 +255,8 @@ class StatsService
             $best = $g[$k] > $g[$best] ? $k : $best;  // tie: the smaller size, as listed
         }
         // no percentages (user 2026-12-03): numbers from the camera are estimates, not exact shares
-        $out[] = ['kind' => 'group', 'title' => 'Paling sering datang', 'big' => preg_replace('/ \(.*$/', '', self::GROUPS[$best]),
-            'html' => 'Paling banyak datang <b>'.e(mb_strtolower(self::GROUPS[$best]))."</b>: {$g[$best]} dari {$g['total']} meja terlayani.",
+        $out[] = ['kind' => 'group', 'title' => 'Paling sering datang', 'big' => self::GROUPS[$best],
+            'html' => 'Paling sering satu meja berisi <b>'.e(self::GROUPS[$best])."</b>: {$g[$best]} dari {$g['total']} meja terlayani.",
             'bucket' => null];
         if ($t = $s['tables'][0] ?? null) {
             $out[] = ['kind' => 'table', 'title' => 'Meja paling sering dipakai', 'big' => preg_replace('/^meja_/', 'Meja ', $t['table']),

@@ -171,7 +171,7 @@ Tujuannya menemukan masalah dari angka, bukan dari dugaan (ID tracker pecah, pel
 ### 5.3 Jenis kelamin dan usia (dikerjakan sekarang)
 
 1. Label uji 28 Nov tidak tersimpan lagi (foto dan label dihapus setelah uji), jadi diukur ulang dengan alat baru.
-2. Rekam klip 12 Juli 12:00–12:40 dengan `rekam_deteksi.py --demografi`. Yang disimpan hanya peluang gender/usia dan tinggi kotak per orang, tanpa gambar.
+2. Keputusan Risky 14 Des: label dibuat dari rekaman baru Fajar (bukan 12 Juli), supaya ambang cocok dengan kamera yang dipakai. Rekam 30–40 menit rekaman baru yang ramai dengan `rekam_deteksi.py --demografi`. (Rekaman 12 Juli sudah dibuat, `data/eval/rekaman_12jul_demografi.pkl`, tanpa gambar; boleh dipakai sebagai pembanding.) Yang disimpan hanya peluang gender/usia dan tinggi kotak per orang, tanpa gambar.
 3. `lembar_label.py` membuat checklist foto per orang di luar folder project. Risky memilih laki-laki/perempuan dan dewasa/anak per orang, lalu mengunduh YAML-nya. Folder foto dihapus setelah selesai.
 4. `uji_gender.py` mencoba 45 kombinasi ambang (tinggi badan minimal, jumlah suara, keyakinan). Dipilih kombinasi yang menebak orang paling banyak dengan tebakan benar paling sedikit 80%, lalu dipasang di `configs/detection.yaml`.
 5. Anak (0 dari 7 di uji 28 Nov) tidak bisa diperbaiki dengan ambang. Untuk anak perlu foto anak dari sudut CCTV, lalu training di Colab.

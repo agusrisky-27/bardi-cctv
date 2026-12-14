@@ -67,7 +67,7 @@ Gold set = kunci jawaban dari manusia untuk mengukur sistem (M1–M7). Rekaman d
 
 ### 1.3 Privasi dan hukum
 
-1. Video live di dashboard belum diburamkan; yang diburamkan hanya foto peringatan.
+1. SELESAI 14 Des: video live, jendela tampilan, dan `--save` kini memburamkan kepala orang yang terdeteksi (`blur_people`), sama seperti foto peringatan. Orang yang terlewat detektor tetap terlihat.
 2. Belum ada file LICENSE. YOLO dan tracker berlisensi AGPL-3.0: kalau dijual, perlu lisensi Enterprise atau ganti keduanya (issue #6).
 3. Izin pemilik restoran untuk uji lapangan belum dicatat.
 
@@ -106,7 +106,7 @@ Selesai jika: angka M1–M7 ada, mini PC sudah dipilih, restoran uji sudah setuj
 2. Satu skrip pasang: buat database, isi `.env` lewat tanya-jawab, buat akun admin, cek kamera.
 3. Auto-start saat mini PC hidup + nyala ulang sendiri setelah listrik padam (launchd di Mac, systemd/Task Scheduler di mini PC lain).
 4. Dashboard bisa dibuka dari HP di Wi-Fi restoran.
-5. Video live diburamkan (atau dimatikan untuk petugas).
+5. SELESAI 14 Des: video live diburamkan (kepala orang terdeteksi).
 6. Uji 24 jam tanpa henti, 4 CCTV, di mesin target: catat suhu, RAM, FPS, data masuk.
 
 Selesai jika: mini PC baru dinyalakan → dalam 5 menit dashboard dan Telegram jalan tanpa disentuh.

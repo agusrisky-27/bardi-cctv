@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 
 from rcis.analytics import RestaurantAnalytics, load_zones
 from rcis.config.settings import AnalyticsConfig, SecurityConfig
-from rcis.security import Security, blur_faces, purge_snapshots
+from rcis.security import Security, blur_faces, blur_people, purge_snapshots
 from memdb import memory_storage
 from rcis.web import create_app
 
@@ -52,6 +52,18 @@ def test_blur_hides_head_but_not_body():
     assert out[head].std() < frame[head].std() / 3  # head region is smooth now
     assert np.array_equal(out[body], frame[body])  # body untouched
     assert not np.array_equal(out, frame) and frame is not out
+
+
+def test_live_view_blurs_people_only():
+    rng = np.random.default_rng(1)
+    frame = rng.integers(0, 255, (400, 400, 3), dtype=np.uint8)
+    det = sv.Detections(xyxy=np.array([[20, 20, 120, 380], [220, 20, 380, 200]], dtype=float),
+                        class_id=np.array([0, 2]))
+    out = blur_people(frame, det, {0: "person", 2: "car"}, head_fraction=0.25)
+    person_head, car_top = (slice(25, 100), slice(30, 110)), (slice(25, 60), slice(230, 370))
+    assert out[person_head].std() < frame[person_head].std() / 3
+    assert np.array_equal(out[car_top], frame[car_top])  # vehicles are not blurred
+    assert np.array_equal(blur_people(frame, sv.Detections.empty(), {0: "person"}), frame)
 
 
 def test_restricted_zone_alert_with_cooldown_and_snapshot(tmp_path):

@@ -47,6 +47,14 @@ def blur_faces(frame: np.ndarray, person_xyxy: np.ndarray, head_fraction: float 
     return out
 
 
+def blur_people(frame: np.ndarray, detections, names: dict, head_fraction: float = 0.25) -> np.ndarray:
+    """blur_faces for the person boxes only (parking vehicles stay sharp). Used for the live video."""
+    if not len(detections):
+        return frame.copy()
+    persons = np.array([names.get(int(c)) == "person" for c in detections.class_id])
+    return blur_faces(frame, detections.xyxy[persons], head_fraction)
+
+
 def telegram_sender_from_env() -> Optional[Sender]:
     token, chat_id = os.environ.get("TELEGRAM_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat_id:

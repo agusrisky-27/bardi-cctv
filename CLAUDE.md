@@ -143,4 +143,4 @@ Restaurant Tables (Insper, CC BY 4.0, cantumkan sumber). PA-100K (CC0 Figshare).
 
 ## Keterbatasan yang diketahui
 
-ID tracker masih pecah (kunjungan ganda). Pelayan berbaju gelap Social Monkey sulit (label ch14 hanya 31). Piring yang dibawa pelayan hampir tidak terdeteksi. Rombongan di dua meja terhitung dua. Blur hanya untuk orang terdeteksi; video live belum diburamkan. Dashboard HTTP lokal saja. Antrian memori hilang bila program mati saat MySQL mati. Belum ada jalur mini PC non-Mac (OpenVINO), skrip pasang, auto-start non-Mac.
+ID tracker masih pecah (kunjungan ganda). Pelayan berbaju gelap Social Monkey sulit (label ch14 hanya 31). Piring yang dibawa pelayan hampir tidak terdeteksi. Rombongan di dua meja terhitung dua. Blur (foto alert, video live, `--save`) hanya kepala orang yang terdeteksi; orang yang terlewat detektor tetap terlihat. Dashboard HTTP lokal saja. Antrian memori hilang bila program mati saat MySQL mati. Belum ada jalur mini PC non-Mac (OpenVINO), skrip pasang, auto-start non-Mac.

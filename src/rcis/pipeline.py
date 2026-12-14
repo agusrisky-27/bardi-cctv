@@ -23,7 +23,7 @@ from rcis.parking import Parking
 from rcis.passerby import STREET_PREFIX, Passerby
 from rcis.restaurant import RestaurantDetector
 from rcis.cleaning import CleaningWatch, PoseWrists, Window
-from rcis.security import Security, purge_snapshots
+from rcis.security import Security, blur_people, purge_snapshots
 from rcis.storage import Storage
 from rcis.tracking.byte_tracker import ByteTrackTracker
 from rcis.utils.profiler import PipelineProfiler
@@ -246,8 +246,8 @@ class VideoAnalyticsPipeline:
 
         # 3. Visualization
         t_vis_start = time.perf_counter()
-        annotated_frame = self.visualizer.annotate(
-            frame=frame,
+        annotated_frame = self.visualizer.annotate(  # heads blurred: live video, display and --save show no faces
+            frame=blur_people(frame, tracked_detections, self.detector.names, self.config.security.head_blur_fraction),
             detections=tracked_detections,
             profiler=self.profiler,
             frame_idx=frame_data.frame_index,

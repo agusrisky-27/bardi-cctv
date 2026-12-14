@@ -67,7 +67,7 @@ Gold set = kunci jawaban dari manusia untuk mengukur sistem (M1–M7). Rekaman d
 
 ### 1.3 Privasi dan hukum
 
-1. Video live: blur kepala sudah ada (`security.live_blur`), tapi dimatikan selama uji dan demo (keputusan Risky 14 Des). Nyalakan saat dipasang di restoran. Foto peringatan tetap diburamkan.
+1. Video live: blur kepala sudah ada (`security.live_blur`), tapi dimatikan selama uji dan demo (keputusan Risky 14 Des). Baru dinyalakan saat RCIS dipasarkan. Foto peringatan tetap diburamkan.
 2. SELESAI 12 Des: file LICENSE AGPL-3.0. Kalau dijual sebagai kode tertutup, perlu lisensi Enterprise atau ganti YOLO dan tracker.
 3. Izin pemilik restoran untuk uji lapangan belum dicatat.
 
@@ -106,7 +106,7 @@ Selesai jika: angka M1–M7 ada, mini PC sudah dipilih, restoran uji sudah setuj
 2. Satu skrip pasang: buat database, isi `.env` lewat tanya-jawab, buat akun admin, cek kamera.
 3. Auto-start saat mini PC hidup + nyala ulang sendiri setelah listrik padam (launchd di Mac, systemd/Task Scheduler di mini PC lain).
 4. Dashboard bisa dibuka dari HP di Wi-Fi restoran.
-5. Video live diburamkan: kode siap (`security.live_blur: true`), dimatikan selama uji/demo (14 Des).
+5. Video live diburamkan: kode siap (`security.live_blur: true`), dimatikan sampai RCIS dipasarkan (14 Des).
 6. Uji 24 jam tanpa henti, 4 CCTV, di mesin target: catat suhu, RAM, FPS, data masuk.
 
 Selesai jika: mini PC baru dinyalakan → dalam 5 menit dashboard dan Telegram jalan tanpa disentuh.
@@ -184,3 +184,17 @@ Keputusan lama "meja tidak digambar" diubah sedikit: teknisi memeriksa usulan me
 2. **Hari pertama, otomatis:** tempat tamu sering duduk lama dikumpulkan. Kalau di tempat itu belum ada meja, sistem mengusulkan meja baru di editor. Cara ini juga menangkap meja yang dipindah.
 3. **Kalau tetap kurang, training cepat:** kamera CCTV diam, jadi kotak meja yang sudah dikonfirmasi bisa langsung menjadi label untuk ratusan frame dari kamera itu. Dataset siap dalam hitungan jam, lalu training sekali di Colab.
 4. Diuji di rekaman restoran baru dari Fajar. Target: paling sedikit 9 dari 10 meja benar setelah lapis 1.
+
+### 5.5 PC Windows: yang perlu ditanyakan ke Risky saat PC-nya ada
+
+PC restoran belum dipilih. Untuk Windows, jawaban ini dibutuhkan dulu:
+
+1. Versi Windows (10 atau 11, 64-bit), prosesor (Intel generasi berapa atau AMD), RAM, dan ada kartu grafis NVIDIA atau tidak. Ini menentukan model diubah ke OpenVINO (Intel) atau tetap PyTorch.
+2. Boleh memasang Python 3.12, PHP 8.3 atau lebih baru + Composer, dan MySQL (XAMPP Windows) di PC itu.
+3. Ada akun administrator, untuk auto-start (Task Scheduler) dan izin firewall.
+4. CCTV restoran bisa dijangkau dari PC itu (satu jaringan dengan DVR/NVR, alamat RTSP).
+5. Antivirus yang dipakai selain Windows Defender, karena bisa memblokir `python` atau `php`.
+6. Ada internet saat pemasangan (unduh model dari Drive, pasang paket).
+7. Folder tempat project disimpan, sebaiknya tanpa spasi (misalnya `C:\rcis`).
+
+Setelah itu Claude mengerjakan: ekspor model ke OpenVINO, `run_engine` dan `run_dashboard` versi Windows, auto-start lewat Task Scheduler, lalu uji `demo.py` dan `ambil_data.py` di Windows (issue #5).

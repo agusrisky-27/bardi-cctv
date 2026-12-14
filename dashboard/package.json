@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "description": "Hanya untuk membangun CSS/JS dashboard. Hasil (public/css/app.css, public/js/alpine.min.js) ikut di-commit: PC restoran tidak butuh Node.",
+  "scripts": {
+    "css": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify",
+    "css:watch": "tailwindcss -i resources/css/app.css -o public/css/app.css --watch",
+    "alpine": "cp node_modules/alpinejs/dist/cdn.min.js public/js/alpine.min.js"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "alpinejs": "^3.17.6",
+    "tailwindcss": "^4.3.5"
+  }
+}

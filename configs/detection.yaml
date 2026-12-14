@@ -92,4 +92,4 @@ security:
   open_hour: 7                         # opening hours 07:00-22:00 (usual Bali restaurant/cafe, checked 2026-12-03); set the restaurant hours here
   close_hour: 22                       # set both to null = after-hours alert off
   head_blur_fraction: 0.25             # top 25% of each person box is blurred in snapshots
-  live_blur: false                     # true = kepala orang juga diburamkan di video live / --save (mati saat uji dan demo)
+  live_blur: false                     # true = kepala orang juga diburamkan di video live / --save (mati sampai RCIS dipasarkan, keputusan 14 Des)

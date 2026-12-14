@@ -16,3 +16,4 @@ Tim 4 orang (14 Des): A Risky (ruang makan + fondasi, `main`), B Ryan (dapur, `f
 Mulai sesi dengan skill `rcis-lanjutan`. Pilih skill project sesuai tugas: `rcis-kamera-cctv`, `rcis-data-training`, `rcis-riset`, `rcis-uji-akurasi`, `rcis-jalankan-dan-test`, dan selalu `rcis-jawaban-jelas` untuk cara menulis jawaban.
 
 File `.md` untuk dibaca manusia (user, mentor, tim) ditulis seperti `rancangan_ide/PANDUAN_DASHBOARD.md`: judul bagian bernomor, daftar bernomor 1, 2, 3, kalimat sederhana, tanpa tabel (keputusan user 3 Des). File untuk agent (CLAUDE.md, AGY.md, `.agents/`, `UNGGAH_ROBOFLOW.md`) boleh bertabel.
+- Dashboard: Tailwind 4 + Alpine tanpa Vite. Setelah mengubah kelas di Blade jalankan `cd dashboard && npm run css` dan commit `public/css/app.css` (PC restoran tidak butuh Node).

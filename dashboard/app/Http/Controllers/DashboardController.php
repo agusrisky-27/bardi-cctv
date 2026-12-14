@@ -14,7 +14,17 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    /** Locations that have an enabled CCTV, in config order: the Beranda pages in the menu (none yet = Ruang makan). */
+    public static function navLocations(): array
+    {
+        $used = DB::table('cameras')->where('enabled', true)->whereNotNull('location')->pluck('location')->all();
+
+        return array_values(array_filter(array_keys(config('rcis.locations')), fn ($l) => in_array($l, $used, true))) ?: ['ruang_makan'];
+    }
+
+    /** Beranda of one location (/beranda/dapur). "/" = the location of ?cam=N, else of the first set-up CCTV.
+     *  CCTVs not set up yet (and "Tambah CCTV") show on every location, so an admin can always reach them. */
+    public function index(Request $request, ?string $lokasi = null): View
     {
         $saved = DB::table('cameras')->get()->keyBy('id');
         $active = (int) $request->query('cam', 1);
@@ -38,8 +48,13 @@ class DashboardController extends Controller
             ];
         }
 
+        $location = $lokasi !== null ? str_replace('-', '_', $lokasi)
+            : (($cameras[$active]['location'] ?? null) ?: (collect($cameras)->pluck('location')->filter()->first() ?? 'ruang_makan'));
+        $cameras = array_filter($cameras, fn ($c) => in_array($c['location'], [$location, null], true));
+
         return view('dashboard', [
             'cameras' => $cameras,
+            'location' => $location,
             'active' => isset($cameras[$active]) ? $active : array_key_first($cameras),
             'nextCam' => $canAdd && ! isset($cameras[$next]) ? $next : null,
             'locations' => config('rcis.locations'),

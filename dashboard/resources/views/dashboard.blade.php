@@ -1,171 +1,5 @@
 @extends('layout')
-@section('title', 'Beranda · RCIS')
-@push('head')
-<style>
-  .camtabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
-  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-3); }
-  .livepill { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; font-size: 12.5px; padding: 3px 10px;
-              border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink-3); }
-  .livepill i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-  .livepill.on { color: var(--basil); border-color: color-mix(in srgb, var(--basil) 35%, var(--line)); background: var(--basil-soft); }
-  .livepill.on i { animation: beat 1.8s ease-in-out infinite; }
-  @keyframes beat { 50% { opacity: .3; } }
-
-  .banner { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 8px;
-            background: var(--saffron-soft); border: 1px solid color-mix(in srgb, var(--saffron) 30%, transparent); }
-  .banner .i { color: var(--saffron); margin-top: 2px; }
-  .banner b { display: block; }
-  .banner span { color: var(--ink-2); font-size: 14px; }
-
-  /* Task rail: open tasks look like kitchen order slips clipped to a rail */
-  .rail-wrap { display: grid; gap: 12px; }
-  .railhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
-  .railhead p { color: var(--ink-3); font-size: 13.5px; }
-  .rail { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); }
-  .slip { --c: var(--saffron); position: relative; background: var(--paper); border: 1px solid var(--line);
-          border-left: 4px solid var(--c); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; }
-  .slip.new { animation: drop .35s var(--ease) both; }
-  @keyframes drop { from { opacity: 0; transform: translateY(-8px) rotate(-1deg); } }
-  .slip.late { --c: var(--chili); }
-  .slip.served { --c: var(--blue); }
-  .slip .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .slip .who { font-size: 17px; font-weight: 600; line-height: 1.2; }
-  .slip .top b { font-size: 17px; font-weight: 600; color: var(--c); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .slip .what { font-size: 12.5px; font-weight: 600; color: var(--c); }
-  .slip .time { color: var(--ink-3); font-size: 12.5px; }
-  .slip.calm { --c: var(--basil); grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; padding: 9px 12px; }
-  .slip.calm .i { width: 20px; height: 20px; color: var(--basil); flex: none; }
-  .slip.calm > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-  .slip.calm b { font-size: 14.5px; font-weight: 600; }
-  .slip.calm span { color: var(--ink-3); font-size: 13.5px; }
-  .soon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13px; }
-
-  /* Now: one strip of live numbers */
-  /* cells draw their own right/bottom line, the box clips the outer ones: tidy at any width and any wrap */
-  .strip, .daystrip { display: flex; flex-wrap: wrap; overflow: hidden;
-           background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
-  .strip > div, .daystrip > div { flex: 1 1 var(--min, 150px); padding: 13px 16px; min-width: 0; box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
-  .strip .v { font-size: 27px; line-height: 1; }
-  .strip .v small { font-size: 15px; color: var(--ink-3); font-weight: 500; }
-  .strip .l { color: var(--ink-2); font-size: 13px; margin-top: 5px; display: flex; align-items: center; gap: 7px; font-weight: 500; }
-  .strip .l i { width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--ink-3)); }
-  .strip.stale .v { color: var(--ink-3); }
-  .daystrip { --min: 220px; background: var(--surface-2); }
-  .daystrip > div { padding: 11px 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-  .daystrip .v { font-size: 20px; line-height: 1.1; }
-  .daystrip .l { color: var(--ink-2); font-size: 13px; font-weight: 500; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .daystrip .hint { flex-basis: 100%; margin-top: 2px; }
-  @media (max-width: 560px) { .strip { --min: 40%; } .strip > div { padding: 11px 13px; } .strip .v { font-size: 24px; } }
-
-  .floor { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: stretch; }
-  .floor > .panel { display: flex; flex-direction: column; min-height: 0; }
-  .floor > .panel .panelhead { align-items: center; gap: 6px 10px; }
-  .floor > .panel.floor-side .legend { gap: 4px 10px; font-size: 12px; }
-  /* right panel = exactly as tall as the camera panel (no empty black area); its content scrolls up/down when many tables */
-  @media (min-width: 1081px) { .floor > .panel.floor-side { contain: size; } }
-  .sidebody { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
-  .planwrap { flex: none; border-radius: 8px; }
-  /* real floor plan: every table exactly where and as big as its box in the camera picture; aspect = the cropped picture */
-  .plan { position: relative; width: 100%; aspect-ratio: var(--ar, 16 / 9); min-height: 115px; background: var(--surface-2); border-radius: 8px; overflow: hidden;
-          background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-          background-size: 20px 20px; }
-  .plan .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 16px; color: var(--ink-3); }
-  .tbl { position: absolute; container-type: size; overflow: visible; border-radius: 7px; border: 1.5px solid var(--c);
-         background: color-mix(in srgb, var(--cs) 85%, transparent); display: grid; place-items: center; align-content: center; gap: 3px;
-         transition: background-color .3s, border-color .3s, box-shadow .2s; }
-  .tbl.s-kosong { border-style: dashed; background: color-mix(in srgb, var(--cs) 35%, transparent); }
-  .tbl:hover { z-index: 5; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 30%, transparent); }
-  .tbl .no { position: absolute; top: 3px; left: 3px; padding: 0 5px; border-radius: 4px; background: var(--surface); border: 1px solid var(--c);
-             font-size: 11px; font-weight: 700; line-height: 16px; color: var(--ink); }
-  .tbl .dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; max-width: 90%; }
-  .tbl .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--surface); }
-  .tbl .cnt { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }
-  /* small (far) table: the count moves to a bubble on its corner, so "2" is still readable */
-  .tbl .badge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-                background: var(--blue); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
-                box-shadow: 0 0 0 2px var(--surface-2); }
-  @container (min-width: 71px) and (min-height: 47px) { .tbl .badge { display: none; } }
-  @container (max-width: 70px) or (max-height: 46px) { .tbl .cnt { display: none; } }
-  @container (max-width: 34px) or (max-height: 28px) { .tbl .dots { display: none; } .tbl .no { top: 50%; left: 50%; transform: translate(-50%, -50%); } }
-  .plan.stale .tbl { opacity: .45; filter: grayscale(.7); }
-  .tgrid { flex: none; display: grid; gap: 6px 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; }
-  .tcard { border-left: 3px solid var(--c); background: var(--cs); border-radius: 6px; padding: 6px 9px; min-width: 0;
-           display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; transition: background-color .3s; }
-  .tcard b { font-weight: 600; white-space: nowrap; }
-  .tcard span { color: var(--ink-2); font-size: 12px; margin-left: auto; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tgrid.stale .tcard { opacity: .45; filter: grayscale(.7); }
-  .strip .hint, .daystrip .hint { color: var(--ink-3); font-size: 12px; margin-top: 4px; line-height: 1.35; }
-  @media (max-width: 1080px) {
-    .floor { grid-template-columns: 1fr; }
-    .sidebody { flex: none; overflow: visible; }
-    .planwrap { flex: none; min-height: 0; }
-    .plan { height: auto; aspect-ratio: 16 / 10; min-height: 190px; }
-  }
-  .video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; object-fit: contain; display: block; }
-  .novideo { aspect-ratio: 16 / 9; display: grid; place-items: center; text-align: center; padding: 20px;
-             background: var(--surface-2); border-radius: 8px; color: var(--ink-3); }
-  .planned { aspect-ratio: 16 / 9; border-radius: 8px; border: 1.5px dashed var(--line-strong); padding: 26px;
-             display: grid; align-content: center; gap: 12px; background: var(--surface-2); }
-  .planned h3 { font-size: 18px; display: flex; align-items: center; gap: 10px; }
-  .kitchen-note { display: grid; gap: 6px; margin-top: 12px; font-size: 14px; }
-  .kitchen-note p:first-child { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--ink-2); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .legend .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--blue); }
-  .sw { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid var(--c); background: var(--cs); flex: none; }
-  .s-kosong { --c: var(--basil); --cs: var(--basil-soft); }
-  .s-menunggu_makanan { --c: var(--saffron); --cs: var(--saffron-soft); }
-  .s-terlambat { --c: var(--chili); --cs: var(--chili-soft); }
-  .s-terisi { --c: var(--blue); --cs: var(--blue-soft); }
-  .s-penuh { --c: var(--chili); --cs: var(--chili-soft); }
-  .banner.full { background: var(--chili-soft); border-color: color-mix(in srgb, var(--chili) 30%, transparent); }
-  .banner.full .i { color: var(--chili); }
-  .strip .warn .v { color: var(--chili); }
-  
-  .privacy { color: var(--ink-3); font-size: 13px; display: flex; gap: 8px; align-items: center; }
-  .privacy .i { width: 16px; height: 16px; }
-
-  /* Per-CCTV tabs: settings form and the features without a Beranda section */
-  .campanel { display: grid; gap: 16px; }
-  .floor.solo { grid-template-columns: minmax(0, 1fr); max-width: 980px; }
-  .camform { display: grid; gap: 16px; }
-  .camform .locpick { max-width: 320px; }
-  .camrow { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: end; }
-  .camrow label:first-child { flex: 1 1 260px; max-width: 360px; }
-  .recal-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .te-dialog { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--ink);
-               padding: 18px; width: min(920px, 94vw); max-height: 92vh; overflow: auto; }
-  .te-dialog::backdrop { background: rgba(0,0,0,.65); }
-  .te-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .te-head p { color: var(--ink-3); font-size: 13px; margin-top: 2px; }
-  .te-stage { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #111413; border: 1px solid var(--line);
-              border-radius: 8px; overflow: hidden; user-select: none; touch-action: none; cursor: crosshair; }
-  .te-stage img { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none; }
-  .te-box { position: absolute; border: 2px solid var(--basil); background: color-mix(in srgb, var(--basil) 20%, transparent);
-            border-radius: 4px; pointer-events: none; }
-  .te-box span { position: absolute; left: 2px; top: 2px; font-size: 11px; font-weight: 600; padding: 1px 5px;
-                 border-radius: 3px; background: var(--surface); color: var(--ink); }
-  .te-del { position: absolute; right: -8px; top: -8px; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong);
-            background: var(--chili); color: #fff; font: 700 12px/1 sans-serif; cursor: pointer; pointer-events: auto;
-            display: grid; place-items: center; }
-  .te-draft { position: absolute; border: 2px dashed var(--saffron); background: color-mix(in srgb, var(--saffron) 18%, transparent); pointer-events: none; }
-  .te-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; }
-  .cleanrow { display: grid; gap: 10px; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)); padding: 4px 0; }
-  @media (max-width: 640px) { .cleanrow { grid-template-columns: 1fr 1fr; } }
-  .camform fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px 14px; display: grid; gap: 4px; }
-  .camform legend { font-weight: 600; font-size: 13.5px; padding: 0 6px; color: var(--ink-2); }
-  .check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 400; color: var(--ink); padding: 7px 0; cursor: pointer; }
-  .check .tag { margin-left: auto; }
-  .check.is-ongoing { color: var(--ink-3); cursor: default; }
-  .planbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
-  .recal { margin: 0; }
-  .settings > summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
-  .settings > summary::-webkit-details-marker { display: none; }
-  .settings > summary::after { content: "▾"; color: var(--ink-3); }
-  .settings[open] > summary { margin-bottom: 16px; }
-</style>
-@endpush
+@section('title', ($locations[$location] ?? 'Beranda').' · RCIS')
 @section('content')
 @php
   // ongoing (config rcis.features ready=false): food status and the waiter count wait until they are reliable
@@ -173,20 +7,41 @@
   $staff = config('rcis.features.ruang_makan.R19.ready', true);
 @endphp
 <main class="page">
-  <div class="pagehead">
-    <div>
-      <h1>Beranda</h1>
-      <p class="status"><span class="livepill" id="live_pill"><i></i><span id="live_label">Offline</span></span><span id="live_note">Menghubungkan ke kamera…</span></p>
-    </div>
-    <div class="camtabs">
-      <div class="seg" role="tablist" aria-label="Pilih CCTV">
-        @foreach ($cameras as $c)
-          <button role="tab" data-cam="{{ $c['id'] }}" aria-pressed="{{ $c['id'] === $active ? 'true' : 'false' }}">CCTV {{ $c['id'] }} · {{ $c['name'] ?: ($c['location'] ? $locations[$c['location']] : 'belum diatur') }}</button>
-        @endforeach
+  <div class="grid gap-3.5 border-b border-line pb-4">
+    @php $navLocs = \App\Http\Controllers\DashboardController::navLocations(); @endphp
+    @if (count($navLocs) > 1)
+    {{-- HP: pindah lokasi (di laptop ada di menu samping) --}}
+    <nav class="flex gap-1 rounded-lg border border-line bg-surface-2 p-0.5 lg:hidden" aria-label="Lokasi">
+      @foreach ($navLocs as $loc)
+        <a href="{{ route('beranda', str_replace('_', '-', $loc)) }}" @if ($loc === $location) aria-current="page" @endif
+           class="flex flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] font-medium text-ink-2 no-underline aria-[current=page]:bg-surface aria-[current=page]:font-semibold aria-[current=page]:text-ink aria-[current=page]:shadow-[0_0_0_1px_var(--line-strong)]">
+          {{ $locations[$loc] }}
+        </a>
+      @endforeach
+    </nav>
+    @endif
+    <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <div class="min-w-0">
+        <h1 class="flex items-center gap-2.5 text-[24px] font-semibold leading-tight lg:text-[26px]">
+          <span class="text-basil [&_.i]:size-6">@include('icon', ['n' => $location])</span>{{ $locations[$location] }}
+        </h1>
+        <p class="status mt-1.5"><span class="livepill" id="live_pill"><i></i><span id="live_label">Offline</span></span><span id="live_note">Menghubungkan ke kamera…</span></p>
       </div>
-      @if ($nextCam)<a class="btn ghost small" href="?cam={{ $nextCam }}">+ Tambah CCTV</a>@endif
+    </div>
+    <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Pilih CCTV">
+      @foreach ($cameras as $c)
+        <button role="tab" data-cam="{{ $c['id'] }}" aria-pressed="{{ $c['id'] === $active ? 'true' : 'false' }}"
+                class="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-2 transition-colors hover:text-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:font-semibold aria-pressed:text-surface">CCTV {{ $c['id'] }} · {{ $c['name'] ?: ($c['location'] ? $locations[$c['location']] : 'belum diatur') }}</button>
+      @endforeach
+      @if ($nextCam)<a class="shrink-0 whitespace-nowrap rounded-full border border-dashed border-line-strong px-3.5 py-1.5 text-[13px] font-medium text-ink-2 no-underline hover:text-ink" href="?cam={{ $nextCam }}">+ Tambah CCTV</a>@endif
     </div>
   </div>
+  @if (! $cameras)
+    <div class="panel grid justify-items-start gap-2">
+      <h2>Belum ada CCTV di {{ mb_strtolower($locations[$location]) }}</h2>
+      <p class="note">Admin bisa menambah CCTV lalu memilih lokasinya di sini. CCTV yang sudah ada tampil di halaman lokasinya masing-masing.</p>
+    </div>
+  @endif
   @if (session('status'))<p class="alert ok">{{ session('status') }}</p>@endif
   @if ($errors->any())<p class="alert err">{{ $errors->first() }}</p>@endif
 

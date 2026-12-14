@@ -49,7 +49,7 @@ Lokasi per CCTV (dipilih di dashboard): ruang makan (tamu duduk, meja, makanan, 
 | `src/rcis/web/` | FastAPI kecil: `/video` MJPEG, `/alert-snapshot`, `/snapshot.jpg` |
 | `configs/detection.yaml` | semua angka batas. Zona: `configs/zones.yaml` (CCTV 1), `zones_cctvN.yaml`; demo: `configs/demo_*.yaml` |
 | `scripts/` | `uji.sh` (demo/video/kamera), `demo.py`, `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `bersihkan.sh`, `draw_zones.py`, `ambil_data.py`, `sample_frames.py`, `cari_kamera.py`, `inspect_camera.py`, `simpan_riwayat.py` (hook PreCompact) |
-| `dashboard/` | Laravel 13 (PHP 8.5 Homebrew). `StatsService` (agregasi), `DashboardController` (Beranda tab CCTV), `CameraController` (lokasi, fitur, meja), Laporan (`report.blade.php`, PDF, Excel), `AlertController` (Peringatan), `TelegramBot` + `php artisan rcis:bot`. Fitur di `config/rcis.php` (`ready`/`trial`) |
+| `dashboard/` | Laravel 13 (PHP 8.5 Homebrew). `StatsService` (agregasi), `DashboardController` (Beranda tab CCTV), `CameraController` (lokasi, fitur, meja), Laporan (`report.blade.php`, PDF, Excel), `AlertController` (Peringatan), `TelegramBot` + `php artisan rcis:bot`. Fitur di `config/rcis.php` (`ready`/`trial`). Beranda per lokasi `/beranda/{ruang-makan,dapur,parkiran}`. Tampilan: Tailwind 4 + Alpine tanpa Vite; ubah kelas di Blade → `cd dashboard && npm run css`, commit `public/css/app.css` (PC restoran tanpa Node) |
 | `colab/` | notebook training: restoran, orang (`train_person_detector*`), staf (`train_staff_classifier*`, `train_staff_dari_video`), umum restoran, meja, dapur/meja/parkir, gender, usia |
 
 ## Logika inti (angka di `configs/detection.yaml`, lengkap di `PARAMETER.md`)
@@ -143,4 +143,4 @@ Restaurant Tables (Insper, CC BY 4.0, cantumkan sumber). PA-100K (CC0 Figshare).
 
 ## Keterbatasan yang diketahui
 
-ID tracker masih pecah (kunjungan ganda). Pelayan berbaju gelap Social Monkey sulit (label ch14 hanya 31). Piring yang dibawa pelayan hampir tidak terdeteksi. Satu kelompok di dua meja terhitung dua meja terlayani. Blur foto alert hanya kepala orang terdeteksi; video live tidak diburamkan selama uji/demo (`security.live_blur: false`, nyalakan saat pasang di restoran). Dashboard HTTP lokal saja. Antrian memori hilang bila program mati saat MySQL mati. Belum ada jalur mini PC non-Mac (OpenVINO), skrip pasang, auto-start non-Mac.
+ID tracker masih pecah (kunjungan ganda). Pelayan berbaju gelap Social Monkey sulit (label ch14 hanya 31). Piring yang dibawa pelayan hampir tidak terdeteksi. Satu kelompok di dua meja terhitung dua meja terlayani. Blur foto alert hanya kepala orang terdeteksi; video live tidak diburamkan selama uji/demo (`security.live_blur: false`, baru dinyalakan saat RCIS dipasarkan, keputusan Risky 14 Des). Dashboard HTTP lokal saja. Antrian memori hilang bila program mati saat MySQL mati. Belum ada jalur mini PC non-Mac (OpenVINO), skrip pasang, auto-start non-Mac.

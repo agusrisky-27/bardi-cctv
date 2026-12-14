@@ -16,6 +16,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/beranda/{lokasi}', [DashboardController::class, 'index'])->whereIn('lokasi', ['ruang-makan', 'dapur', 'parkiran'])->name('beranda');
     Route::get('/laporan', [DashboardController::class, 'report'])->name('report');
     Route::get('/laporan/pdf', [DashboardController::class, 'reportPdf'])->name('report.pdf');
     Route::get('/stats', [DashboardController::class, 'stats'])->name('stats');

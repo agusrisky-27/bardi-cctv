@@ -17,7 +17,9 @@ CCTV (RTSP / rekaman)  →  mesin analitik Python (Mac)  →  MySQL rcis  →  d
 
 ## 2. Beranda (kondisi sekarang)
 
-Di bagian atas ada **tab CCTV 1, 2, 3**. Tiap tab menampilkan hanya fitur yang dicentang untuk CCTV itu.
+Beranda dibagi per lokasi: **Ruang makan**, **Dapur**, dan **Parkiran** (alamat `/beranda/ruang-makan`, `/beranda/dapur`, `/beranda/parkiran`). Di laptop pilihannya ada di menu samping di bawah Beranda; di HP ada di bagian atas halaman. Lokasi yang belum punya CCTV tidak ditampilkan.
+
+Di tiap lokasi ada **tombol CCTV** (misalnya CCTV 1 · Lantai utama). Tiap CCTV menampilkan hanya fitur yang dicentang untuk CCTV itu. CCTV yang belum diatur muncul di semua lokasi supaya admin bisa memilih lokasinya.
 
 **Sejak 27 November hanya fitur yang diperkirakan 80–100% benar yang tampil.** Untuk ruang makan:
 1. R2 orang di dalam,
@@ -49,6 +51,19 @@ Meja dikenali otomatis oleh model dan dicek ulang tiap 5 menit. Kalau meja dipin
 2. Meja yang pindah jauh mendapat nomor baru.
 3. Dua meja yang disatukan bisa terbaca 1 meja besar atau tetap 2 meja. Kalau terbaca 2 meja, tamunya masih terhitung 2 meja terlayani; aturannya belum dibuat karena belum ada video untuk mengujinya.
 4. Mesin CCTV itu harus menyala.
+
+### 2.1 Membuka dashboard dari HP
+
+1. Mac (atau PC restoran) dan HP harus tersambung ke Wi-Fi yang sama.
+2. Di Mac, jalankan dashboard: `bash scripts/run_dashboard.sh`. Dashboard ini sudah menerima sambungan dari HP (alamat `0.0.0.0`, port 8080).
+3. Supaya video CCTV ikut tampil di HP, isi `RCIS_WEB_PASSWORD` di `.env` dan isi `RCIS_ENGINE_SECRET` di `dashboard/.env` dengan nilai yang sama persis, lalu jalankan mesin: `bash scripts/run_engine.sh`. Tanpa password, mesin hanya melayani Mac itu sendiri.
+4. Cari alamat Mac di Wi-Fi: jalankan `ipconfig getifaddr en0`. Hasilnya misalnya `192.168.1.10`.
+5. Kalau macOS bertanya "izinkan koneksi masuk" untuk `php` atau `python`, pilih **Izinkan**. Kalau terlanjur ditolak: System Settings → Network → Firewall → Options, lalu ubah `php` dan `python` menjadi "Allow incoming connections".
+6. Di HP, buka Chrome atau Safari, lalu ketik `http://192.168.1.10:8080` (ganti dengan alamat dari langkah 4). Masuk dengan akun dashboard.
+7. Supaya terasa seperti aplikasi: di Safari tekan Bagikan → **Tambahkan ke Layar Utama**; di Chrome tekan menu ⋮ → **Tambahkan ke layar utama**.
+8. Di HP, menu ada di bawah layar (Beranda, Laporan, Peringatan, Akun), dan pilihan lokasi ada di atas Beranda.
+9. Kalau angka tampil tetapi video tidak: periksa langkah 3 (password harus sama) dan langkah 5 (`python` diizinkan firewall).
+10. Dashboard ini hanya untuk Wi-Fi restoran (HTTP tanpa HTTPS). Jangan dibuka dari internet.
 
 ## 3. Laporan (rekap)
 

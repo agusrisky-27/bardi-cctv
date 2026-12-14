@@ -850,4 +850,19 @@ YAML);
         $this->actingAs(User::factory()->create())->getJson('/meja/meja_1?cam=2')->assertOk()
             ->assertJsonCount(1, 'sessions')->assertJsonPath('sessions.0.party_size', 4);
     }
+
+    public function test_beranda_is_split_per_location_and_unset_cctvs_show_everywhere(): void
+    {
+        config(['rcis.cameras' => 3]);
+        $this->camera(1, 'ruang_makan', ['R4']);
+        $this->camera(2, 'dapur', ['D1']);
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/beranda/dapur')->assertOk()
+            ->assertSee('CCTV 2 · Dapur')->assertDontSee('CCTV 1 · Ruang makan')   // another location's CCTV: its own page
+            ->assertSee('CCTV 3 · belum diatur')                                    // not set up yet: on every page
+            ->assertSee(route('beranda', 'ruang-makan'))->assertDontSee(route('beranda', 'parkiran'));  // menu: used locations only
+        $this->actingAs($user)->get('/?cam=2')->assertOk()->assertSee('CCTV 2 · Dapur')->assertDontSee('CCTV 1 · Ruang makan');
+        $this->actingAs($user)->get('/')->assertOk()->assertSee('CCTV 1 · Ruang makan')->assertDontSee('CCTV 2 · Dapur');
+        $this->actingAs($user)->get('/beranda/kantor')->assertNotFound();
+    }
 }

@@ -190,3 +190,12 @@ def test_the_sharpest_of_the_nearby_frames_is_kept(tmp_path):
     _shaded_clip(clips / "ch05_20260706170000.mp4", [120] * 10, special={7: sharp})
     kept = _sample_fn()(clips, tmp_path / "out", every=2.0)
     assert [p.name for p in kept] == ["ch05_20260706170000_f00007.jpg"]
+
+
+def test_one_camera_out_of_a_folder_that_mixes_cameras(tmp_path):
+    clips = tmp_path / "clips"
+    clips.mkdir()
+    _shaded_clip(clips / "ch05_20260720160000.mp4", [i * 5 for i in range(10)])
+    _shaded_clip(clips / "ch16_20260720160000.mp4", [i * 5 for i in range(10)])
+    kept = _sample_fn()(clips, tmp_path / "out", every=2.0, channel="ch16")
+    assert [p.name.split("_f")[0] for p in kept] == ["ch16_20260720160000"]

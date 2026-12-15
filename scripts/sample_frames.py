@@ -29,10 +29,10 @@ def sharpness(frame: np.ndarray) -> float:
     return float(cv2.Laplacian(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
 
 
-def sample(folder: Path, out: Path, per_clip: int = 2, every: float | None = None) -> list[Path]:
+def sample(folder: Path, out: Path, per_clip: int = 2, every: float | None = None, channel: str = "ch*") -> list[Path]:
     """per_clip frames spread over each clip, or (every=N) one frame per N seconds of every clip.
     Each spot tries 3 frames 0.5 s apart and keeps the sharpest (a walking guest is a smear in one of them)."""
-    clips = sorted(folder.glob("ch*_*.mp4"))
+    clips = sorted(folder.glob(f"{channel}_*.mp4"))  # one camera of a folder that mixes ch05_/ch14_/ch16_
     (out / "images").mkdir(parents=True, exist_ok=True)
     kept: list[Path] = []
     last = None
@@ -84,12 +84,13 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("folder", type=Path)
     ap.add_argument("--per-clip", type=int, default=2)
+    ap.add_argument("--channel", default="ch*", help="only this camera, e.g. ch05 (folder holding several cameras)")
     ap.add_argument("--every", type=float, default=None, help="one frame per N seconds of every clip (overrides --per-clip)")
     ap.add_argument("--out", type=Path, default=None, help="default: data/frames/<folder name>")
     ap.add_argument("--prelabel", action="store_true")
     args = ap.parse_args()
     out = args.out or Path("data/frames") / args.folder.name
-    images = sample(args.folder, out, args.per_clip, args.every)
+    images = sample(args.folder, out, args.per_clip, args.every, args.channel)
     print(f"{len(images)} frame -> {out / 'images'}")
     if args.prelabel and images:
         prelabel(images, out)

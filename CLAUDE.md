@@ -9,6 +9,7 @@ Ringkas sengaja (12 Des: dari 49 KB, dibaca tiap pesan). Versi lengkap lama: `~/
 | `PARAMETER.md` | semua angka batas + parameter training |
 | `PEKERJAAN.md` | daftar kerja agen, alat ukur gold set |
 | `DATA.md` | data dicari tim, dataset, permintaan rekaman |
+| `FAJAR.md` | tugas Fajar (+ agennya): rekaman HDD 14 Des, frame, unggah Roboflow, label, set uji 20 Jul |
 | `PENANDA_PELAYAN.md` | rompi warna (`--staff-marker`), hasil uji |
 | `RESTORAN_BARU.md`, `MULAI_DI_LAPTOP_BARU.md`, `PANDUAN_DASHBOARD.md`, `UNGGAH_ROBOFLOW.md`, `ALAT_DAN_BAHAN.md`, `PEMBAGIAN_TUGAS.md`, `LANDASAN_TEORI.md`, `ANALISIS_9_CASE.md` | pasang, setup, panduan pengguna/bot, Roboflow, biaya, tim, teori laporan magang, 9 case |
 

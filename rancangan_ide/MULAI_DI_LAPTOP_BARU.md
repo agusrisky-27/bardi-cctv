@@ -64,6 +64,8 @@ cd cctv
 
 ## 3. Pasang Python
 
+Jalan pintas (15 Des, belum dicoba di komputer baru): setelah langkah 1 dan 2, jalankan `python scripts/pasang.py`. Skrip ini mengerjakan langkah 3 sampai 7 sambil bertanya seperlunya. Database yang sudah ada tidak dimigrasi otomatis. Kalau skrip gagal, ikuti langkah manual di bawah.
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate

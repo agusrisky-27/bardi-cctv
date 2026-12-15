@@ -58,7 +58,7 @@ Gold set = kunci jawaban dari manusia untuk mengukur sistem (M1–M7). Rekaman d
 
 1. Mini PC belum dipilih. Kode sekarang memakai CoreML (khusus Mac). Mini PC Intel butuh OpenVINO, yang belum ada di kode dan belum diuji kecepatannya.
 2. Auto-start belum dipasang (`scripts/autostart.sh` hanya untuk Mac/launchd). Untuk Windows/Linux belum ada.
-3. Belum ada satu skrip pasang (database, `.env`, akun admin, cek kamera).
+3. Skrip pasang `scripts/pasang.py` ada sejak 15 Des (database, `.env`, akun admin, cek kamera), belum dicoba di komputer baru.
 4. Garis pintu belum pernah digambar di kamera asli, jadi "pengunjung datang" (R1) masih perkiraan (issue #8).
 5. Dashboard belum dicoba dari HP (firewall).
 6. Belum pernah jalan terus-menerus berhari-hari di restoran sungguhan; uji terlama baru demo dan video.
@@ -103,7 +103,7 @@ Selesai jika: angka M1–M7 ada, mini PC sudah dipilih, restoran uji sudah setuj
 ### Minggu 2 (14–20 Des): siap pasang
 
 1. Kalau mini PC Intel: ekspor model ke OpenVINO, tambah jalurnya di kode (dengan test), ukur kecepatan 2–4 CCTV. Target ≥ 5 FPS per CCTV.
-2. Satu skrip pasang: buat database, isi `.env` lewat tanya-jawab, buat akun admin, cek kamera.
+2. Satu skrip pasang: buat database, isi `.env` lewat tanya-jawab, buat akun admin, cek kamera. Sudah: `python scripts/pasang.py` (15 Des).
 3. Auto-start saat mini PC hidup + nyala ulang sendiri setelah listrik padam (launchd di Mac, systemd/Task Scheduler di mini PC lain).
 4. Dashboard bisa dibuka dari HP di Wi-Fi restoran.
 5. Video live diburamkan: kode siap (`security.live_blur: true`), dimatikan sampai RCIS dipasarkan (14 Des).

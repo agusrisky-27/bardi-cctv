@@ -104,6 +104,7 @@ Kotak `r` yang **benar** cukup dibiarkan (tidak ditulis di mana pun). Kotak `r` 
 | tisu / serbet / tumpukan tisu kusut | putih tak beraturan |
 | HP, struk/kertas, tangan/lengan | |
 | tumpukan piring/gelas bersih di meja bar, botol di rak bar | bukan di meja tamu |
+| kelapa utuh (stok/hiasan) di meja bar Social Monkey | bulat hijau/krem, bertumpuk dekat vas bulu merak; kotak `r` di situ → `drop` |
 
 Ragu apakah gelas berisi minuman atau vas → perbesar dengan `zoom.py`. Tetap ragu → jangan diberi kotak.
 

@@ -57,17 +57,15 @@ Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-ab
 ## 4. Cara unggah (untuk agy)
 
 1. Kunci API: `ROBOFLOW_API_KEY_TIM` di `.env` (kunci workspace grup `rcis`: Roboflow, workspace rcis, Settings, API Keys, Private API Key; bukan kunci pribadi Risky). **Jangan menampilkan, menyalin ke file lain, atau meng-commit kunci ini.**
-2. Pakai Python + `pip install roboflow` (atau REST API Roboflow).
-3. Ambil frame dari video (target **±400–500 gambar per kamera/channel**):
-   - Klip pendek mode Event (≤ ±3 menit per klip): **2 frame per klip**, di 1/3 dan 2/3 durasi (frame awal klip DVR sering rusak).
-   - Klip panjang (> ±3 menit): **1 frame setiap 60 detik**.
-   - Lewati frame yang hampir sama dengan frame sebelumnya (ruangan kosong, tidak ada yang bergerak).
-   - Masih > 500 per channel: ambil 500 yang tersebar merata dari pagi sampai malam.
+2. Workspace `rcis` = Core Plan (dicek 15 Des): 20 project, tanpa batas jumlah gambar, 10 kredit/bulan. Per 1 kredit: unggah 10.000 gambar, simpan 5.000 gambar per bulan, buat versi 20.000 gambar. Label Assist/Auto Label Roboflow juga memakai kredit, jadi tidak dipakai: pre-label dibuat model kita sendiri. Flex (tagihan otomatis saat kredit habis) menyala bawaan untuk paket berbayar; cek di pengaturan workspace.
+3. Ambil frame dari **semua** klip 10 folder training (keputusan Risky 15 Des: semua data diunggah, tanpa terkecuali):
+   `python scripts/sample_frames.py "<folder per kamera>" --every 30 --prelabel --out data/frames/<folder>_<chNN>`
+   1 frame tiap 30 detik dari setiap klip, tiap titik dipilih yang paling tajam dari 3 frame, frame kembar dibuang. Folder berisi beberapa kamera (`ch05_`, `ch14_`, `ch16_`) dipisah per kamera dulu.
 4. Foto: unggah apa adanya.
-5. Satu batch per channel: `<folder>_<channel>`, misalnya `A1_A2_A14_07NOV_ch01`.
-6. **Jangan beri label.** Gambar dibiarkan tanpa label (Unassigned).
-7. Simpan daftar file yang sudah terunggah di `data/unggahan_roboflow/` (gitignored). Kalau dijalankan lagi, hanya file baru yang dikirim.
-8. **Sebelum mengunggah: ekstrak dulu ke `data/frames/`, tampilkan jumlah gambar per channel dan per project + 3 contoh gambar per channel, lalu tunggu persetujuan.** Paket gratis punya kuota; batasi ±2.000 gambar per project dulu.
+5. Satu batch per channel: `<folder>_<channel>`, misalnya `A5_06JUL_ch05`. Project yang sudah ada: `baba-bistro`, `social-monkey` (kelas `waiter`, `table`, `plate_food`).
+6. Unggah dengan `PYTHONPATH=src python scripts/unggah_roboflow.py data/frames/<folder>_<chNN> --project baba-bistro --batch <folder>_<chNN> [--split valid]`. Kotak pre-label ikut sebagai usulan; gambar baru masuk dataset setelah dicek di Roboflow. Pisah train/valid **menurut hari** (satu hari penuh = valid), jangan acak.
+7. Skrip mencatat file yang sudah terkirim di `data/unggahan_roboflow/<project>.txt` (gitignored). Kalau putus, jalankan lagi; hanya sisanya yang dikirim.
+8. **Sebelum mengunggah: tampilkan jumlah gambar per channel + 3 contoh gambar per channel, lalu tunggu persetujuan.** Folder `A5 A14 A16_20JUL` = set uji, **tidak pernah** diunggah (skrip menolaknya).
 9. **Restoran, project, dan kamera dapur ditanyakan ke user, jangan ditebak.** Social Monkey hanya diunggah bila izin pemilik sudah ada.
 
 ## 5. Dilarang

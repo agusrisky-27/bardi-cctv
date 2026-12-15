@@ -1,26 +1,30 @@
 """Alat agen pelabel. Pakai:
-  .venv/bin/python data/label_agy/alat/lanjut.py                 -> gambar frame berikut
-  .venv/bin/python data/label_agy/alat/lanjut.py STEM 'JSON'     -> simpan keputusan, lalu gambar frame berikut
+  .venv/bin/python data/label_agy/alat/lanjut.py saya NAMA           -> sekali di awal: risky/ryan/atha/fajar
+  .venv/bin/python data/label_agy/alat/lanjut.py                     -> gambar frame berikut dari bagianmu
+  .venv/bin/python data/label_agy/alat/lanjut.py STEM 'JSON'         -> simpan keputusan, lalu gambar frame berikut
 Gambar: data/label_agy/tmp/v.jpg (1600x900, angka koordinat dalam skala ini).
-Estafet: semua orang memakai daftar.txt yang sama. Frame dianggap selesai bila ada di file hasil siapa pun:
-data/label_agy/keputusan_*.jsonl (milik sendiri) dan data/label_agy/masuk/*.jsonl (unduhan dari Drive).
-Nama pemilik: env LABEL_ORANG atau data/label_agy/SAYA.txt; risky -> keputusan_agy.jsonl, lain -> keputusan_<nama>.jsonl.
-LABEL_OLEH=nama model/agen yang mengisi (dicatat di tiap baris)."""
+Tiap orang punya bagian sendiri: data/label_agy/bagian_<nama>.txt (185 frame).
+Hasil: data/label_agy/frame/frame_<nama>.jsonl + frame/progres_<nama>.txt (folder frame/ diunggah manual ke Drive).
+Nama: env LABEL_ORANG atau data/label_agy/SAYA.txt (default risky). LABEL_OLEH = model/agen pengisi."""
 import json, os, subprocess, sys, datetime
 from pathlib import Path
-R = Path(__file__).resolve().parents[3]; G = R / "data/label_agy"; C = R / "data/label_cek"
-saya = G / "SAYA.txt"  # nama pemilik laptop (paket tim); env LABEL_ORANG menang
-orang = os.environ.get("LABEL_ORANG") or (saya.read_text().strip() if saya.exists() else "risky")
-orang = orang.lower()
-K = G / ("keputusan_agy.jsonl" if orang == "risky" else f"keputusan_{orang}.jsonl")
-daftar = (G / "daftar.txt").read_text().split()
+R = Path(__file__).resolve().parents[3]; G = R / "data/label_agy"; C = R / "data/label_cek"; F = G / "frame"
+ALIAS = {"rian": "ryan", "atta": "atha", "rizky": "risky"}
+if len(sys.argv) == 3 and sys.argv[1] == "saya":
+    (G / "SAYA.txt").write_text(ALIAS.get(sys.argv[2].lower(), sys.argv[2].lower()) + "\n"); sys.argv = sys.argv[:1]
+saya = G / "SAYA.txt"
+orang = (os.environ.get("LABEL_ORANG") or (saya.read_text().strip() if saya.exists() else "risky")).lower()
+orang = ALIAS.get(orang, orang)
+B = G / f"bagian_{orang}.txt"
+if not B.exists(): sys.exit(f"bagian untuk '{orang}' tidak ada ({B.name}). Nama yang sah: risky, ryan, atha, fajar")
+daftar = B.read_text().split()
+F.mkdir(exist_ok=True); K = F / f"frame_{orang}.jsonl"
 def selesai():
-    s, per = set(), {}
-    for f in [C / "keputusan.jsonl", *G.glob("keputusan_*.jsonl"), *(G / "masuk").glob("*.jsonl")]:
+    s = set()
+    for f in [C / "keputusan.jsonl", *F.glob("*.jsonl")]:
         if f.exists():
-            fs = {json.loads(l)["f"] for l in f.read_text().splitlines() if l.strip()} & set(daftar)
-            s |= fs; per.setdefault(f.stem.replace("keputusan_", ""), set()).update(fs)
-    return s, per
+            s |= {json.loads(l)["f"] for l in f.read_text().splitlines() if l.strip()}
+    return s & set(daftar)
 if len(sys.argv) > 2:
     stem = sys.argv[1]; cam = next(x.split("/")[0] for x in daftar if x.endswith("/" + stem))
     d = json.loads(sys.argv[2])
@@ -28,13 +32,13 @@ if len(sys.argv) > 2:
     for a in d.get("add", []): assert a[0] in "WPT" and len(a) == 5 and a[1] < a[3] and a[2] < a[4], f"add salah: {a}"
     d["f"] = f"{cam}/{stem}"; d["oleh"] = os.environ.get("LABEL_OLEH", "agy"); d["orang"] = orang
     with K.open("a") as f: f.write(json.dumps(d) + "\n")
-(done, per) = selesai(); todo = [x for x in daftar if x not in done]
+done = selesai(); todo = [x for x in daftar if x not in done]
 n_baris = len(K.read_text().splitlines()) if K.exists() else 0
-(G / ("PROGRES_OTOMATIS.txt" if orang == "risky" else f"PROGRES_OTOMATIS_{orang}.txt")).write_text(
-    f"{datetime.datetime.now():%Y-%m-%d %H:%M} | {orang} | daftar {len(daftar)} | selesai {len(daftar)-len(todo)} | "
+(F / f"progres_{orang}.txt").write_text(
+    f"{datetime.datetime.now():%Y-%m-%d %H:%M} | {orang} | bagian {len(daftar)} | selesai {len(daftar)-len(todo)} | "
     f"sisa {len(todo)} | baris {K.name} {n_baris} | berikut {todo[0] if todo else '-'}\n")
-print(f"selesai {len(daftar)-len(todo)}/{len(daftar)}, sisa {len(todo)} | per file: " + ", ".join(f"{k} {len(v)}" for k, v in per.items() if v))
-if not todo: print("SEMUA SELESAI"); sys.exit()
+print(f"{orang}: selesai {len(daftar)-len(todo)}/{len(daftar)}, sisa {len(todo)} | hasil {K.relative_to(R)}")
+if not todo: print("SEMUA SELESAI: unggah isi folder data/label_agy/frame/ ke folder frame di Drive tim"); sys.exit()
 cam, s = todo[0].split("/")
 (G / "tmp").mkdir(exist_ok=True)
 subprocess.run([sys.executable, str(R / "scripts/cek_label.py"), "gambar", cam, s, str(G / "tmp/v.jpg")], check=True)

@@ -16,10 +16,11 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_STORED) as f:  # jpg sudah terkompresi
         f.write(R / f"data/frames/{cam}/images/{s}.jpg", A + f"data/frames/{cam}/images/{s}.jpg")
         f.write(R / f"data/label_cek/{cam}/{s}.json", A + f"data/label_cek/{cam}/{s}.json")
     f.write(R / "scripts/cek_label.py", A + "scripts/cek_label.py")
-    for p in ["alat/lanjut.py", "alat/zoom.py", "TUGAS.md", "daftar.txt", "PANDUAN_TIM.md", *[q.name for q in G.glob("bagian_*.txt")]]:
+    for p in ["alat/lanjut.py", "alat/zoom.py", "FRAME.md", "daftar.txt", "PANDUAN_TIM.md", *[q.name for q in G.glob("bagian_*.txt")]]:
         f.write(G / p, A + "data/label_agy/" + p)
     f.writestr(A + "AGY.md", "# AGY.md (paket tim): hanya bagian yang berlaku untuk labeling\n\n" + ssd + "\n")
     f.writestr(A + "data/label_agy/PROGRES.md", "# Catatan progres (isi oleh agen)\n\n")
     f.writestr(A + "data/label_cek/keputusan.jsonl", "")
     f.writestr(A + "data/label_agy/tmp/.keep", "")
+    f.writestr(A + "data/label_agy/frame/.keep", "")
 print(z, f"{z.stat().st_size/1e6:.0f} MB", len(bag or daftar), "frame")

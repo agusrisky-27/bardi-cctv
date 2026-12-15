@@ -1,4 +1,14 @@
-# TUGAS AGEN PELABEL (Antigravity) — cek label frame RCIS
+# FRAME.md — tugas agen pelabel frame RCIS
+
+**Pembagian (740 frame, 185 per orang):** Risky, Ryan, Atha, Fajar. Daftar frame tiap orang ada di `data/label_agy/bagian_<nama>.txt`. Kerjakan **hanya bagianmu**.
+
+**Langkah pertama (sekali):** user menyebut namanya di prompt. Simpan nama itu: `.venv/bin/python data/label_agy/alat/lanjut.py saya <nama>` (nama: `risky`, `ryan`, `atha`, `fajar`). Lalu cek baris pertama keluaran `lanjut.py`: harus `<nama>: selesai X/185`.
+
+**Hasil kerja** tersimpan otomatis di folder `data/label_agy/frame/`:
+- `frame_<nama>.jsonl`: semua keputusan label (satu baris per frame);
+- `progres_<nama>.txt`: angka selesai terakhir.
+
+Folder `frame/` tidak pernah masuk git. Setelah bagianmu selesai (atau user minta), user menyeret isi folder `frame/` ke folder `frame` di Drive tim secara manual.
 
 **Sebelum mulai:** baca bagian "Proteksi SSD" di `AGY.md` (cari dengan grep, baca bagian itu saja) dan patuhi. Cek `df -h /System/Volumes/Data | tail -1` bersama cek panas tiap 25 frame.
 
@@ -17,6 +27,8 @@ Baca file ini sampai habis sebelum mulai. Ini satu-satunya instruksi yang kamu p
 
 Mac tanpa kipas: setiap 25 frame jalankan `pmset -g therm` (di Windows lewati). Bila ada "warning level" selain "No ... recorded" → berhenti 5 menit, catat di PROGRES.md.
 
+**Batas percakapan:** setiap 35 frame dalam satu percakapan, tulis baris progres lalu BERHENTI dan minta user membuka percakapan baru (gambar menumpuk; di atas ~24 MB agen error "inline media budget exceeded"). Label yang sudah disimpan tidak hilang.
+
 ## 1. Alur kerja (ulang per frame)
 
 1. `.venv/bin/python data/label_agy/alat/lanjut.py` → menampilkan nama frame + daftar kandidat, gambar di `data/label_agy/tmp/v.jpg`.
@@ -26,7 +38,7 @@ Mac tanpa kipas: setiap 25 frame jalankan `pmset -g therm` (di Windows lewati). 
    `.venv/bin/python data/label_agy/alat/lanjut.py STEM '{"drop":[..],"W":[..],"P":[..],"add":[..],"ragu":false}'`
 4. Ulangi sampai tercetak `SEMUA SELESAI`.
 
-Progres tersimpan otomatis tiap simpan (`keputusan_<nama>.jsonl` + `PROGRES_OTOMATIS*.txt`; nama dari `data/label_agy/SAYA.txt`). Bila sesi putus/limit, cukup jalankan langkah 1 lagi: alat otomatis lanjut dari frame yang belum diputuskan.
+Progres tersimpan otomatis tiap simpan (`frame/frame_<nama>.jsonl` + `frame/progres_<nama>.txt`; nama dari `data/label_agy/SAYA.txt`). Bila sesi putus/limit, cukup jalankan langkah 1 lagi: alat otomatis lanjut dari frame yang belum diputuskan.
 
 **Windows:** ganti `.venv/bin/python` dengan `.venv\Scripts\python` dan jalankan di PowerShell (tanda kutip tunggal `'...'` untuk JSON tetap sama).
 
@@ -108,7 +120,4 @@ Tulis ke `data/label_agy/PROGRES.md` (tambah di bawah, jangan hapus isi lama):
 
 ## 6. Selesai
 
-Estafet tim: saat berhenti, ingatkan user mengunggah `data/label_agy/keputusan_<nama>.jsonl` (Mac Risky: `keputusan_agy.jsonl`) ke folder `hasil` di Drive tim dan mengabari orang berikutnya. Jangan kirim frame.
-
-
-Saat `lanjut.py` mencetak `SEMUA SELESAI`: tulis ringkasan di PROGRES.md (jumlah frame, jumlah ragu, masalah terbanyak), hapus isi `data/label_agy/tmp/`, lalu berhenti. Claude akan memeriksa hasilmu.
+Saat `lanjut.py` mencetak `SEMUA SELESAI`: tulis ringkasan di PROGRES.md (jumlah frame, jumlah ragu, masalah terbanyak), hapus isi `data/label_agy/tmp/`, lalu berhenti dan ingatkan user: "Seret isi folder `data/label_agy/frame/` ke folder `frame` di Drive tim (pilih Ganti bila ditanya)." Jangan unggah sendiri, jangan kirim gambar frame. Claude akan memeriksa hasilnya.

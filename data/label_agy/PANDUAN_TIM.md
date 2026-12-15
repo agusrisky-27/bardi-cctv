@@ -1,6 +1,6 @@
-# Panduan labeling RCIS untuk tim (Fajar, Ryan, Atha)
+# Panduan labeling RCIS untuk tim (Risky, Ryan, Atha, Fajar)
 
-Paket ini berisi frame CCTV asli Baba Bistro dan Social Monkey. Tugasmu: menjalankan agen AI (Claude Code atau Antigravity) di laptopmu supaya agen memeriksa label tiap frame. Hasilnya satu file kecil yang kamu kirim balik ke Risky.
+Paket ini berisi frame CCTV asli Baba Bistro dan Social Monkey. Tugasmu: menjalankan agen AI (Claude Code atau Antigravity) di laptopmu supaya agen memeriksa label tiap frame. 740 frame dibagi empat, masing-masing 185 frame. Kamu hanya mengerjakan bagianmu sendiri. Hasilnya file kecil di folder `frame` yang kamu seret ke Drive tim.
 
 ## 1. Aturan wajib (baca dulu)
 
@@ -16,38 +16,37 @@ Paket ini berisi frame CCTV asli Baba Bistro dan Social Monkey. Tugasmu: menjala
 3. Buka terminal di dalam folder `rcis_label`, lalu buat lingkungan Python:
    1. Mac/Linux: `python3 -m venv .venv && .venv/bin/pip install opencv-python-headless`
    2. Windows (PowerShell): `python -m venv .venv; .venv\Scripts\pip install opencv-python-headless`
-4. Tulis namamu (huruf kecil: `fajar`, `ryan`, atau `atha`) ke file penanda:
-   1. Mac/Linux: `echo fajar > data/label_agy/SAYA.txt`
-   2. Windows: `Set-Content data\label_agy\SAYA.txt fajar`
-5. Cek alat jalan: Mac/Linux `.venv/bin/python data/label_agy/alat/lanjut.py`, Windows `.venv\Scripts\python data\label_agy\alat\lanjut.py`. Harus muncul `selesai 0/...` dan nama frame. Bila muncul error, kirim tangkapan layarnya ke Risky.
+4. Cek alat jalan dan simpan namamu (huruf kecil: `ryan`, `atha`, atau `fajar`):
+   1. Mac/Linux: `.venv/bin/python data/label_agy/alat/lanjut.py saya fajar`
+   2. Windows: `.venv\Scripts\python data\label_agy\alat\lanjut.py saya fajar`
 
-## 3. Cara estafet (satu orang jalan dalam satu waktu)
+   Harus muncul `fajar: selesai 0/185` dan nama frame. Bila muncul error, kirim tangkapan layarnya ke Risky.
 
-Semua orang mengerjakan daftar yang sama (740 frame). Alat menghitung frame yang sudah selesai dari hasil semua orang, jadi agenmu otomatis lanjut dari frame setelah orang sebelumnya. Contoh: Risky berhenti di `selesai 150/740`, agenmu mulai dari frame ke-151.
+Kode di GitHub tidak perlu di-pull untuk labeling. Semua yang dibutuhkan ada di zip, karena gambar frame memang tidak ada di GitHub.
 
-Saat giliranmu mulai:
+## 3. Cara menjalankan bagianmu
 
-1. Pastikan orang sebelumnya sudah berhenti dan sudah mengunggah hasilnya (dia memberi kabar).
-2. Unduh **semua** file di folder `hasil` di Drive tim, lalu taruh di `data/label_agy/masuk/` (buat foldernya bila belum ada; menimpa file lama di situ tidak apa-apa). Jangan taruh di `data/label_agy/` langsung.
-3. Jalankan cek: Mac/Linux `.venv/bin/python data/label_agy/alat/lanjut.py`, Windows `.venv\Scripts\python data\label_agy\alat\lanjut.py`. Angka `selesai X/740` harus sama dengan angka terakhir yang dikabarkan orang sebelumnya. Kalau lebih kecil, ada file hasil yang belum terunduh.
-4. Buka folder `rcis_label` di Claude Code atau Antigravity, mulai **percakapan baru**, pilih model yang bisa melihat gambar (model menengah cukup), lalu tempel prompt ini:
+1. Buka folder `rcis_label` di Claude Code atau Antigravity, mulai **percakapan baru**, pilih model yang bisa melihat gambar (model menengah cukup).
+2. Tempel prompt ini, ganti nama dengan namamu:
 
 ```
-Baca data/label_agy/TUGAS.md lalu kerjakan persis sesuai isinya. Mulai dengan menjalankan .venv/bin/python data/label_agy/alat/lanjut.py (di Windows: .venv\Scripts\python data\label_agy\alat\lanjut.py). Jangan baca file lain selain yang disebut di TUGAS.md. Tulis progres ke data/label_agy/PROGRES.md tiap 25 frame dan sebelum berhenti.
+Saya fajar. Baca data/label_agy/FRAME.md lalu kerjakan bagian saya persis sesuai isinya. Mulai dengan menjalankan .venv/bin/python data/label_agy/alat/lanjut.py saya fajar (di Windows: .venv\Scripts\python data\label_agy\alat\lanjut.py saya fajar). Jangan baca file lain selain yang disebut di FRAME.md. Tulis progres ke data/label_agy/PROGRES.md tiap 25 frame dan sebelum berhenti.
 ```
 
-5. Biarkan agen bekerja. Progres tersimpan otomatis tiap satu frame. Percakapan sudah panjang (sekitar 50 frame)? Buka percakapan baru dengan prompt yang sama.
+3. Biarkan agen bekerja. Hasil tersimpan otomatis tiap satu frame di `data/label_agy/frame/frame_<namamu>.jsonl`.
+4. Agen berhenti sendiri tiap 35 frame (supaya percakapan tidak penuh gambar). Buka percakapan baru dan tempel prompt yang sama. Agen otomatis lanjut dari frame berikutnya.
+5. Kena limit? Tunggu limit pulih, lalu ulangi langkah 4. Tidak ada yang hilang.
 
-Saat giliranmu selesai (kena limit atau harus berhenti):
+Saat bagianmu selesai (agen menulis `SEMUA SELESAI`):
 
-1. Hentikan agen.
-2. Unggah file `data/label_agy/keputusan_<namamu>.jsonl` (contoh `keputusan_fajar.jsonl`) ke folder `hasil` di Drive. Kalau sudah ada versi lama di sana, timpa dengan yang baru. Jangan unggah frame atau folder lain.
-3. Kabari orang berikutnya di grup: "giliranku selesai di X/740, file sudah diunggah".
+1. Buka folder Drive tim `label_tim_rcis_15des`, lalu masuk ke folder `frame`.
+2. Seret dua file dari `data/label_agy/frame/` di laptopmu ke sana: `frame_<namamu>.jsonl` dan `progres_<namamu>.txt`. Kalau Drive bertanya, pilih **Ganti**.
+3. Kabari di grup: "bagianku selesai 185/185, file sudah di Drive".
 
-Jangan pernah menjalankan agen bersamaan dengan orang lain. Kalau terjadi, frame yang sama bisa dikerjakan dua kali (tidak merusak, hanya buang kuota).
+Risky bisa minta kamu mengunggah lebih awal untuk melihat progres. Caranya sama.
 
 ## 4. Bila ada masalah
 
-1. Agen bertanya atau bingung soal aturan label: biarkan agen membaca ulang `TUGAS.md` bagian 4.
+1. Agen bertanya atau bingung soal aturan label: biarkan agen membaca ulang `FRAME.md` bagian 4.
 2. Laptop panas atau kipas berisik terus: hentikan agen, istirahat 5 menit.
 3. Error alat (`Traceback`): kirim tangkapan layar ke Risky, jangan ubah kodenya.

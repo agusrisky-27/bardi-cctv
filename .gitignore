@@ -117,7 +117,7 @@ data/label_cek/
 data/label_cek_kandidat.log
 data/label_agy/*
 !data/label_agy/alat/
-!data/label_agy/TUGAS.md
+!data/label_agy/FRAME.md
 !data/label_agy/PANDUAN_TIM.md
 # Video HDD Fajar 14 Des (rekaman tamu)
 data/videos/fajar_14des/

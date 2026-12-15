@@ -4,11 +4,11 @@
 
 **Langkah pertama (sekali):** user menyebut namanya di prompt. Simpan nama itu: `.venv/bin/python data/label_agy/alat/lanjut.py saya <nama>` (nama: `risky`, `ryan`, `atha`, `fajar`). Lalu cek baris pertama keluaran `lanjut.py`: harus `<nama>: selesai X/185`.
 
-**Hasil kerja** tersimpan otomatis di folder `data/label_agy/frame/`:
+**Hasil kerja** tersimpan otomatis di folder `frame/` di akar repo `cctv` (sejajar `src/`, `data/`):
 - `frame_<nama>.jsonl`: semua keputusan label (satu baris per frame);
 - `progres_<nama>.txt`: angka selesai terakhir.
 
-Folder `frame/` tidak pernah masuk git. Setelah bagianmu selesai (atau user minta), user menyeret isi folder `frame/` ke folder `frame` di Drive tim secara manual.
+Folder `frame/` tidak pernah masuk git (sudah di `.gitignore`). Setelah bagianmu selesai, user mengunggah isi folder `frame/` secara manual ke link Drive yang diberikan Risky.
 
 **Sebelum mulai:** baca bagian "Proteksi SSD" di `AGY.md` (cari dengan grep, baca bagian itu saja) dan patuhi. Cek `df -h /System/Volumes/Data | tail -1` bersama cek panas tiap 25 frame.
 
@@ -120,4 +120,4 @@ Tulis ke `data/label_agy/PROGRES.md` (tambah di bawah, jangan hapus isi lama):
 
 ## 6. Selesai
 
-Saat `lanjut.py` mencetak `SEMUA SELESAI`: tulis ringkasan di PROGRES.md (jumlah frame, jumlah ragu, masalah terbanyak), hapus isi `data/label_agy/tmp/`, lalu berhenti dan ingatkan user: "Seret isi folder `data/label_agy/frame/` ke folder `frame` di Drive tim (pilih Ganti bila ditanya)." Jangan unggah sendiri, jangan kirim gambar frame. Claude akan memeriksa hasilnya.
+Saat `lanjut.py` mencetak `SEMUA SELESAI`: tulis ringkasan di PROGRES.md (jumlah frame, jumlah ragu, masalah terbanyak), hapus isi `data/label_agy/tmp/`, lalu berhenti dan ingatkan user: "Unggah isi folder `frame/` (akar repo) ke link Drive dari Risky." Jangan unggah sendiri, jangan kirim gambar frame. Claude akan memeriksa hasilnya.

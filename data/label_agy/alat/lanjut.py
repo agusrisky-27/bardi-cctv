@@ -4,11 +4,11 @@
   .venv/bin/python data/label_agy/alat/lanjut.py STEM 'JSON'         -> simpan keputusan, lalu gambar frame berikut
 Gambar: data/label_agy/tmp/v.jpg (1600x900, angka koordinat dalam skala ini).
 Tiap orang punya bagian sendiri: data/label_agy/bagian_<nama>.txt (185 frame).
-Hasil: data/label_agy/frame/frame_<nama>.jsonl + frame/progres_<nama>.txt (folder frame/ diunggah manual ke Drive).
+Hasil: frame/frame_<nama>.jsonl + frame/progres_<nama>.txt di akar repo (gitignored, diunggah manual ke Drive).
 Nama: env LABEL_ORANG atau data/label_agy/SAYA.txt (default risky). LABEL_OLEH = model/agen pengisi."""
 import json, os, subprocess, sys, datetime
 from pathlib import Path
-R = Path(__file__).resolve().parents[3]; G = R / "data/label_agy"; C = R / "data/label_cek"; F = G / "frame"
+R = Path(__file__).resolve().parents[3]; G = R / "data/label_agy"; C = R / "data/label_cek"; F = R / "frame"
 ALIAS = {"rian": "ryan", "atta": "atha", "rizky": "risky"}
 if len(sys.argv) == 3 and sys.argv[1] == "saya":
     (G / "SAYA.txt").write_text(ALIAS.get(sys.argv[2].lower(), sys.argv[2].lower()) + "\n"); sys.argv = sys.argv[:1]
@@ -38,7 +38,7 @@ n_baris = len(K.read_text().splitlines()) if K.exists() else 0
     f"{datetime.datetime.now():%Y-%m-%d %H:%M} | {orang} | bagian {len(daftar)} | selesai {len(daftar)-len(todo)} | "
     f"sisa {len(todo)} | baris {K.name} {n_baris} | berikut {todo[0] if todo else '-'}\n")
 print(f"{orang}: selesai {len(daftar)-len(todo)}/{len(daftar)}, sisa {len(todo)} | hasil {K.relative_to(R)}")
-if not todo: print("SEMUA SELESAI: unggah isi folder data/label_agy/frame/ ke folder frame di Drive tim"); sys.exit()
+if not todo: print("SEMUA SELESAI: unggah isi folder frame/ (akar repo) ke link Drive dari Risky"); sys.exit()
 cam, s = todo[0].split("/")
 (G / "tmp").mkdir(exist_ok=True)
 subprocess.run([sys.executable, str(R / "scripts/cek_label.py"), "gambar", cam, s, str(G / "tmp/v.jpg")], check=True)

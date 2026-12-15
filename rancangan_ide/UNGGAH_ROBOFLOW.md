@@ -74,7 +74,106 @@ Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-ab
 - Project atau dataset Public.
 - Mulai training. Training hanya lewat notebook `colab/` yang dijalankan Risky.
 
-## 6. Laporan setelah selesai
+
+## 6. Rekaman HDD 14 Des 2026 (dikerjakan di Mac Risky)
+
+HDD Fajar dicolok ke Mac. Frame diambil langsung dari HDD (video tidak disalin): `sample_frames.py --every 30 --prelabel --channel chNN`, keluaran `data/frames/<folder>_<chNN>`. Total 99 jam video, paling banyak 12.210 frame (dihitung 15 Des). Setelah diunggah dan tercatat di `data/unggahan_roboflow/`, frame di Mac boleh dihapus.
+
+### 6.1 Daftar folder HDD (volume `CCTV`, folder `Senin 14-12-26`)
+
+Jam di nama file = jam DVR. Klip Juli (Baba Bistro) sudah jam asli. Social Monkey: jam DVR **7 jam di belakang** (00:00 DVR = 07:00 asli), jadi folder 00:00–08:59 = 07:00–15:59 asli.
+
+#### 6.1.1 Set uji (JANGAN dilabel / diunggah / ditraining)
+
+1. `A5 A14 A16_20JUL_1500_2100`: Baba Bistro, 20 Juli 2026, 16:00–±21:00. `ch05` 26 klip (A5, lantai 1 depan), `ch14` 6 klip (A14, bar), `ch16` 142 klip (A16, lantai 1 belakang + depan dapur). Salinan sudah ada di Mac Risky (`data/videos/fajar_14des/`). Catatan manual Fajar untuk folder ini disimpan Risky sebagai `data/eval/gold_20jul_fajar.yaml`.
+
+#### 6.1.2 Baba Bistro (project Roboflow `baba-bistro`)
+
+1. `A5_06JUL_1700-2300`: `ch05`, 124 klip, 6 Juli 17:00–22:58. Split **train**.
+2. `A5_07JUL_1700-2300`: `ch05`, 77 klip, 7 Juli 17:00–22:58. Split **train**.
+3. `A5_08JUL_1700-2200` (di Drive bernama `A5_08DEC_1700-2200`, isinya tetap 8 Juli): `ch05`, 60 klip, 17:00–21:58. Split **valid**.
+4. `A16_06JUL_1500-2300`: `ch16`, 284 klip, 6 Juli 17:00–22:58. Split **train**.
+5. `A16_07JUL_1700-2300`: `ch16`, 308 klip, 7 Juli 17:00–22:58. Split **train**.
+6. `A16_08JUL_1700-2200`: `ch16`, 174 klip, 8 Juli 17:00–21:58. Split **valid**.
+
+#### 6.1.3 Social Monkey (project Roboflow `social-monkey`)
+
+1. `SOCIAL_A1 A2 A3_11NOV_0000-0859`: `ch01` 586 klip, `ch02` 573 klip, `ch03` 42 klip, 11 Nov. Split **train**.
+2. `SOCIAL_A12 A14_11NOV`: `ch12` 390 klip, `ch14` 416 klip, 11 Nov. Split **train**.
+3. `SOCIAL_A1 A2 A3_12NOV_0000_0859`: `ch01` 663 klip, `ch02` 645 klip, 12 Nov. Split **valid**.
+4. `SOCIAL_A12 A14_12NOV_0000-0859`: `ch12` 482 klip, `ch14` 416 klip, 12 Nov. Split **valid**.
+
+Kenapa split per hari: frame dari menit yang sama sangat mirip. Kalau train/valid dibagi acak, frame kembar masuk ke dua sisi dan nilai valid terlihat bagus padahal palsu. Satu hari penuh untuk valid = ujian yang jujur.
+
+Jumlah klip di atas dicek di HDD 15 Des (sama dengan daftar Drive).
+
+### 6.2 Label di Roboflow
+
+Siapa melabel batch mana ditulis dulu di grup tim supaya tidak dobel.
+
+#### 6.2.1 Isi Roboflow sekarang (dicek lewat API 15 Des)
+
+1. `baba-bistro`: 1.525 gambar berlabel (kotak: `waiter` 2.235, `table` 12.201, `plate_food` 1.236), versi terakhir 4.
+2. `social-monkey`: 1.355 gambar berlabel (kotak: `waiter` 852, `table` 8.162, `plate_food` 949), versi terakhir 4, semua `train` (belum ada `valid`).
+3. Kelas yang dibutuhkan sudah lengkap, **jangan menambah kelas baru**:
+   1. detektor restoran memakai ketiga kelas;
+   2. model orang dilabel otomatis oleh model "guru" dari frame yang sama, jadi orang biasa (tamu) **tidak** dilabel;
+   3. model staf memakai kotak `waiter`: setiap orang tanpa kotak `waiter` dianggap tamu. **Staf yang terlewat = model belajar staf itu tamu.**
+4. Kelas paling kurang: `plate_food` (piring jauh lebih sedikit dari meja). Utamakan membetulkan dan menambah kotak piring.
+
+#### 6.2.2 Aturan label per kelas
+
+1. `plate_food` = semua wadah saji yang berisi atau baru berisi makanan/minuman:
+   1. piring, mangkuk, cobek, hot plate, keranjang/nampan berisi makanan;
+   2. gelas, cangkir, botol minuman (contoh: Equil), teko di meja tamu;
+   3. **yang sedang dibawa pelayan** (A16 depan dapur, nampan di tangan): tetap dilabel, ini yang paling sering gagal sekarang;
+   4. piring/gelas kosong yang belum diangkat dari meja tamu: tetap dilabel;
+   5. yang tidak dilabel: tumpukan piring bersih di rak/bar, gelas di rak bar, botol di rak bar (bukan pesanan tamu);
+   6. satu kotak per wadah; nampan berisi beberapa piring yang saling menutup boleh satu kotak per piring yang terlihat jelas.
+2. `waiter` = **semua staf**, tanpa kecuali:
+   1. pelayan, barista, kasir, kepala pelayan, staf dapur yang terlihat;
+   2. termasuk yang berbaju mirip tamu (Baba Bistro: kaos putih + jeans; Social Monkey: kaos hitam) dan barista polo biru di bar (A14);
+   3. ciri bantu: membawa nampan/menu/buku pesanan, berdiri melayani, di balik bar, keluar-masuk dapur;
+   4. kotak menutup seluruh badan yang terlihat, dari kepala sampai kaki (atau sampai tepi tertutup meja);
+   5. ragu staf atau tamu: lihat frame sebelum/sesudah di video; tetap ragu = jangan dilabel dan catat nama file untuk Risky.
+3. `table` = satu kotak per **meja fisik**:
+   1. meja kosong dan meja terisi sama-sama dilabel;
+   2. dua meja digabung tetap dua kotak (sistem sendiri yang menggabungkan);
+   3. kotak menutup permukaan meja yang terlihat, bukan kursinya;
+   4. meja bar panjang = satu kotak per bagian yang terpisah jelas.
+4. Umum:
+   1. terpotong tepi gambar: tetap dilabel bila ±1/3 objek terlihat;
+   2. terlalu kecil/kabur sampai tidak yakin: jangan dilabel, jangan menebak;
+   3. gambar tanpa objek: biarkan kosong lalu setujui (contoh negatif juga berguna);
+   4. kotak rapat ke tepi objek, tidak longgar.
+
+#### 6.2.3 Cara kerja
+
+1. Buka Annotate, pilih batch. Gambar datang dengan kotak usulan model (belum masuk dataset).
+2. Per gambar: hapus kotak salah, betulkan kotak yang meleset, tambah yang terlewat. Fokus: piring dibawa pelayan, semua staf, meja tertutup orang.
+3. Selesai satu gambar: setujui / tambahkan ke dataset dengan split sesuai 6.1 (8 Juli dan 12 Nov = `valid`, lainnya `train`).
+4. Jangan memakai Label Assist / Auto Label / Smart Polygon Roboflow (memakan kredit).
+5. Setelah ±50 gambar pertama: kirim 3 contoh hasil label ke Risky untuk menyamakan aturan sebelum lanjut.
+6. Setiap selesai satu batch: catat nama batch, jumlah gambar, dan jumlah kotak per kelas (terlihat di halaman project).
+
+### 6.3 Buat versi dataset
+
+1. Setelah semua batch satu project selesai dilabel: Generate, buat versi baru.
+2. Preprocessing dan augmentasi: **samakan dengan versi 4 project yang sama** (dicek lewat API: preprocessing hanya Auto-Orient, **tanpa Resize**; augmentasi Brightness + Flip, ±3 gambar per frame). Jangan menambah Resize ke 640: training memakai 960 dan piring kecil hilang di 640.
+3. Catat nomor versi baru dan jumlah gambar train/valid. Catat.
+4. Yang dilakukan Risky + Claude setelah itu : menambah `("rcis", "baba-bistro", None)` ke `DATASETS` dan nomor versi ke `PIN` di `colab/train_restaurant_detector*.ipynb`, menjalankan training di Colab, ekspor CoreML di Mac, lalu menguji di folder 20 Juli.
+
+### 6.4 Folder uji 20 Juli
+
+1. Hanya dipakai untuk uji di Mac (`data/videos/fajar_14des/`), tidak pernah diambil frame-nya untuk training.
+2. Catatan manual Fajar yang masih kosong:
+   1. rombongan 1: jam minuman sampai (16:45–16:57) dan makanan sampai (±16:57:30) di A5;
+   2. rombongan 3: jam makanan sampai (±20:32) di A16;
+   3. jam pulang ketiga rombongan (kalau sebelum ±21:00; rekaman berakhir ±21:00);
+   4. Orderbil 20 Juli: jam pesanan masuk sistem untuk ketiga meja.
+3. Tambahan dari Fajar dimasukkan ke `data/eval/gold_20jul_fajar.yaml`.
+
+## 7. Laporan setelah selesai
 
 Tulis di grup dan tambahkan ke tabel bagian 1 file ini (lalu commit + push file ini saja):
 

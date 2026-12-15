@@ -9,9 +9,8 @@ Ringkas sengaja (12 Des: dari 49 KB, dibaca tiap pesan). Versi lengkap lama: `~/
 | `PARAMETER.md` | semua angka batas + parameter training |
 | `PEKERJAAN.md` | daftar kerja agen, alat ukur gold set |
 | `DATA.md` | data dicari tim, dataset, permintaan rekaman |
-| `FAJAR.md` | tugas Fajar (+ agennya): rekaman HDD 14 Des, frame, unggah Roboflow, label, set uji 20 Jul |
 | `PENANDA_PELAYAN.md` | rompi warna (`--staff-marker`), hasil uji |
-| `RESTORAN_BARU.md`, `MULAI_DI_LAPTOP_BARU.md`, `PANDUAN_DASHBOARD.md`, `UNGGAH_ROBOFLOW.md`, `ALAT_DAN_BAHAN.md`, `PEMBAGIAN_TUGAS.md`, `LANDASAN_TEORI.md`, `ANALISIS_9_CASE.md` | pasang, setup, panduan pengguna/bot, Roboflow, biaya, tim, teori laporan magang, 9 case |
+| `RESTORAN_BARU.md`, `MULAI_DI_LAPTOP_BARU.md`, `PANDUAN_DASHBOARD.md`, `UNGGAH_ROBOFLOW.md` (+ rekaman HDD 14 Des: folder, aturan label, set uji 20 Jul), `ALAT_DAN_BAHAN.md`, `PEMBAGIAN_TUGAS.md`, `LANDASAN_TEORI.md`, `ANALISIS_9_CASE.md` | pasang, setup, panduan pengguna/bot, Roboflow, biaya, tim, teori laporan magang, 9 case |
 
 Folder utama hanya `README.md`, `CLAUDE.md`, `AGY.md`, `DOKUMENTATION.md`. `.md` baru boleh di `rancangan_ide/` (beri tahu user namanya). `.md` untuk manusia: gaya `PANDUAN_DASHBOARD.md` (bagian bernomor, daftar bernomor, kalimat sederhana, tanpa tabel). File agen (ini, `AGY.md`, `.agents/`) boleh bertabel. Agen Antigravity: `.agents/rules/rcis.md` + `.agents/skills/` (perbarui bersama bila aturan berubah).
 

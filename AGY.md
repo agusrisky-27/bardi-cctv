@@ -21,6 +21,16 @@ Perangkat utama MacBook Air M4 **tanpa kipas (*fanless*)**:
 4. Muncul peringatan termal di `pmset -g therm` → **hentikan segera**, beri jeda pendinginan **3–5 menit**, cek `pmset -g therm` lagi sebelum lanjut.
 5. Dilarang training model di Mac (hanya di Colab/Kaggle).
 
+## Proteksi SSD (WAJIB setiap sesi, ditambahkan 15 Des)
+SSD MacBook tidak bisa diganti. Ada laporan Antigravity menulis log terus-menerus sampai SSD aus. Diukur 15 Des: `agy` menulis 0,47 GB selama 1,5 jam labeling (wajar). Jaga tetap begitu:
+1. **Tanpa proses yang jalan terus.** Jangan menjalankan dev server, watcher, atau perintah yang tidak berhenti sendiri (`npm run dev`, `vite`, `php artisan serve`, `--watch`, `tail -f`, `run_engine.sh`, `uji.sh`) kecuali user meminta. Selesai dipakai → matikan.
+2. **Tanpa log yang terus membesar.** Jangan menulis output ke file di dalam loop lebih cepat dari 1 kali per menit. Output panjang → `| tail -20`, jangan disimpan. File log buatanmu maksimal 50 MB.
+3. **File sementara ditimpa, bukan ditambah.** Gambar bantu hanya di folder tmp tugas (mis. `data/label_agy/tmp/`) dengan nama tetap. Jangan menyalin frame, video, atau model.
+4. **Tanpa unduhan/instal** (`pip install`, `npm install`, model, dataset) kecuali user meminta.
+5. **Satu sesi agen per tugas.** Jangan membuka dua sesi agy untuk tugas yang sama. Percakapan panjang (> 50 frame labeling atau terasa lambat) → minta user membuka percakapan baru; riwayat percakapan tersimpan di disk dan membesar.
+6. **Cek di awal sesi dan tiap 25 langkah:** `df -h /System/Volumes/Data | tail -1; du -sh ~/.gemini/antigravity-cli ~/.gemini/logs`. Sisa SSD < 20 GB, folder `antigravity-cli` > 3 GB, atau `logs` > 200 MB → **berhenti dan laporkan ke user**.
+7. **Jangan menghapus apa pun untuk mengosongkan ruang**, termasuk riwayat percakapan. Laporkan saja; user/Claude yang memutuskan.
+
 ## Tugas berikutnya (urut prioritas)
 
 ### 1. Demo Jumat 4 Des 2026

@@ -10,6 +10,7 @@ Wajib (ringkas dari `CLAUDE.md`):
 5. Test tidak boleh menulis ke MySQL `rcis` asli. Jangan menjalankan `scripts/uji.sh` / `scripts/bersihkan.sh` saat user mungkin sedang demo.
 6. Push ke GitHub hanya jika user minta. Commit tanpa melewati hook, tanpa force push.
 7. Kamera: hanya kamera milik restoran/kantor yang diizinkan. Jangan menebak atau mencoba-coba password (kamera Hikvision/EZVIZ mengunci login ±30 menit); password diisi user sendiri ke `.env`.
+8. Proteksi SSD: **baca bagian "Proteksi SSD" di `AGY.md` sebelum mulai**. Ringkas: tanpa dev server/watcher/proses yang jalan terus kecuali user minta, tanpa log yang terus membesar, file sementara ditimpa, satu sesi per tugas, sisa SSD < 20 GB atau `~/.gemini/antigravity-cli` > 3 GB → berhenti dan lapor.
 
 Tim 4 orang (14 Des): A Risky (ruang makan + fondasi, `main`), B Ryan (dapur, `fitur/dapur`), C Fajar (data), D Atha (parkiran, `fitur/parkiran`). Agen hanya mengedit file milik orang yang menjalankannya; daftar file per orang di `rancangan_ide/PEMBAGIAN_TUGAS.md`.
 

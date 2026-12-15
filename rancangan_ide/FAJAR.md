@@ -87,31 +87,59 @@ Jumlah klip di atas dari daftar Drive (dicek 15 Des). Kalau isi HDD berbeda, **L
 5. Koneksi putus: jalankan perintah yang sama lagi. Skrip mencatat file terkirim di `data/unggahan_roboflow/<project>.txt` dan hanya mengirim sisanya. Jangan hapus file catatan itu.
 6. Biaya (Core Plan, per 1 kredit): unggah 10.000 gambar, simpan 5.000 gambar per bulan, buat versi 20.000 gambar. Fitur Label Assist / Auto Label Roboflow **jangan dipakai** (memakan kredit; kotak usulan sudah dibuat model kita).
 
-## 7. Label di Roboflow
+## 7. Label di Roboflow (dikerjakan Fajar)
 
-Kelas hanya tiga, sama persis dengan project yang ada: `waiter`, `table`, `plate_food`. Jangan menambah kelas baru (orang biasa tidak dilabel; orang dideteksi model lain).
+Pembagian: **Fajar melabel semua batch.** Risky memeriksa 50 gambar pertama dan sampel acak tiap batch. Kalau Risky ikut melabel, batch yang diambil Risky ditulis dulu di grup supaya tidak dobel.
 
-### 7.1 Aturan label
+### 7.1 Isi Roboflow sekarang (dicek lewat API 15 Des)
 
-1. `plate_food`: piring, mangkuk, gelas saji, atau nampan berisi makanan/minuman di meja **atau sedang dibawa pelayan**. Piring kosong yang belum diangkat tetap dilabel. Botol air (misalnya Equil) di meja ikut dilabel.
-2. `waiter`: semua staf: pelayan, barista, kasir, termasuk yang berbaju mirip tamu (misalnya kaos putih + jeans di Baba Bistro, kaos hitam di Social Monkey). Kotak menutup seluruh badan yang terlihat.
-3. `table`: satu kotak per **meja fisik**. Dua meja yang digabung tetap dua kotak (sistem sendiri yang menggabungkan). Meja kosong tetap dilabel.
-4. Terpotong tepi gambar: tetap dilabel bila ±1/3 objek terlihat.
-5. Sangat kecil/kabur sampai manusia tidak yakin: jangan dilabel. Jangan menebak.
-6. Gambar tanpa objek sama sekali: biarkan kosong lalu setujui (contoh negatif juga berguna).
+1. `baba-bistro`: 1.525 gambar berlabel (kotak: `waiter` 2.235, `table` 12.201, `plate_food` 1.236), versi terakhir 4.
+2. `social-monkey`: 1.355 gambar berlabel (kotak: `waiter` 852, `table` 8.162, `plate_food` 949), versi terakhir 4, semua `train` (belum ada `valid`).
+3. Kelas yang dibutuhkan sudah lengkap, **jangan menambah kelas baru**:
+   1. detektor restoran memakai ketiga kelas;
+   2. model orang dilabel otomatis oleh model "guru" dari frame yang sama, jadi orang biasa (tamu) **tidak** dilabel;
+   3. model staf memakai kotak `waiter`: setiap orang tanpa kotak `waiter` dianggap tamu. **Staf yang terlewat = model belajar staf itu tamu.**
+4. Kelas paling kurang: `plate_food` (piring jauh lebih sedikit dari meja). Utamakan membetulkan dan menambah kotak piring.
 
-### 7.2 Cara kerja
+### 7.2 Aturan label per kelas
+
+1. `plate_food` = semua wadah saji yang berisi atau baru berisi makanan/minuman:
+   1. piring, mangkuk, cobek, hot plate, keranjang/nampan berisi makanan;
+   2. gelas, cangkir, botol minuman (contoh: Equil), teko di meja tamu;
+   3. **yang sedang dibawa pelayan** (A16 depan dapur, nampan di tangan): tetap dilabel, ini yang paling sering gagal sekarang;
+   4. piring/gelas kosong yang belum diangkat dari meja tamu: tetap dilabel;
+   5. yang tidak dilabel: tumpukan piring bersih di rak/bar, gelas di rak bar, botol di rak bar (bukan pesanan tamu);
+   6. satu kotak per wadah; nampan berisi beberapa piring yang saling menutup boleh satu kotak per piring yang terlihat jelas.
+2. `waiter` = **semua staf**, tanpa kecuali:
+   1. pelayan, barista, kasir, kepala pelayan, staf dapur yang terlihat;
+   2. termasuk yang berbaju mirip tamu (Baba Bistro: kaos putih + jeans; Social Monkey: kaos hitam) dan barista polo biru di bar (A14);
+   3. ciri bantu: membawa nampan/menu/buku pesanan, berdiri melayani, di balik bar, keluar-masuk dapur;
+   4. kotak menutup seluruh badan yang terlihat, dari kepala sampai kaki (atau sampai tepi tertutup meja);
+   5. ragu staf atau tamu: lihat frame sebelum/sesudah di video; tetap ragu = jangan dilabel dan catat nama file untuk Risky.
+3. `table` = satu kotak per **meja fisik**:
+   1. meja kosong dan meja terisi sama-sama dilabel;
+   2. dua meja digabung tetap dua kotak (sistem sendiri yang menggabungkan);
+   3. kotak menutup permukaan meja yang terlihat, bukan kursinya;
+   4. meja bar panjang = satu kotak per bagian yang terpisah jelas.
+4. Umum:
+   1. terpotong tepi gambar: tetap dilabel bila ±1/3 objek terlihat;
+   2. terlalu kecil/kabur sampai tidak yakin: jangan dilabel, jangan menebak;
+   3. gambar tanpa objek: biarkan kosong lalu setujui (contoh negatif juga berguna);
+   4. kotak rapat ke tepi objek, tidak longgar.
+
+### 7.3 Cara kerja
 
 1. Buka Annotate, pilih batch. Gambar datang dengan kotak usulan model (belum masuk dataset).
-2. Per gambar: hapus kotak salah, betulkan kotak yang meleset, tambah yang terlewat. Fokus utama: piring yang dibawa pelayan (A16), staf di bar, pelayan berbaju mirip tamu, meja yang tertutup orang.
-3. Setelah selesai, setujui / tambahkan ke dataset dengan split sesuai bagian 3.
-4. Dibagi berdua dengan Risky: Fajar mengerjakan batch Baba Bistro, Risky batch Social Monkey (atau sesuai kesepakatan). Tulis siapa mengerjakan batch apa di pesan grup agar tidak dobel.
-5. Batch pertama: setelah ±50 gambar, **LAPOR KE RISKY** dengan 3 contoh hasil label agar aturan disamakan sebelum lanjut.
+2. Per gambar: hapus kotak salah, betulkan kotak yang meleset, tambah yang terlewat. Fokus: piring dibawa pelayan, semua staf, meja tertutup orang.
+3. Selesai satu gambar: setujui / tambahkan ke dataset dengan split sesuai bagian 3 (8 Juli dan 12 Nov = `valid`, lainnya `train`).
+4. Jangan memakai Label Assist / Auto Label / Smart Polygon Roboflow (memakan kredit).
+5. Setelah ±50 gambar pertama: **LAPOR KE RISKY** dengan 3 contoh hasil label. Risky memeriksa dan menyamakan aturan sebelum Fajar lanjut.
+6. Setiap selesai satu batch: kirim ke Risky nama batch, jumlah gambar, dan jumlah kotak per kelas (terlihat di halaman project).
 
 ## 8. Buat versi dataset
 
 1. Setelah semua batch satu project selesai dilabel: Generate, buat versi baru.
-2. Preprocessing dan augmentasi: **samakan dengan versi terakhir project yang sama** (social-monkey versi 4; baba-bistro ikut pengaturan social-monkey v4). Jangan resize ke 640: training memakai 960 dan piring kecil hilang di 640.
+2. Preprocessing dan augmentasi: **samakan dengan versi 4 project yang sama** (dicek lewat API: preprocessing hanya Auto-Orient, **tanpa Resize**; augmentasi Brightness + Flip, ±3 gambar per frame). Jangan menambah Resize ke 640: training memakai 960 dan piring kecil hilang di 640.
 3. Catat nomor versi baru dan jumlah gambar train/valid. **LAPOR KE RISKY**.
 4. Yang dilakukan Risky + Claude setelah itu (bukan tugas Fajar): menambah `("rcis", "baba-bistro", None)` ke `DATASETS` dan nomor versi ke `PIN` di `colab/train_restaurant_detector*.ipynb`, menjalankan training di Colab, ekspor CoreML di Mac, lalu menguji di folder 20 Juli.
 

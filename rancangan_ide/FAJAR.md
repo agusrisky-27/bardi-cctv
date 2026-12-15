@@ -7,6 +7,8 @@ Agen: baca seluruh file ini sebelum menjalankan apa pun, kerjakan berurutan, dan
 
 1. Semua rekaman baru di HDD Fajar (11 folder, sama dengan folder Drive "Senin 14-12-26") dipakai untuk membuat model ruang makan lebih bagus.
 2. 10 folder = bahan training. Semua klipnya diambil frame-nya, diunggah ke Roboflow, dilabel, lalu dipakai training di Colab.
+
+**Pembagian sejak 15 Des sore:** HDD dicolok ke Mac Risky. **Claude di Mac Risky** mengerjakan bagian 5 (ambil frame, 1 per 30 detik dari 99 jam video, paling banyak 12.210 frame) dan bagian 6 (unggah). **Fajar mengerjakan bagian 7 (label) dan bagian 9 (catatan uji 20 Juli).** Bagian 4 sampai 6 tetap ditulis lengkap untuk dipakai bila Fajar perlu mengulang dari laptopnya.
 3. 1 folder (20 Juli) = bahan uji. Tidak pernah dilabel untuk training, tidak pernah diunggah. Dipakai untuk menguji model lama dan model baru lawan catatan manual Fajar.
 
 ## 2. Aturan wajib (dilanggar = data bocor atau nilai uji palsu)
@@ -32,7 +34,7 @@ Jam di nama file = jam DVR. Klip Juli (Baba Bistro) sudah jam asli. Social Monke
 
 1. `A5_06JUL_1700-2300`: `ch05`, 124 klip, 6 Juli 17:00–22:58. Split **train**.
 2. `A5_07JUL_1700-2300`: `ch05`, 77 klip, 7 Juli 17:00–22:58. Split **train**.
-3. `A5_08DEC_1700-2200`: `ch05`, 60 klip, isinya **8 Juli** (bukan Desember; nama folder salah ketik), 17:00–21:58. Split **valid**.
+3. `A5_08JUL_1700-2200` (di Drive bernama `A5_08DEC_1700-2200`, isinya tetap 8 Juli): `ch05`, 60 klip, 17:00–21:58. Split **valid**.
 4. `A16_06JUL_1500-2300`: `ch16`, 284 klip, 6 Juli 17:00–22:58. Split **train**.
 5. `A16_07JUL_1700-2300`: `ch16`, 308 klip, 7 Juli 17:00–22:58. Split **train**.
 6. `A16_08JUL_1700-2200`: `ch16`, 174 klip, 8 Juli 17:00–21:58. Split **valid**.
@@ -65,7 +67,7 @@ Jumlah klip di atas dari daftar Drive (dicek 15 Des). Kalau isi HDD berbeda, **L
 3. Daftar lengkap (Baba Bistro dulu):
    1. `A5_06JUL_1700-2300` `--channel ch05`, out `data/frames/A5_06JUL_ch05`
    2. `A5_07JUL_1700-2300` `--channel ch05`, out `data/frames/A5_07JUL_ch05`
-   3. `A5_08DEC_1700-2200` `--channel ch05`, out `data/frames/A5_08JUL_ch05`
+   3. `A5_08JUL_1700-2200` `--channel ch05`, out `data/frames/A5_08JUL_ch05`
    4. `A16_06JUL_1500-2300` `--channel ch16`, out `data/frames/A16_06JUL_ch16`
    5. `A16_07JUL_1700-2300` `--channel ch16`, out `data/frames/A16_07JUL_ch16`
    6. `A16_08JUL_1700-2200` `--channel ch16`, out `data/frames/A16_08JUL_ch16`

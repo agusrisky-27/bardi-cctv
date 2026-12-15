@@ -152,3 +152,41 @@ def test_label_frames_are_spread_over_clips_and_skip_the_same_empty_room(tmp_pat
         w.release()
     kept = sample(clips, tmp_path / "out", per_clip=2)
     assert [p.name.split("_f")[0] for p in kept] == ["ch16_20260711120000", "ch16_20260711140000"]  # 13:00 = same room
+
+
+def _sample_fn():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+    from sample_frames import sample
+    return sample
+
+
+def _shaded_clip(path, shades, fps=5.0, special=None):
+    w = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (64, 48))
+    for i, s in enumerate(shades):
+        img = np.full((48, 64, 3), s, dtype=np.uint8)
+        if special and i in special:
+            img = special[i]
+        w.write(img)
+    w.release()
+
+
+def test_every_n_seconds_gives_long_clips_more_frames(tmp_path):
+    """Maximal sampling (Risky 15 Des): a frame every N seconds of every clip, not a fixed count per clip."""
+    clips = tmp_path / "clips"
+    clips.mkdir()
+    _shaded_clip(clips / "ch05_20260706170000.mp4", [i * 5 for i in range(50)])  # 10 s
+    _shaded_clip(clips / "ch05_20260706171000.mp4", [i * 5 for i in range(10)])  # 2 s
+    kept = _sample_fn()(clips, tmp_path / "out", every=2.0)
+    assert [p.name.split("_f")[0] for p in kept] == ["ch05_20260706170000"] * 5 + ["ch05_20260706171000"]
+
+
+def test_the_sharpest_of_the_nearby_frames_is_kept(tmp_path):
+    """A walking guest is a smear in one frame and sharp half a second later: keep the sharp one."""
+    clips = tmp_path / "clips"
+    clips.mkdir()
+    checker = np.kron((np.indices((6, 8)).sum(axis=0) % 2) * 255, np.ones((8, 8))).astype(np.uint8)
+    sharp = np.dstack([checker] * 3)
+    _shaded_clip(clips / "ch05_20260706170000.mp4", [120] * 10, special={7: sharp})
+    kept = _sample_fn()(clips, tmp_path / "out", every=2.0)
+    assert [p.name for p in kept] == ["ch05_20260706170000_f00007.jpg"]

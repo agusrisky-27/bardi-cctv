@@ -3,6 +3,7 @@
 Frames for labelling (Roboflow, private project) from a folder of DVR clips (ch16_YYYYMMDDhhmmss.mp4).
 
     python scripts/sample_frames.py data/videos/bababistro/Floor_belakang_A16_11 --per-clip 2 [--prelabel]
+    python scripts/sample_frames.py FOLDER --every 30 --prelabel     # one frame per 30 s of every clip
 
 - Spreads frames over all clips (= over the whole day), so busy and quiet hours are both in.
 - Skips a frame that looks almost the same as the last one kept (empty room, nobody moved).
@@ -24,7 +25,13 @@ import numpy as np
 SAME_SCENE = 6.0  # mean grey difference (0-255) below this = same picture as the last kept frame
 
 
-def sample(folder: Path, out: Path, per_clip: int = 2) -> list[Path]:
+def sharpness(frame: np.ndarray) -> float:
+    return float(cv2.Laplacian(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var())
+
+
+def sample(folder: Path, out: Path, per_clip: int = 2, every: float | None = None) -> list[Path]:
+    """per_clip frames spread over each clip, or (every=N) one frame per N seconds of every clip.
+    Each spot tries 3 frames 0.5 s apart and keeps the sharpest (a walking guest is a smear in one of them)."""
     clips = sorted(folder.glob("ch*_*.mp4"))
     (out / "images").mkdir(parents=True, exist_ok=True)
     kept: list[Path] = []
@@ -32,12 +39,23 @@ def sample(folder: Path, out: Path, per_clip: int = 2) -> list[Path]:
     for clip in clips:
         cap = cv2.VideoCapture(str(clip))
         n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        for k in range(per_clip):
-            idx = int(n * (k + 1) / (per_clip + 1))  # e.g. 1/3 and 2/3 into the clip, never the corrupt first frames
-            cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-            ok, frame = cap.read()
-            if not ok:
+        fps = cap.get(cv2.CAP_PROP_FPS) or 15.0
+        if every:
+            spots = [int(fps * every * (k + 0.5)) for k in range(int(n / (fps * every) + 0.5))]
+        else:
+            spots = [int(n * (k + 1) / (per_clip + 1)) for k in range(per_clip)]  # never the corrupt first frames
+        for spot in spots:
+            best = None
+            for idx in (spot, spot + int(fps * 0.5), spot + int(fps)):
+                if idx >= n:
+                    break
+                cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+                ok, frame = cap.read()
+                if ok and (best is None or sharpness(frame) > best[0]):
+                    best = (sharpness(frame), idx, frame)
+            if best is None:
                 continue
+            _, idx, frame = best
             small = cv2.cvtColor(cv2.resize(frame, (160, 90)), cv2.COLOR_BGR2GRAY).astype(np.float32)
             if last is not None and float(np.abs(small - last).mean()) < SAME_SCENE:
                 continue
@@ -66,11 +84,12 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("folder", type=Path)
     ap.add_argument("--per-clip", type=int, default=2)
+    ap.add_argument("--every", type=float, default=None, help="one frame per N seconds of every clip (overrides --per-clip)")
     ap.add_argument("--out", type=Path, default=None, help="default: data/frames/<folder name>")
     ap.add_argument("--prelabel", action="store_true")
     args = ap.parse_args()
     out = args.out or Path("data/frames") / args.folder.name
-    images = sample(args.folder, out, args.per_clip)
+    images = sample(args.folder, out, args.per_clip, args.every)
     print(f"{len(images)} frame -> {out / 'images'}")
     if args.prelabel and images:
         prelabel(images, out)

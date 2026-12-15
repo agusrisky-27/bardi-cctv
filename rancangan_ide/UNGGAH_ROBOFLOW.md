@@ -66,7 +66,7 @@ Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-ab
 6. Unggah dengan `PYTHONPATH=src python scripts/unggah_roboflow.py data/frames/<folder>_<chNN> --project baba-bistro --batch <folder>_<chNN> [--split valid]`. Kotak pre-label ikut sebagai usulan; gambar baru masuk dataset setelah dicek di Roboflow. Pisah train/valid **menurut hari** (satu hari penuh = valid), jangan acak.
 7. Skrip mencatat file yang sudah terkirim di `data/unggahan_roboflow/<project>.txt` (gitignored). Kalau putus, jalankan lagi; hanya sisanya yang dikirim.
 8. **Sebelum mengunggah: tampilkan jumlah gambar per channel + 3 contoh gambar per channel, lalu tunggu persetujuan.** Folder `A5 A14 A16_20JUL` = set uji, **tidak pernah** diunggah (skrip menolaknya).
-9. **Restoran, project, dan kamera dapur ditanyakan ke user, jangan ditebak.** Social Monkey hanya diunggah bila izin pemilik sudah ada.
+9. **Restoran, project, dan kamera dapur ditanyakan ke user, jangan ditebak.** Izin pemilik Baba Bistro dan Social Monkey untuk Roboflow private sudah ada (dikonfirmasi Risky 15 Des).
 
 ## 5. Dilarang
 

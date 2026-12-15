@@ -17,7 +17,7 @@ Agen: baca seluruh file ini sebelum menjalankan apa pun, kerjakan berurutan, dan
 4. **Jangan hapus, pindah, rename, atau ubah apa pun di HDD.** Skrip hanya membaca dari HDD; hasil ditulis ke `data/frames/` di laptop.
 5. Folder **`A5 A14 A16_20JUL_1500_2100`** = set uji: jangan diambil frame-nya, jangan diunggah, jangan dilabel. Skrip unggah menolak folder ini.
 6. Kunci `ROBOFLOW_API_KEY_TIM` diminta ke Risky lewat pesan pribadi, ditulis di `.env`, tidak pernah ditampilkan atau disalin ke file lain.
-7. Social Monkey (folder `SOCIAL_*`) **hanya diunggah setelah Risky memastikan izin pemilik restoran**. Sebelum itu, frame Social Monkey boleh dibuat di laptop tapi tidak diunggah.
+7. Izin pemilik Baba Bistro dan Social Monkey untuk mengunggah rekaman ke Roboflow private **sudah ada** (dikonfirmasi Risky 15 Des). Tetap hanya ke workspace `rcis`, tidak ke tempat lain.
 8. Ragu = berhenti dan tanya Risky. Jangan menebak nama project, kamera, atau keputusan label.
 
 ## 3. Daftar folder di HDD
@@ -37,7 +37,7 @@ Jam di nama file = jam DVR. Klip Juli (Baba Bistro) sudah jam asli. Social Monke
 5. `A16_07JUL_1700-2300`: `ch16`, 308 klip, 7 Juli 17:00–22:58. Split **train**.
 6. `A16_08JUL_1700-2200`: `ch16`, 174 klip, 8 Juli 17:00–21:58. Split **valid**.
 
-### 3.3 Social Monkey (project Roboflow `social-monkey`, tunggu izin, lihat aturan 7)
+### 3.3 Social Monkey (project Roboflow `social-monkey`)
 
 1. `SOCIAL_A1 A2 A3_11NOV_0000-0859`: `ch01` 586 klip, `ch02` 573 klip, `ch03` 42 klip, 11 Nov. Split **train**.
 2. `SOCIAL_A12 A14_11NOV`: `ch12` 390 klip, `ch14` 416 klip, 11 Nov. Split **train**.
@@ -83,7 +83,7 @@ Jumlah klip di atas dari daftar Drive (dicek 15 Des). Kalau isi HDD berbeda, **L
    `PYTHONPATH=src python scripts/unggah_roboflow.py data/frames/A5_06JUL_ch05 --project baba-bistro --batch A5_06JUL_ch05 --split train`
 2. Buka Roboflow, workspace `rcis`, project `baba-bistro`: pastikan batch `A5_06JUL_ch05` muncul, gambar terlihat, dan kotak usulan ada di gambar yang punya kotak. Cek juga sisa kredit di Settings, Usage.
 3. **LAPOR KE RISKY**: batch pertama berhasil atau error (kirim pesan error lengkapnya, tanpa kunci API), dan kredit sebelum/sesudah.
-4. Setelah disetujui, unggah sisanya. `--split` mengikuti daftar bagian 3 (hari 8 Juli dan 12 Nov = `valid`, lainnya `train`). `--batch` = nama folder out. Project: `baba-bistro` untuk A5/A16, `social-monkey` untuk SM (hanya setelah izin).
+4. Setelah disetujui, unggah sisanya. `--split` mengikuti daftar bagian 3 (hari 8 Juli dan 12 Nov = `valid`, lainnya `train`). `--batch` = nama folder out. Project: `baba-bistro` untuk A5/A16, `social-monkey` untuk SM.
 5. Koneksi putus: jalankan perintah yang sama lagi. Skrip mencatat file terkirim di `data/unggahan_roboflow/<project>.txt` dan hanya mengirim sisanya. Jangan hapus file catatan itu.
 6. Biaya (Core Plan, per 1 kredit): unggah 10.000 gambar, simpan 5.000 gambar per bulan, buat versi 20.000 gambar. Fitur Label Assist / Auto Label Roboflow **jangan dipakai** (memakan kredit; kotak usulan sudah dibuat model kita).
 
@@ -155,7 +155,7 @@ Pembagian: **Fajar melabel semua batch.** Risky memeriksa 50 gambar pertama dan 
 
 ## 10. Selesai jika
 
-1. Semua 10 folder (atau 6 folder Baba Bistro bila izin Social Monkey belum ada) sudah jadi frame, diunggah, dan tercatat di `data/unggahan_roboflow/`.
+1. Semua 10 folder sudah jadi frame, diunggah, dan tercatat di `data/unggahan_roboflow/`.
 2. Semua batch dilabel dan disetujui, versi dataset baru dibuat, nomor versi dilaporkan.
 3. Folder 20 Juli tidak pernah diunggah atau dilabel.
 4. `git status` bersih dari file `data/`, tidak ada commit berisi frame/video/kunci.

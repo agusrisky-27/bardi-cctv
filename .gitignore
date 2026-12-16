@@ -124,3 +124,5 @@ data/videos/fajar_14des/
 
 # Hasil label tim (per orang), diunggah manual ke Drive
 /frame/
+data/label_agy/BATAS.txt
+data/label_agy/log_agy_*.txt

@@ -34,6 +34,9 @@ if len(sys.argv) > 2:
 akhir = {n: terakhir(n) for n in {n for n, _ in daftar}}
 todo = [(n, f) for n, f in daftar if akhir[n][f].get("oleh") != TANDA]
 print(f"tambah A5: selesai {len(daftar) - len(todo)}/{len(daftar)}, sisa {len(todo)}")
+batas = G / "BATAS.txt"  # opsional: berhenti saat jumlah selesai >= angka ini
+if batas.exists() and batas.read_text().strip() and len(daftar) - len(todo) >= int(batas.read_text()):
+    print(f"BATAS {batas.read_text().strip()} TERCAPAI: BERHENTI SEKARANG, jangan lanjut"); sys.exit()
 if not todo: print("SEMUA SELESAI"); sys.exit()
 nama, f = todo[0]; cam, s = f.split("/")
 d = json.loads((C / cam / f"{s}.json").read_text())

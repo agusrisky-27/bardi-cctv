@@ -38,6 +38,9 @@ n_baris = len(K.read_text().splitlines()) if K.exists() else 0
     f"{datetime.datetime.now():%Y-%m-%d %H:%M} | {orang} | bagian {len(daftar)} | selesai {len(daftar)-len(todo)} | "
     f"sisa {len(todo)} | baris {K.name} {n_baris} | berikut {todo[0] if todo else '-'}\n")
 print(f"{orang}: selesai {len(daftar)-len(todo)}/{len(daftar)}, sisa {len(todo)} | hasil {K.relative_to(R)}")
+batas = G / "BATAS.txt"  # opsional: berhenti saat jumlah selesai >= angka ini (dipakai saat agy dijalankan per batch)
+if batas.exists() and batas.read_text().strip() and len(daftar) - len(todo) >= int(batas.read_text()):
+    print(f"BATAS {batas.read_text().strip()} TERCAPAI: BERHENTI SEKARANG, jangan lanjut"); sys.exit()
 if not todo: print("SEMUA SELESAI: unggah isi folder frame/ (akar repo) ke link Drive dari Risky"); sys.exit()
 cam, s = todo[0].split("/")
 (G / "tmp").mkdir(exist_ok=True)

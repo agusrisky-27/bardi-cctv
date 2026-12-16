@@ -112,6 +112,20 @@ Kotak P mengikuti benda (gelas sendiri, piring sendiri), bukan satu kotak besar 
 
 **Jangan sampai terlewat:** periksa SETIAP meja yang ada tamunya, termasuk meja jauh/kecil di belakang. Gelas atau minuman yang tidak punya kandidat tetap wajib ditambah lewat `add`. Kesalahan paling sering sejauh ini: gelas koktail/es dan gelas di meja jauh tidak diberi kotak.
 
+### 4.4 Meja → `T` (tambahan 16 Des)
+Label lama Roboflow tidak memberi kotak ke meja jauh. Akibatnya model belajar meja itu "bukan meja". Aturan:
+- Setiap meja yang permukaannya terlihat (ada tamu atau kosong) diberi kotak `T` lewat `add`, termasuk meja jauh. Kotak = permukaan meja saja, seperti kotak biru yang sudah ada.
+- Meja tertutup orang lebih dari separuh atau terlalu gelap untuk ditentukan tepinya → jangan diberi kotak.
+- **A5 (kamera ch05, "Floor2-Stair")**: wajib cek dua daerah: (1) ruang belakang yang terlihat lewat lengkungan pintu (kira-kira x 900–1230, y 80–340), (2) lorong kanan berlampu gantung di balik pilar (kira-kira x 1290–1600, y 80–650). Meja panjang di lorong biasanya dipakai tamu.
+- Makanan/minuman di meja-meja itu ikut diberi `P` bila terlihat jelas (perbesar dengan `zoom.py`).
+
+### 4.5 Tugas tambahan: lengkapi meja A5 (`tambah.py`, 62 frame Risky + Fajar)
+Frame ini SUDAH dilabel. Jangan ubah label lama; hanya tambah yang kurang.
+1. `.venv/bin/python data/label_agy/alat/tambah.py` → buka `data/label_agy/tmp/v.jpg`. Kotak berwarna = label sekarang (biru meja, hijau pelayan, ungu makanan). Kotak kuning tipis = daerah wajib cek.
+2. Di dalam kotak kuning: cari meja tanpa kotak biru dan makanan/minuman tanpa kotak ungu (aturan 4.3 dan 4.4). Perbesar: `zoom.py A5_.. STEM x1,y1,x2,y2,2`.
+3. Simpan: `.venv/bin/python data/label_agy/alat/tambah.py STEM '{"add":[["T",x1,y1,x2,y2],["P",...]],"ragu":false}'`. Tidak ada yang kurang → `'{"add":[]}'` (tetap wajib, supaya frame tercatat selesai).
+4. Ulangi sampai `SEMUA SELESAI`. Kesalahan lain yang kelihatan di luar kotak kuning (meja/gelas terlewat) boleh ikut ditambah; kotak lama yang salah cukup ditulis di `catatan`.
+
 ## 5. Catatan laporan (wajib)
 
 Tulis ke `data/label_agy/PROGRES.md` (tambah di bawah, jangan hapus isi lama):

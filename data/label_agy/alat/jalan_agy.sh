@@ -7,9 +7,9 @@ set -u
 R=${0:A:h:h:h:h}; cd "$R" || exit 1
 batas=$1; prompt=$2; model=${3:-"Gemini 4 Hydrogen (Medium)"}
 log=data/label_agy/log_agy_$(date +%m%d_%H%M).txt
-# agy lain dianggap aktif bila agy tanpa layar hidup, atau file label berubah < 4 menit lalu (agy interaktif yang diam tidak dihitung)
-if pgrep -f '^agy -p' >/dev/null || [ -n "$(find frame -name 'frame_*.jsonl' -mmin -4 2>/dev/null)" ]; then
-  echo "agy lain masih aktif: batal (dua agy sekaligus saling menimpa tmp/v.jpg)"; exit 2; fi
+# agy lain (tanpa layar atau interaktif) masih terbuka -> batal; tanpa jeda tunggu (keputusan user 16 Des)
+if pgrep -f '^agy( |$)' >/dev/null; then
+  echo "agy lain masih terbuka: batal (dua agy sekaligus saling menimpa tmp/v.jpg). Tutup jendela agy dulu."; exit 2; fi
 cp frame/frame_*.jsonl ~/Documents/RANCANGAN_RCIS/backup_label/ 2>/dev/null
 echo "$batas" > data/label_agy/BATAS.txt
 caffeinate -i agy -p "$(cat "$prompt")" --model "$model" --dangerously-skip-permissions > "$log" 2>&1

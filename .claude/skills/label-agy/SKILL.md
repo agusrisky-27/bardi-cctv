@@ -13,8 +13,8 @@ Batch maksimal 12 frame: 16 Des agy berhenti di frame 30 dengan `request media e
 
 ## 1. Cek sebelum mulai (wajib)
 
-1. Agy lain dianggap AKTIF bila `pgrep -fl '^agy -p'` ada, atau `find frame -name 'frame_*.jsonl' -mmin -4` tidak kosong. Aktif → JANGAN jalankan batch, jangan matikan prosesnya. Tunggu di latar (tanpa polling):
-   `caffeinate -i zsh -c 'while pgrep -f "^agy( |$)" >/dev/null && [ -n "$(find frame -name "frame_*.jsonl" -mmin -4)" ]; do sleep 60; done'` dengan `run_in_background: true`. Agy interaktif user yang diam > 4 menit = sudah berhenti (tidak perlu ditutup).
+1. Agy lain dianggap AKTIF bila `pgrep -fl '^agy( |$)'` ada (tanpa layar atau interaktif). Aktif → JANGAN jalankan batch, jangan matikan prosesnya; minta user menutup agy-nya, atau tunggu di latar (tanpa polling):
+   `caffeinate -i zsh -c 'while pgrep -f "^agy( |$)" >/dev/null; do sleep 60; done'` dengan `run_in_background: true`. Tidak ada jeda 4 menit lagi (keputusan user 16 Des).
 2. Jangan jalankan `lanjut.py`/`tambah.py` tanpa argumen saat agy hidup (menimpa `data/label_agy/tmp/v.jpg`). Hitung progres dari file saja:
    - bagian: `cat frame/progres_NAMA.txt`
    - tambah: hitung baris terakhir per frame di `frame/frame_{risky,fajar}.jsonl` dengan `"oleh": "agy-tambah-a5"`.

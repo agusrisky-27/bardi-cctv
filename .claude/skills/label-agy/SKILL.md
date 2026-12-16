@@ -12,8 +12,8 @@ Argumen: `$ARGUMENTS` (contoh `bagian ryan 25`, `tambah 20`). Kosong → lihat `
 
 ## 1. Cek sebelum mulai (wajib)
 
-1. Agy lain dianggap AKTIF bila `pgrep -fl '^agy -p'` ada, atau `find frame -name 'frame_*.jsonl' -mmin -10` tidak kosong. Aktif → JANGAN jalankan batch, jangan matikan prosesnya. Tunggu di latar (tanpa polling):
-   `caffeinate -i zsh -c 'while pgrep -f "^agy( |$)" >/dev/null && [ -n "$(find frame -name "frame_*.jsonl" -mmin -10)" ]; do sleep 60; done'` dengan `run_in_background: true`. Agy interaktif user yang diam > 10 menit = sudah berhenti (tidak perlu ditutup).
+1. Agy lain dianggap AKTIF bila `pgrep -fl '^agy -p'` ada, atau `find frame -name 'frame_*.jsonl' -mmin -4` tidak kosong. Aktif → JANGAN jalankan batch, jangan matikan prosesnya. Tunggu di latar (tanpa polling):
+   `caffeinate -i zsh -c 'while pgrep -f "^agy( |$)" >/dev/null && [ -n "$(find frame -name "frame_*.jsonl" -mmin -4)" ]; do sleep 60; done'` dengan `run_in_background: true`. Agy interaktif user yang diam > 4 menit = sudah berhenti (tidak perlu ditutup).
 2. Jangan jalankan `lanjut.py`/`tambah.py` tanpa argumen saat agy hidup (menimpa `data/label_agy/tmp/v.jpg`). Hitung progres dari file saja:
    - bagian: `cat frame/progres_NAMA.txt`
    - tambah: hitung baris terakhir per frame di `frame/frame_{risky,fajar}.jsonl` dengan `"oleh": "agy-tambah-a5"`.
@@ -36,7 +36,7 @@ Argumen: `$ARGUMENTS` (contoh `bagian ryan 25`, `tambah 20`). Kosong → lihat `
 2. BATAS = jumlah selesai sekarang + ukuran batch (total, bukan per batch).
 3. Jalankan DI LATAR (`run_in_background: true`):
    `data/label_agy/alat/jalan_agy.sh BATAS <scratchpad>/prompt_batch.md`
-   Runner: tolak bila agy lain hidup, backup jsonl, tulis `BATAS.txt`, `agy -p ... --model "Gemini 4 Hydrogen (Medium)" --dangerously-skip-permissions` (pilihan user), hapus `BATAS.txt`, cetak ringkasan. Log: `data/label_agy/log_agy_*.txt`.
+   Tiap batch = percakapan agy BARU (`agy -p` tanpa `--continue`/`--conversation`), supaya konteks agy tidak menumpuk. Jangan pernah melanjutkan percakapan agy lama. Runner: tolak bila agy lain hidup, backup jsonl, tulis `BATAS.txt`, `agy -p ... --model "Gemini 4 Hydrogen (Medium)" --dangerously-skip-permissions` (pilihan user), hapus `BATAS.txt`, cetak ringkasan. Log: `data/label_agy/log_agy_*.txt`.
 4. Beri tahu user satu baris (batch berapa sampai berapa), lalu SELESAIKAN giliran. Jangan polling, jangan sleep.
 
 ## 4. Saat notifikasi selesai datang

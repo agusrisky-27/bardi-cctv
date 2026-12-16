@@ -117,6 +117,9 @@ Label lama Roboflow tidak memberi kotak ke meja jauh. Akibatnya model belajar me
 - Setiap meja yang permukaannya terlihat (ada tamu atau kosong) diberi kotak `T` lewat `add`, termasuk meja jauh. Kotak = permukaan meja saja, seperti kotak biru yang sudah ada.
 - Meja tertutup orang lebih dari separuh atau terlalu gelap untuk ditentukan tepinya → jangan diberi kotak.
 - **A5 (kamera ch05, "Floor2-Stair")**: wajib cek dua daerah: (1) ruang belakang yang terlihat lewat lengkungan pintu (kira-kira x 900–1230, y 80–340), (2) lorong kanan berlampu gantung di balik pilar (kira-kira x 1290–1600, y 80–650). Meja panjang di lorong biasanya dipakai tamu. Posisi tetap (skala 1600×900, sesuaikan ke tepi yang terlihat): ruang belakang 985,188,1058,218 dan 964,205,1045,244; lorong dekat 1378,296,1468,410; lorong jauh 1344,224,1405,296.
+- **A16 (kamera ch16, "Floor2-Back")**: meja panjang di pinggir balkon kanan (tempat tamu duduk menghadap taman) = T, posisi tetap 1068,285,1599,575.
+- **Social Monkey ch01 ("Office")**: meja di tepi kanan bawah 1375,835,1530,900 = T. **ch12 ("Nikkei In")**: dua meja kecil di kiri 155,484,320,584 dan 40,634,195,794 = T.
+- Setelah label selesai, Claude menjalankan `data/label_agy/alat/meja_tetap.py NAMA` untuk menambah meja posisi tetap yang masih terlewat.
 - Makanan/minuman di meja-meja itu ikut diberi `P` bila terlihat jelas (perbesar dengan `zoom.py`).
 
 ### 4.5 Tugas tambahan: lengkapi meja A5 (`tambah.py`, 62 frame Risky + Fajar)

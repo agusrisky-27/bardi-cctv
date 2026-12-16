@@ -17,6 +17,8 @@ Langkah per frame:
    Tidak ada yang kurang -> '{"add":[]}' (tetap wajib).
 6. Ulangi. Saat alat mencetak "BATAS ... TERCAPAI" atau "SEMUA SELESAI": BERHENTI.
 
+Hemat gambar: zoom paling banyak 1 kali per frame, jangan buka ulang gambar yang sudah dilihat (batas gambar per percakapan 24 MB).
+
 {KOREKSI}
 
 Ragu -> jangan diberi kotak, isi "ragu":true dan "catatan".

@@ -1,14 +1,15 @@
 ---
 name: label-agy
 description: Jalankan label frame RCIS per batch lewat agy (Antigravity CLI) di latar, lalu periksa tiap batch dan kirim batch berikut dengan koreksi. Pakai saat user minta "label-agy", "lanjut label", "label bagian Ryan/Atha/Fajar", "lengkapi meja A5", atau data label tim baru masuk.
-argument-hint: "[bagian NAMA | tambah] [ukuran batch, bawaan 25]"
+argument-hint: "[bagian NAMA | tambah] [ukuran batch, bawaan 12]"
 ---
 
 # Label per batch dengan agy
 
 Tujuan: agy (model Gemini 4 Hydrogen Medium) yang melabel, Claude hanya memeriksa dan menulis prompt. Hemat token Claude: jangan memantau, tunggu notifikasi proses selesai ("ping").
 
-Argumen: `$ARGUMENTS` (contoh `bagian ryan 25`, `tambah 20`). Kosong → lihat `frame/progres_*.txt` dan `data/label_agy/tambah_a5.txt`, pilih yang belum selesai, sebut pilihanmu ke user.
+Argumen: `$ARGUMENTS` (contoh `bagian ryan 12`, `tambah 12`). Kosong → lihat `frame/progres_*.txt` dan `data/label_agy/tambah_a5.txt`, pilih yang belum selesai, sebut pilihanmu ke user.
+Batch maksimal 12 frame: 16 Des agy berhenti di frame 30 dengan `request media exceeds limit 25165824` (gambar menumpuk dalam satu percakapan). Error itu = jalankan batch berikut di percakapan baru, tanpa tanya user. Prompt menyuruh zoom maks. 1 kali per frame. 12 frame ±6 menit.
 
 ## 1. Cek sebelum mulai (wajib)
 

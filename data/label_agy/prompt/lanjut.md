@@ -5,6 +5,8 @@ Tugas: label bagian {NAMA}. Jalankan sekali di awal: .venv/bin/python data/label
 Lalu ulangi alur FRAME.md bagian 1 per frame (lanjut.py -> lihat tmp/v.jpg -> zoom bila perlu -> lanjut.py STEM 'JSON').
 Saat alat mencetak "BATAS ... TERCAPAI" atau "SEMUA SELESAI": BERHENTI.
 
+Hemat gambar: zoom paling banyak 1 kali per frame, jangan buka ulang gambar yang sudah dilihat (batas gambar per percakapan 24 MB).
+
 {KOREKSI}
 
 Ragu -> jangan diberi kotak, isi "ragu":true dan "catatan".

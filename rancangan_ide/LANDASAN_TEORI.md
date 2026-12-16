@@ -380,7 +380,7 @@ Semua uji fitur memakai data **12 Juli** yang tidak pernah dipakai training. Gro
 1. **Model restoran v4 (validasi)**: Baba Bistro A5 15 Jul
    1. Hasil: P 0,944, R 0,906, mAP50 0,944
    2. Interval Wilson 95%: –
-   3. Sumber: `rancangan_ide/STATUS_PROJECT.md`
+   3. Sumber: `rancangan_ide/STATUS.md`
 2. **D1 jumlah orang di dapur**: 40 cuplikan, tiap 25 detik
    1. Hasil: 38/40 = 95%
    2. Interval Wilson 95%: 83,5–98,6%
@@ -416,7 +416,7 @@ Semua uji fitur memakai data **12 Juli** yang tidak pernah dipakai training. Gro
 10. **Audit dataset v7 (Social Monkey)**: 24 frame acak
    1. Hasil: pelayan ±85%, piring ±55–60% berlabel
    2. Interval Wilson 95%: –
-   3. Sumber: `STATUS_PROJECT.md`
+   3. Sumber: `STATUS.md`
 
 **Kesimpulan jujur dari angka:**
 1. Hitung orang di dapur (D1) sudah layak.

@@ -24,7 +24,7 @@ logger = logging.getLogger("rcis.gender")
 # User 2026-11-26: only child / adult. Elderly is too hard to guess from CCTV; its probability counts as adult.
 AGE_MERGE = {"lansia": "dewasa"}
 # Staff marker colours (OpenCV HSV). Bright, rarely worn by guests; CCTV 1 12 Jul: the real Baba Bistro uniform
-# (white tee, dark apron) caught only 48% of staff boxes, so a marker needs a vivid vest/apron (rancangan_ide/PENANDA_PELAYAN.md).
+# (white tee, dark apron) caught only 48% of staff boxes, so a marker needs a vivid vest/apron (rancangan_ide/PASANG_DI_RESTORAN.md).
 MARKERS = {"hijau": "35,120,110,85,255,255", "kuning": "20,120,140,34,255,255", "oranye": "8,150,140,19,255,255",
            "pink": "145,90,120,170,255,255", "merah": "170,140,100,7,255,255", "biru": "95,150,100,125,255,255",
            # real uniforms (weak: use with staff_marker_weight): Baba Bistro dark apron/trousers, Social Monkey navy

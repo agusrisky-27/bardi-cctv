@@ -26,4 +26,4 @@ description: >-
 - Dapur D1: 38/40 cuplikan (95%).
 
 ## Keputusan "siap"
-Fitur boleh dibuka (`'ready'` dihapus dari `dashboard/config/rcis.php`) hanya kalau terbukti ±80–100% benar di data uji; tulis buktinya (perintah, jumlah sampel, angka) di `DOKUMENTATION.md` dan `rancangan_ide/STATUS_PROJECT.md`.
+Fitur boleh dibuka (`'ready'` dihapus dari `dashboard/config/rcis.php`) hanya kalau terbukti ±80–100% benar di data uji; tulis buktinya (perintah, jumlah sampel, angka) di `DOKUMENTATION.md` dan `rancangan_ide/STATUS.md`.

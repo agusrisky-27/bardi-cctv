@@ -9,9 +9,9 @@ Kalau isi file ini bertentangan dengan `CLAUDE.md`, **`CLAUDE.md` yang menang**.
 ## 1. Baca dulu (urut, jangan dilewati)
 
 1. `CLAUDE.md`: aturan wajib, struktur kode, logika semua angka, perintah test, cara MariaDB sementara.
-2. `rancangan_ide/STATUS_PROJECT.md`: posisi project, model, dataset.
+2. `rancangan_ide/STATUS.md`: posisi project, model, dataset.
 3. `rancangan_ide/FITUR.md`: daftar fitur (kode R/D/P/U) dan statusnya.
-4. `rancangan_ide/UNGGAH_ROBOFLOW.md`: isi Roboflow sekarang + cara unggah tanpa dobel.
+4. `rancangan_ide/DATA.md` bagian 3: isi Roboflow sekarang + cara unggah tanpa dobel.
 5. `rancangan_ide/DATA.md`: data/video yang dicari tim.
 6. Issue GitHub terbuka: `gh issue list --state open` (sumber kebenaran status bug).
 7. `git log --oneline -15` dan `git status` sebelum mulai.
@@ -121,7 +121,7 @@ Syarat selesai bagian 3: gold set disetujui user, dua skrip jalan, angka M1–M8
 
 ## 5. Urutan kerja
 
-### Status per 6 Des 2026 (dikerjakan Claude, belum di-push)
+### Status per 6 Des 2026 (riwayat; posisi terbaru di `STATUS.md`)
 
 | Tugas | Status | Bukti / yang tersisa |
 |---|---|---|
@@ -140,8 +140,8 @@ Syarat selesai bagian 3: gold set disetujui user, dua skrip jalan, angka M1–M8
 | T3.4 v8 | MENUNGGU T2.1 + T3.2 | notebook restoran sudah ada (Colab + Kaggle), ganti `PIN` |
 | T4.1 detektor orang | NOTEBOOK SELESAI | `c984b6e`: `colab/train_person_detector(.ipynb\|_kaggle.ipynb)`. Tersisa: user training, ekspor CoreML, ukur M6 |
 | T4.2 setel tracker | MENUNGGU REKAMAN | `putar_ulang.py --set tracking.FIELD=...`; ReID butuh keputusan user |
-| T5.1 restoran baru | SELESAI | `rancangan_ide/RESTORAN_BARU.md` |
-| T5.2 gender/usia | MENUNGGU LABEL | 14 Des: user minta diselesaikan; label 28 Nov hilang → `rekam_deteksi.py --demografi` + `scripts/uji_gender.py` (sapu ambang vs label checklist `lembar_label.py`), rencana di `TARGET_DESEMBER.md` 5.3 |
+| T5.1 restoran baru | SELESAI | `rancangan_ide/PASANG_DI_RESTORAN.md` |
+| T5.2 gender/usia | MENUNGGU LABEL | 14 Des: user minta diselesaikan; label 28 Nov hilang → `rekam_deteksi.py --demografi` + `scripts/uji_gender.py` (sapu ambang vs label checklist `lembar_label.py`), rencana di `STATUS.md` 5.3 |
 | T5.3 per sesi meja | SELESAI | `a35a571`, kolom `table_sessions.composition`; DB asli perlu backup + `php artisan migrate`; issue #10 belum ditutup |
 | (tambahan) bot per CCTV | SELESAI | `698f100`: `/status N`, `/rekap N` |
 
@@ -150,21 +150,16 @@ Kerjakan berurutan. Satu sesi agen = satu tugas bernomor (atau beberapa tugas ke
 ### Fase 0: beres-beres cepat (tanpa model)
 
 #### T0.1 Perbarui `scripts/ambil_data.py` (issue #5)
-1. `VIDEOS` di `scripts/ambil_data.py` masih memetakan `cctv2_dapur.mp4` → `uji_18_dapur_guangzhou.mp4`. Demo sekarang memakai `data/videos/dapur_demo/`, `data/videos/parkir_demo/` (dibuat `scripts/buat_klip_demo.py` dari `uji_13`, `uji_19_dapur_vietnam.mp4`, `uji_16`), dan opsional `data/videos/socialmonkey_ch14/` (lihat `VIDEOS` di `scripts/demo.py:26`).
-2. Pilihan paling kecil: `ambil_data.py` mengunduh **video sumber** (`uji_13`, `uji_19`, `uji_16`), lalu memanggil `buat_klip_demo.py` supaya klip demo dibuat di laptop rekan. Tanya user apakah file sumber itu sudah ada di Drive `deteksi` (agen tidak bisa melihat isi Drive tanpa konektor). Kalau belum, user mengunggahnya.
-3. Update test `place()` yang ada.
-4. Update `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` langkah 7.
-- **Selesai jika:** test lulus; di folder kosong sementara, `place()` menaruh semua file ke path yang dipakai `demo.py`.
+SELESAI (`57cbf59`, `tests/unit/test_ambil_data.py`).
 
 #### T0.2 Test kecepatan tidak stabil (issue #9)
-`test_refresh_of_a_busy_window_is_fast` gagal saat Mac sibuk. Ganti ukuran waktu dinding dengan hitungan kerja (jumlah panggilan / jumlah kotak yang diproses), atau longgarkan batas dan tandai alasannya di komentar. Jalankan 5× berturut-turut.
-- **Selesai jika:** 5/5 lulus, issue #9 ditutup dengan bukti.
+SELESAI (`894eab2`, waktu CPU). Issue #9 belum ditutup.
 
 #### T0.3 File LICENSE (issue #6)
 Tanya user dulu: project ini memakai Ultralytics + BYTETracker (AGPL-3.0), jadi kode yang dibagikan harus AGPL-3.0 juga. Kalau setuju: tambah `LICENSE` (teks AGPL-3.0 resmi) + bagian lisensi pendek di `README.md` (sebut dataset CC BY 4.0 Insper). Jangan pilih lisensi tanpa persetujuan.
 
 #### T0.4 Commit file yang tertinggal
-SELESAI 6 Des (`b82cf96`). Belum di-push.
+SELESAI (`b82cf96`).
 
 ### Fase 1: alat ukur
 Kerjakan bagian 3 (gold set, rekam, putar ulang, garis awal v7).
@@ -178,7 +173,7 @@ Kerjakan bagian 3 (gold set, rekam, putar ulang, garis awal v7).
 #### T2.1 Lapis 1: perbaiki data detektor (masuk dataset v8, lihat T3.4)
 1. **Contoh negatif**: ambil 150–300 frame (bukan 12 Juli) yang berisi tamu berbaju gelap/bergaun/berkemeja putih. Label lengkap (meja, piring, pelayan asli), tamu **tidak** dilabel. Pilih frame dengan bantuan rekaman: frame di mana model sekarang memberi `waiter` ≥ 0,5 ke orang yang di gold/oleh user dinyatakan tamu.
 2. **Pelayan terlewat**: semua pelayan polo putih kerah biru dan barista polo biru dilabel. Kotak `waiter` = **seluruh badan yang terlihat**, sama dengan kotak orang (bukan badan atas saja). Ini membuat pencocokan kotak `waiter` ke track lebih tepat.
-3. Aturan label pelayan (tulis juga di `UNGGAH_ROBOFLOW.md`): pelayan = memakai seragam restoran **atau** sedang membawa nampan/piring/menu sambil berdiri. Tamu yang berdiri tanpa seragam = tidak dilabel.
+3. Aturan label pelayan (tulis juga di `DATA.md` bagian 3): pelayan = memakai seragam restoran **atau** sedang membawa nampan/piring/menu sambil berdiri. Tamu yang berdiri tanpa seragam = tidak dilabel.
 
 #### T2.2 Lapis 2: klasifikasi staf per track (model baru kecil)
 1. Model: klasifikasi gambar YOLO11n-cls, 2 kelas `staf` / `tamu`, input 128 (sama pola dengan `age_classifier`).
@@ -214,7 +209,7 @@ Uji pakai replay (bagian 3.3) dengan beberapa ambang (0,6/0,7/0,8 dan 3/5/8 suar
 ### Fase 3: makanan dan minuman (R6 waktu tunggu makanan)
 
 #### T3.1 Kelas minuman: TIDAK DIKERJAKAN (keputusan user 6 Des)
-Cukup makanan (`plate_food`). Alasan: gelas kecil dan bening dari sudut CCTV, mahal dilabel, dan waktu tunggu makanan (R6) yang paling berguna untuk restoran. Gelas tetap tidak dilabel (dianggap latar). Buka lagi hanya kalau restoran meminta angka minuman; data minuman bisa diambil dari POS.
+Cukup `plate_food`: gelas kecil dan bening dari sudut CCTV. Buka lagi hanya bila restoran meminta (data minuman bisa dari POS).
 
 #### T3.2 Data piring (masuk dataset v8)
 1. Ambil frame dari **semua hari rekaman kecuali 12 Juli** (sumber: SSD rekan / `data/frames/ssd*`), pilih frame yang ada piring di meja, prioritas meja jauh dari kamera.
@@ -229,7 +224,7 @@ Piring jauh terlalu kecil di gambar 960 px. Solusi: setelah deteksi biasa, untuk
 
 #### T3.4 Dataset v8 + satu kali training
 1. v8 = v7 + contoh negatif tamu (T2.1) + pelayan terlewat (T2.1) + piring (T3.2). Tanpa kelas minuman (T3.1).
-2. Unggah ke Roboflow privat sesuai `UNGGAH_ROBOFLOW.md` (tanpa dobel, tanpa 12 Juli). Tunjukkan jumlah per kelas ke user sebelum membuat versi.
+2. Unggah ke Roboflow privat sesuai `DATA.md` bagian 3 (tanpa dobel, tanpa 12 Juli). Tunjukkan jumlah per kelas ke user sebelum membuat versi.
 3. Update `PIN` di `colab/train_restaurant_detector.ipynb`. Kalau ada kelas baru, cek semua tempat nama kelas dipakai (`src/rcis/restaurant.py`, `configs/detection.yaml`) dan buat mesin tetap jalan dengan model lama (kelas `drink` tidak ada = fitur minuman mati).
 4. User training di Kaggle. Bandingkan v8 vs v7 di 164 frame 15 Juli **dan** gold 12 Juli (B4). Ekspor CoreML 960 FP16 (perintah di `CLAUDE.md`).
 - **Selesai jika (fase 3):** M4 ≥ 80%, median M5 ≤ 60 dtk, atau angka sebelum/sesudah dilaporkan jujur kalau belum tercapai; issue #1 diberi komentar.
@@ -251,19 +246,14 @@ YOLO bawaan COCO melewatkan orang gelap/di tepi (±30% frame) dan menggabungkan 
 ### Fase 5: lain-lain model
 
 #### T5.1 Meja di restoran baru (issue #4)
-Prosedur restoran baru (tulis di `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` atau file baru `rancangan_ide/RESTORAN_BARU.md` gaya TELEGRAM):
-1. Pasang CCTV, jalankan 10 menit, lihat denah. Meja ≥ 90% dikenali (M8) = selesai.
-2. Kalau gagal: gambar meja manual sekali (`scripts/draw_zones.py --camera N`, jenis `table`) supaya bisa langsung dipakai.
-3. Lalu ambil 50–100 frame restoran itu (`scripts/sample_frames.py`), label meja lengkap (boleh pre-label LocateAnything di Colab, lihat `rancangan_ide/LANDASAN_TEORI.md` bagian 3.2, tetap audit B6), masuk dataset versi berikut, training sekali (B3).
-4. Setelah model kenal mejanya, hapus meja gambar dari `zones_cctvN.yaml` supaya meja otomatis aktif lagi.
+SELESAI: prosedur di `rancangan_ide/PASANG_DI_RESTORAN.md` bagian 3.
 
 #### T5.2 Akurasi gender/usia (issue #2, BUTUH KEPUTUSAN USER)
 Sekarang 36% orang tertebak, anak 0/7. Pilihan: (a) beri tanda "perkiraan" di Laporan, (b) kunci lagi (`'ready' => false`), (c) training ulang dengan potongan tamu CCTV (butuh izin, data hanya Colab/Roboflow privat). Tanya user. Jangan mengubah tanpa keputusan.
 
 #### T5.3 Gender/usia per sesi meja (issue #10)
-1. Mesin: saat `party_size` sesi bertambah, simpan susunan tamu yang duduk saat itu (jumlah pria/wanita/anak/dewasa/lansia dari suara track, staf tidak dihitung) ke kolom baru di `table_sessions` (mis. `composition_json`). Skema 3 tempat (A6). Test dulu di `tests/unit/`.
-2. `StatsService` + Laporan + PDF + Excel memakai angka per sesi meja. Test Laravel diperbarui.
-- **Selesai jika:** jumlah gender/usia di Laporan ≤ "Pelanggan duduk", test lulus, issue #10 ditutup.
+SELESAI (`a35a571`, kolom `table_sessions.composition`). Issue #10 belum ditutup.
+
 
 ---
 
@@ -282,7 +272,6 @@ Sekarang 36% orang tertebak, anak 0/7. Pilihan: (a) beri tanda "perkiraan" di La
 | D5 | Piring menunggu diambil pelayan | sedang dikembangkan | D3 + fase 2 | Setelah D3. |
 | P2/P3 | Slot parkir / parkir penuh | uji coba | video parkiran dengan slot jelas | Prioritas rendah: user menilai parkiran sudah bagus (6 Des). Label "uji coba" baru dilepas setelah uji 1 jam di parkiran asli + hitung manual (B5). |
 | – | Foto untuk "makanan terlambat" | belum ada | – | Mesin menyimpan foto meja **diburamkan** (`blur_faces`) saat sesi melewati `RCIS_FOOD_LATE_MINUTES`, bot mengirim foto itu. Test dulu. Tanya user apakah mau. |
-| – | Filter CCTV di bot Telegram | belum | – | `/rekap` dan `/status` per CCTV (`StatsService` sudah punya parameter `$camera`). |
 | – | POS tahap A | menunggu CSV dari restoran | – | `~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` bagian 3 (arsip). Bandingkan `party_size` vs jumlah tamu POS = bukti akurasi terkuat untuk laporan magang. |
 | – | Uji jalan 1 jam | belum | – | `AGY.md` tugas 5, pakai `rcis_demo`. |
 | – | Mesin di mini PC Intel (ASUS NUC 14 Essential, N150) | ide | keputusan user | Ekspor OpenVINO (`export(format='openvino')`), tambah pemuatan model OpenVINO di samping `.mlpackage`/`.pt`, `input_size` 640, ukur FPS 1 CCTV. Belum diukur, jangan janji 4 CCTV. |
@@ -291,13 +280,12 @@ Sekarang 36% orang tertebak, anak 0/7. Pilihan: (a) beri tanda "perkiraan" di La
 
 ## 7. Keputusan yang harus ditanyakan ke user (jangan diputuskan agen)
 
-1. ~~Kelas `drink`~~: diputuskan TIDAK (6 Des, T3.1).
-2. Gender/usia: tanda "perkiraan", dikunci, atau training ulang (T5.2).
-3. Lisensi AGPL-3.0 (T0.3).
-4. ReID untuk tracking (T4.2).
-5. Foto untuk peringatan makanan terlambat.
-6. Mini PC NUC dipakai atau tidak.
-7. Video sumber demo sudah di Drive `deteksi` atau belum (T0.1); cara berbagi folder Drive ke rekan (folder masih privat, `gdown` butuh "siapa saja yang punya link").
+1. Gender/usia: tanda "perkiraan", dikunci, atau training ulang (T5.2).
+2. Lisensi AGPL-3.0 (T0.3).
+3. ReID untuk tracking (T4.2).
+4. Foto untuk peringatan makanan terlambat.
+5. Mini PC NUC dipakai atau tidak.
+6. Cara berbagi folder Drive ke rekan (folder masih privat, `gdown` butuh "siapa saja yang punya link").
 
 ---
 
@@ -309,4 +297,4 @@ Tulis ke user (Bahasa Indonesia sederhana, maks. 10 baris):
 3. Yang belum/tidak dicek dan risikonya.
 4. Keputusan yang dibutuhkan dari user (kalau ada).
 
-Lalu: catat di `DOKUMENTATION.md`, perbarui tabel di file ini (status), perbarui `STATUS_PROJECT.md` bila status besar berubah, commit kecil (A7). Push hanya bila user minta.
+Lalu: catat di `DOKUMENTATION.md`, perbarui tabel di file ini (status), perbarui `STATUS.md` bila status besar berubah, commit kecil (A7). Push hanya bila user minta.

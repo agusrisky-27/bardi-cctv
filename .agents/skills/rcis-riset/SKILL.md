@@ -26,7 +26,7 @@ description: >-
 
 ## Metode dan hardware
 - Uji akurasi: skill `rcis-uji-akurasi`.
-- Kamera/mini PC/harga: `rancangan_ide/ALAT_DAN_BAHAN.md` (perbarui dengan tanggal dan sumber harga).
+- Kamera/mini PC/harga: `rancangan_ide/PASANG_DI_RESTORAN.md` (perbarui dengan tanggal dan sumber harga).
 
 ## Hasil riset
 Tulis sebagai perbandingan: tabel pilihan (apa, kelebihan, kekurangan, biaya/lisensi, sumber), lalu satu rekomendasi dengan alasan. Ikuti skill `rcis-jawaban-jelas`.

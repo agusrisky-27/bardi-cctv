@@ -1,12 +1,12 @@
-# Status Project RCIS (per Senin, 14 Desember 2026)
+# Status dan target RCIS (per 16 Desember 2026)
 
-Catatan final posisi project: apa yang sudah jadi, buktinya, apa yang belum, dan langkah berikutnya. Untuk tim, mentor, dan AI agent (Claude, agy) yang melanjutkan. Detail harian ada di `DOKUMENTATION.md`; daftar semua kode fitur di `rancangan_ide/FITUR.md`; daftar kerja agen ada di `rancangan_ide/PEKERJAAN.md`.
+Satu file untuk posisi project (apa yang sudah jadi, buktinya, apa yang belum) dan target sampai 31 Desember. Gabungan `STATUS_PROJECT.md` dan `TARGET_DESEMBER.md` (16 Des). Untuk tim, mentor, dan AI agent (Claude, agy) yang melanjutkan. Detail harian ada di `DOKUMENTATION.md`; daftar semua kode fitur di `rancangan_ide/FITUR.md`; daftar kerja agen ada di `rancangan_ide/PEKERJAAN.md`.
 
 ## 1. Ringkasan
 
 RCIS (*Restaurant CCTV Intelligence System*) mengubah video CCTV restoran menjadi angka dan peringatan untuk pemilik/manajer: orang di dalam, meja kosong/terisi, lama duduk, ukuran rombongan, waktu makanan datang, pelayan ada atau tidak, dapur, dan parkiran. Semua berjalan lokal (mesin Python di MacBook Air M4, dashboard Laravel + MySQL, bot Telegram), tanpa cloud dan tanpa pengenalan wajah.
 
-1. **Repo**: GitHub `agusrisky-27/bardi-cctv`, **public**, branch `main`, 160+ commit, lisensi AGPL-3.0. Tim 4 orang (14 Des): Risky ruang makan + fondasi, Ryan dapur, Atha parkiran, Fajar data (`rancangan_ide/PEMBAGIAN_TUGAS.md`). PR #11 Ryan di-merge 2 Des
+1. **Repo**: GitHub `agusrisky-27/bardi-cctv`, **public**, branch `main`, 160+ commit, lisensi AGPL-3.0. Tim 4 orang (16 Des): Risky ruang makan + fondasi + model, Ryan dapur (belum pasti) + parkiran bersama Atha, Fajar kumpul data (`rancangan_ide/PEMBAGIAN_TUGAS.md`). PR #11 Ryan di-merge 2 Des
 2. **Test**: 220 test Python + 76 test Laravel (496 assertion) lulus (14 Des)
 3. **Model terpasang**: Model restoran **v7** (CoreML, cadangan v4), model staf `staff_classifier` (`.pt` + CoreML 128 FP16, 6 Des), YOLO11s orang (CoreML), gender + usia (CoreML), YOLO11n-pose (R15), kendaraan (opsional)
 4. **Dataset terbaru**: Roboflow `object-direction-4hzkg` **versi 7** (7.454 gambar), sudah ditraining; dataset v8 sedang disiapkan (menunggu labeling)
@@ -175,7 +175,7 @@ D3/D4/D5 (piring di meja saji) dihapus 6 Des (keputusan Risky): arsip `~/Documen
 
 6. **Baba Bistro** (data Fajar, izin pemilik ada): kamera A5 "Floor2-Stair" (ruang bar) dan A16 "Floor2-Back". Rekaman **12 Juli khusus uji/demo**, tidak pernah ditraining.
 7. **Social Monkey** (Monkey Forest Ubud, dicari rekan 2 Des): 4 kamera (ch01 bar "Office", ch02 "Floor2", ch03 teras "Ubud Kantin", ch14 "Entrance"), rekaman 7 Nov 2026. Diunggah agy ke `rcis/social-monkey`, dilabel Claude: 6.724 meja (peta per kamera), 595 pelayan (kaos hitam), 498 piring. Jam DVR tertulis 00–07 padahal siang (Dugaan: jam DVR UTC). Izin pemilik belum tercatat.
-8. Workspace Roboflow: pribadi `riskynotrisk` (dipakai notebook training, kunci `ROBOFLOW_API_KEY`) dan tim `rcis` (kunci `ROBOFLOW_API_KEY_TIM`). Panduan unggah rekan: `rancangan_ide/UNGGAH_ROBOFLOW.md`.
+8. Workspace Roboflow: pribadi `riskynotrisk` (dipakai notebook training, kunci `ROBOFLOW_API_KEY`) dan tim `rcis` (kunci `ROBOFLOW_API_KEY_TIM`). Panduan unggah rekan: `rancangan_ide/DATA.md` bagian 3.
 
 ## 5. Keputusan penting (ringkas, terbaru dulu)
 
@@ -225,6 +225,143 @@ Lainnya:
 3. Label v7 belum sempurna: sebagian piring kecil/tertutup dan staf ch02 di balik kasir masih tanpa label.
 4. Rekaman restoran baru dari Fajar (13 Des) belum diterima; uji "sebelum training" menunggu.
 
-## 8. Langkah berikutnya
+## 8. Kekurangan project saat ini
 
-Rencana besok dan target mingguan sampai 31 Des: `rancangan_ide/TARGET_DESEMBER.md` (bagian 0 dan 2).
+### 8.1 Akurasi belum terbukti
+
+1. Belum ada angka akurasi dari gold set (jawaban manusia). Semua angka sekarang dari validasi training, bukan dari rekaman uji. Alatnya sudah ada (`scripts/rekam_deteksi.py`, `lembar_label.py`, `putar_ulang.py`), labelnya belum.
+2. Tamu berbaju gelap/bergaun masih sering dikira pelayan (issue #3). Model staf baru terpasang 6 Des, tetapi belum diukur di rekaman 12 Juli.
+3. Tamu di area gelap/jauh sering tidak terdeteksi YOLO bawaan. Model orang khusus CCTV sedang dilatih.
+4. Piring dari kamera jauh masih lemah (issue #1); piring yang dibawa pelayan hampir tidak terdeteksi.
+5. Jenis kelamin/usia baru tertebak di ±36% orang, anak tidak dikenali (issue #2).
+6. Dapur D3/D4 dan parkiran P2/P3 hanya "uji coba": belum ada video meja saji dan parkiran asli restoran (issue #7).
+7. Bersih meja R14/R15 belum punya data uji.
+
+### 8.2 Belum siap dipasang di restoran
+
+1. Mini PC belum dipilih. Kode sekarang memakai CoreML (khusus Mac). Mini PC Intel butuh OpenVINO, yang belum ada di kode dan belum diuji kecepatannya.
+2. Auto-start belum dipasang (`scripts/autostart.sh` hanya untuk Mac/launchd). Untuk Windows/Linux belum ada.
+3. Skrip pasang `scripts/pasang.py` ada sejak 15 Des (database, `.env`, akun admin, cek kamera), belum dicoba di komputer baru.
+4. Garis pintu belum pernah digambar di kamera asli, jadi "pengunjung datang" (R1) masih perkiraan (issue #8).
+5. Dashboard belum dicoba dari HP (firewall).
+6. Belum pernah jalan terus-menerus berhari-hari di restoran sungguhan; uji terlama baru demo dan video.
+7. Database asli `rcis` belum dimigrasi ke kolom `composition` (6 Des).
+8. `demo.py` dan `ambil_data.py` belum diuji di Windows (issue #5).
+
+### 8.3 Privasi dan hukum
+
+1. Video live: blur kepala sudah ada (`security.live_blur`), tapi dimatikan selama uji dan demo (keputusan Risky 14 Des). Baru dinyalakan saat RCIS dipasarkan. Foto peringatan tetap diburamkan.
+2. SELESAI 12 Des: file LICENSE AGPL-3.0. Kalau dijual sebagai kode tertutup, perlu lisensi Enterprise atau ganti YOLO dan tracker.
+3. Izin pemilik restoran untuk uji lapangan belum dicatat.
+
+### 8.4 Data dan tim
+
+1. Label dataset v7 belum sempurna (piring kecil/tertutup, staf di balik kasir Social Monkey).
+2. Restoran baru yang mejanya tidak dikenali butuh label + training ulang (±1 minggu, cara di `PASANG_DI_RESTORAN.md`).
+3. Tim 4 orang sejak 14 Des: Atha memegang parkiran, Ryan dapur saja (`PEMBAGIAN_TUGAS.md`). PR #11 Ryan sudah di-merge 2 Des.
+4. Model terbaru (`staff_classifier.pt`, `person_detector.pt`) belum ada di Drive tim.
+
+## 9. Target sampai 31 Desember
+
+Ditulis 6 Des 2026. Tujuan akhir 31 Des: di restoran cukup colok CCTV dan mini PC, mesin menyala sendiri, dashboard dan Telegram jalan. Fitur yang dibuka hanya yang terbukti ≥ 80% benar; sisanya tetap berlabel "uji coba".
+
+Minggu 1 (7–13 Des: angka akurasi dan keputusan) sudah lewat; hasilnya di `DOKUMENTATION.md`.
+
+### Minggu 2 (14–20 Des): siap pasang
+
+1. Kalau mini PC Intel: ekspor model ke OpenVINO, tambah jalurnya di kode (dengan test), ukur kecepatan 2–4 CCTV. Target ≥ 5 FPS per CCTV.
+2. Satu skrip pasang: buat database, isi `.env` lewat tanya-jawab, buat akun admin, cek kamera. Sudah: `python scripts/pasang.py` (15 Des).
+3. Auto-start saat mini PC hidup + nyala ulang sendiri setelah listrik padam (launchd di Mac, systemd/Task Scheduler di mini PC lain).
+4. Dashboard bisa dibuka dari HP di Wi-Fi restoran.
+5. Video live diburamkan: kode siap (`security.live_blur: true`), dimatikan sampai RCIS dipasarkan (14 Des).
+6. Uji 24 jam tanpa henti, 4 CCTV, di mesin target: catat suhu, RAM, FPS, data masuk.
+
+Selesai jika: mini PC baru dinyalakan → dalam 5 menit dashboard dan Telegram jalan tanpa disentuh.
+
+### Minggu 3 (21–27 Des): uji di restoran asli
+
+1. Pasang di restoran uji (Baba Bistro atau Social Monkey) 3–5 hari.
+2. Gambar garis pintu dan zona staf di kamera asli.
+3. Cek meja dikenali (≥ 9 dari 10 meja di denah). Kalau tidak: meja gambar sementara (`PASANG_DI_RESTORAN.md` bagian 3).
+4. Bandingkan jumlah tamu duduk dengan catatan kasir/pesanan minimal 2 hari.
+5. Perbaiki bug yang muncul. Tidak ada fitur baru.
+6. Catatan: 25 Des libur Natal, sisakan waktu cadangan.
+
+Selesai jika: sistem jalan ≥ 3 hari berturut-turut tanpa dinyalakan ulang manual, dan selisih tamu duduk vs kasir tercatat.
+
+### Minggu 4 (28–31 Des): kunci dan serah
+
+1. Panduan pasang untuk teknisi (urutan colok, skrip pasang, gambar pintu).
+2. Panduan singkat untuk pemilik restoran (Beranda, Laporan, perintah Telegram).
+3. File LICENSE sesuai keputusan minggu 1.
+4. `STATUS.md` dan `FITUR.md` diperbarui dengan angka akurasi akhir.
+5. Semua perubahan di-commit; push bila Risky meminta.
+
+Selesai jika: orang lain bisa memasang dari panduan tanpa bertanya.
+
+## 10. Yang tidak dikejar Desember
+
+Fokus Desember = ruang makan. Dapur dan parkiran TIDAK dihapus: fitur hitung orang/kendaraan tetap jalan apa adanya (dapur D1, D2, D11; parkiran P8, P1, P9, P7) dan cukup dicek sekali di kamera restoran uji bila ada.
+
+1. Parkiran P2/P3, bersih meja R14/R15: tetap "uji coba" sampai ada video asli. Dapur D3/D4 dihapus 6 Des.
+2. Jenis kelamin/usia tetap bertanda "perkiraan" kecuali training ulang lulus.
+3. Dataset v8 dan training ulang: hanya kalau gold set menunjukkan model sekarang < 80%.
+4. POS, HTTPS, akses dari luar restoran.
+
+## 11. Risiko yang bisa menggagalkan target
+
+1. Mini PC Intel terlalu lambat. Cadangan: Mac mini atau laptop untuk restoran pertama.
+2. Meja restoran uji tidak dikenali. Cadangan: meja gambar sementara.
+3. Izin restoran uji terlambat. Minggu 3 mundur, minggu 4 jadi uji.
+4. Model orang/staf tidak lebih baik di gold set. Tetap pakai yang lama, fitur pelayan tetap "uji coba".
+
+## 12. Keputusan 14 Des: dikerjakan saat data baru datang
+
+Data baru = rekaman restoran dari Fajar (1 jam uji dipisah, tidak ikut training). Bagian 12.3 dikerjakan sekarang; yang lain menunggu data itu.
+
+### 12.1 Hitung manual vs sistem
+
+Tujuannya menemukan masalah dari angka, bukan dari dugaan (ID tracker pecah, pelayan dikira tamu, piring terlewat).
+
+1. Pilih potongan rekaman baru 10–15 menit yang ramai: ada tamu datang, duduk, makanan datang, pelayan lewat.
+2. Claude menjalankan sistem di potongan itu (`rekam_deteksi.py` sekali, lalu `putar_ulang.py`) dan mencatat per menit: tamu duduk, jumlah orang per meja, jam piring sampai di meja, siapa yang dianggap pelayan.
+3. Risky menghitung manual di potongan yang sama, tanpa melihat hasil sistem dulu.
+4. Bandingkan per menit. Setiap selisih dicari penyebabnya.
+5. Yang diperbaiki hanya penyebab yang terbukti dari perbandingan ini. ReID (BoT-SORT, mengenali ulang orang dari pakaian, tanpa wajah, hanya di memori) baru dicoba kalau ID pecah terbukti membuat angka salah, dan ditanyakan dulu ke Risky karena menyangkut privasi.
+
+### 12.2 Piring
+
+1. Aturan sekarang dipertahankan: piring di meja paling sedikit 3 detik = makanan datang. Piring yang hilang sebentar (sampai 2 detik, misalnya tertutup tangan) tetap dianggap ada.
+2. Piring yang dibawa pelayan tidak dikejar, karena waktu makanan dihitung saat piring sampai di meja.
+3. Dicek 14 Des dengan rekaman yang ada: gold set 12 Juli tidak punya kejadian makanan, gold set Social Monkey hanya 2 dan keduanya belum tertangkap (0 dari 2). Mengubah toleransi dari 2 ke 5 detik tidak mengubah hasil. Sampelnya terlalu kecil untuk menyetel apa pun, jadi piring diuji ulang di 12.1 (jam piring sampai dicatat manual).
+
+### 12.3 Jenis kelamin dan usia (dikerjakan sekarang)
+
+1. Label uji 28 Nov tidak tersimpan lagi (foto dan label dihapus setelah uji), jadi diukur ulang dengan alat baru.
+2. Keputusan Risky 14 Des: label dibuat dari rekaman baru Fajar (bukan 12 Juli), supaya ambang cocok dengan kamera yang dipakai. Rekam 30–40 menit rekaman baru yang ramai dengan `rekam_deteksi.py --demografi`. (Rekaman 12 Juli sudah dibuat, `data/eval/rekaman_12jul_demografi.pkl`, tanpa gambar; boleh dipakai sebagai pembanding.) Yang disimpan hanya peluang gender/usia dan tinggi kotak per orang, tanpa gambar.
+3. `lembar_label.py` membuat checklist foto per orang di luar folder project. Risky memilih laki-laki/perempuan dan dewasa/anak per orang, lalu mengunduh YAML-nya. Folder foto dihapus setelah selesai.
+4. `uji_gender.py` mencoba 45 kombinasi ambang (tinggi badan minimal, jumlah suara, keyakinan). Dipilih kombinasi yang menebak orang paling banyak dengan tebakan benar paling sedikit 80%, lalu dipasang di `configs/detection.yaml`.
+5. Anak (0 dari 7 di uji 28 Nov) tidak bisa diperbaiki dengan ambang. Untuk anak perlu foto anak dari sudut CCTV, lalu training di Colab.
+
+### 12.4 Meja di restoran baru (disetujui 14 Des)
+
+Keputusan lama "meja tidak digambar" diubah sedikit: teknisi memeriksa usulan meja saat pasang. Tiga lapis, dari yang paling cepat:
+
+1. **Saat pasang, sekitar 10 menit per CCTV:** model mencari meja dengan ambang rendah selama beberapa menit. Hasilnya tampil sebagai usulan di editor meja dashboard. Teknisi menghapus yang salah, menarik kotak yang kurang, lalu menyimpan. Tanpa training.
+2. **Hari pertama, otomatis:** tempat tamu sering duduk lama dikumpulkan. Kalau di tempat itu belum ada meja, sistem mengusulkan meja baru di editor. Cara ini juga menangkap meja yang dipindah.
+3. **Kalau tetap kurang, training cepat:** kamera CCTV diam, jadi kotak meja yang sudah dikonfirmasi bisa langsung menjadi label untuk ratusan frame dari kamera itu. Dataset siap dalam hitungan jam, lalu training sekali di Colab.
+4. Diuji di rekaman restoran baru dari Fajar. Target: paling sedikit 9 dari 10 meja benar setelah lapis 1.
+
+### 12.5 PC Windows: yang perlu ditanyakan ke Risky saat PC-nya ada
+
+PC restoran belum dipilih. Untuk Windows, jawaban ini dibutuhkan dulu:
+
+1. Versi Windows (10 atau 11, 64-bit), prosesor (Intel generasi berapa atau AMD), RAM, dan ada kartu grafis NVIDIA atau tidak. Ini menentukan model diubah ke OpenVINO (Intel) atau tetap PyTorch.
+2. Boleh memasang Python 3.12, PHP 8.3 atau lebih baru + Composer, dan MySQL (XAMPP Windows) di PC itu.
+3. Ada akun administrator, untuk auto-start (Task Scheduler) dan izin firewall.
+4. CCTV restoran bisa dijangkau dari PC itu (satu jaringan dengan DVR/NVR, alamat RTSP).
+5. Antivirus yang dipakai selain Windows Defender, karena bisa memblokir `python` atau `php`.
+6. Ada internet saat pemasangan (unduh model dari Drive, pasang paket).
+7. Folder tempat project disimpan, sebaiknya tanpa spasi (misalnya `C:\rcis`).
+
+Setelah itu Claude mengerjakan: ekspor model ke OpenVINO, `run_engine` dan `run_dashboard` versi Windows, auto-start lewat Task Scheduler, lalu uji `demo.py` dan `ambil_data.py` di Windows (issue #5).

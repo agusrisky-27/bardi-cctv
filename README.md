@@ -84,7 +84,7 @@ Semua angka batas bisa diubah di `configs/detection.yaml`.
 
 ## 3. Rencana
 
-Target sampai 31 Desember: `rancangan_ide/TARGET_DESEMBER.md`.
+Target sampai 31 Desember: `rancangan_ide/STATUS.md`.
 
 1. Uji model dan logika di rekaman restoran baru (1 jam uji dipisah, tidak dipakai training), sebelum dan sesudah training.
 2. Siap pasang: auto-start setelah Mac/mini PC menyala, skrip pasang satu perintah, uji 24 jam tanpa henti.

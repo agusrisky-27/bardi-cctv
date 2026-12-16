@@ -1,15 +1,16 @@
 # Pembagian tugas (4 orang)
 
-Pembagian kerja RCIS. Diperbarui 14 Desember 2026 (Atha bergabung, parkiran pindah dari Ryan ke Atha). Pembagian akhir dirapikan lagi menjelang akhir magang. Masing-masing boleh memakai AI agent; agent hanya mengerjakan bagian pemiliknya.
+Pembagian kerja RCIS. Diperbarui 16 Desember 2026 (Ryan ikut parkiran bersama Atha, dapur belum pasti dipakai, Fajar hanya data). Pembagian akhir dirapikan lagi menjelang akhir magang. Masing-masing boleh memakai AI agent; agent hanya mengerjakan bagian pemiliknya.
 
 1. **A**: **Risky** (ITB STIKOM Bali)
-   1. Bagian: **Ruang makan** + fondasi bersama (mesin, database, pengaturan CCTV, dashboard umum) + **model & data makanan** (deteksi piring)
+   1. Bagian: **Ruang makan** CCTV 1 dan 2 (prioritas utama) + fondasi bersama (mesin, database, pengaturan CCTV, dashboard umum) + **model dan data** (orang, piring/makanan, meja, pelayan), termasuk model yang juga dipakai dapur
 2. **B**: **Ryan** (Putu Ryan Raditya, ITB STIKOM Bali)
-   1. Bagian: **Dapur** (logika dan fitur dapur yang tampil di dashboard)
+   1. Bagian: **Fitur dapur** (logika dan tampilan dashboard; model orang dari A) dan **parkiran bersama Atha** (fitur daya tarik restoran, lihat bagian 7)
+   2. Dapur statusnya belum pasti dipakai: data dapur kurang bagus dan ruang makan didahulukan
 3. **C**: **Fajar** (Universitas Bina Nusantara)
-   1. Bagian: **Data**: mencari dan mengambil rekaman, foto, dan label. Tidak menulis kode
+   1. Bagian: **Data**: mengumpulkan rekaman dan foto sesuai permintaan anggota tim. Tidak menulis kode. Label dikerjakan AI agent dan diperiksa A
 4. **D**: **Atha** (Universitas Udayana)
-   1. Bagian: **Parkiran** (kendaraan, slot, parkir penuh, dan corong depan restoran P10)
+   1. Bagian: **Parkiran** (kendaraan, slot, parkir penuh) dan **daya tarik restoran** P10 bersama Ryan
 
 **Laptop baru / belum bisa menjalankan project:** ikuti `MULAI_DI_LAPTOP_BARU.md` dulu (clone, database, `.env`, model, video uji, demo).
 
@@ -60,7 +61,7 @@ Bug di bagian ini dilaporkan ke pemilik bagiannya, tidak ditulis ulang.
 
 ---
 
-## 4. A (Risky): ruang makan + fondasi + model makanan
+## 4. A (Risky): ruang makan + fondasi + model (orang, makanan, meja, pelayan)
 
 File milik A:
 
@@ -79,7 +80,9 @@ Dikerjakan sekarang:
 
 ---
 
-## 5. B (Ryan): dapur
+## 5. B (Ryan): dapur + parkiran bersama Atha
+
+Dapur belum pasti dipakai (data dapur kurang bagus, ruang makan didahulukan). Model orang yang dipakai dapur milik A; Ryan mengerjakan logika dan tampilan fiturnya. Tugas parkiran Ryan ada di bagian 7.
 
 File milik B:
 
@@ -96,18 +99,35 @@ Dikerjakan sekarang:
 
 ## 6. C (Fajar): data
 
+Fajar fokus mengumpulkan data. Anggota tim yang butuh data memberi tahu Fajar apa yang dibutuhkan.
+
 1. **C1. Rekaman restoran baru** (prioritas): ruang makan saat ramai; 1 jam dipisah ke folder `uji`, sisanya untuk training. Catat nama restoran, nomor CCTV, dan jam.
-2. **C2. Rekaman dapur** restoran asli (untuk B) dan **video jalan depan restoran dari samping** (untuk D, fitur P10).
-3. **C3.** Label di Roboflow workspace **RCIS**: meja, piring (`plate_food`), pelayan (`waiter`).
+2. **C2. Rekaman dapur** restoran asli (untuk B) dan **video jalan depan restoran dari samping** (untuk B dan D, fitur P10).
+3. **C3.** Label tidak lagi dikerjakan Fajar: label dikerjakan AI agent (`data/label_agy/FRAME.md`) dan diperiksa A.
 4. **C4.** Video internet hanya boleh untuk dapur dan parkiran. Ruang makan wajib rekaman restoran asli.
 
 Cara menyerahkan: video lewat Google Drive tim (catat sumber dan izin), label lewat Roboflow tim; kabari A nama folder atau project dan versinya.
 
 ---
 
-## 7. D (Atha): parkiran
+## 7. D (Atha) + B (Ryan): parkiran dan daya tarik restoran
 
-File milik D:
+Parkiran tidak hanya menghitung kendaraan, tapi juga mengukur daya tarik restoran bagi orang yang lewat, supaya pemilik restoran mendapat insight (misalnya apakah event atau spanduk membuat lebih banyak orang menoleh dan mampir). Atha dan Ryan mengerjakannya bersama; sebelum mulai, sepakati siapa memegang file mana (satu file satu orang per PR) supaya tidak bentrok di git.
+
+Isi fitur daya tarik restoran (P10) yang diusulkan, dari data lewat, menoleh, melambat, dan masuk:
+
+1. Jumlah yang lewat per jam dan per hari (seberapa ramai jalan depan).
+2. Persen yang menoleh ke restoran (pengendara motor dan pejalan kaki; pengemudi mobil tidak terlihat).
+3. Persen yang melambat di depan restoran (tanda tertarik).
+4. Persen yang mampir: dari yang lewat, berapa yang masuk parkiran.
+5. Corong per hari, misalnya 1.000 lewat, 120 menoleh, 40 melambat, 15 mampir.
+6. Perbandingan hari event atau promo dengan hari biasa: pemilik menandai tanggal event di dashboard, sistem menunjukkan naik atau turun berapa persen.
+7. Uji spanduk atau papan nama: persen menoleh sebelum dan sesudah dipasang.
+8. Jam terbaik: jam paling ramai lewat dibandingkan jam paling banyak mampir, sebagai saran jam promo.
+
+Batasan: plat nomor dan wajah tidak dibaca; malam hari dan helm membuat menoleh sulit terbaca; kamera harus melihat jalan dari samping; belum diuji dengan video jalan asli (minta ke Fajar).
+
+File milik D (dan B untuk bagian P10 yang disepakati):
 
 1. `src/rcis/parking.py`, `src/rcis/passerby.py`, `tests/unit/test_parking.py`, `tests/unit/test_passerby.py`
 2. `configs/demo_parkiran*.yaml`, bagian parkiran di `configs/detection.yaml`

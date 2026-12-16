@@ -6,9 +6,8 @@ Diperbarui 14 Des 2026 (tim 4 orang: `rancangan_ide/PEMBAGIAN_TUGAS.md`). Sejak 
 
 ## Baca dulu (urut)
 1. `CLAUDE.md`: aturan wajib, struktur, logika, perintah. Aturan di sana berlaku penuh.
-2. `rancangan_ide/STATUS_PROJECT.md`: posisi project terbaru.
-3. `rancangan_ide/TARGET_DESEMBER.md`: rencana harian dan target mingguan sampai 31 Des.
-4. `rancangan_ide/LANDASAN_TEORI.md`: teori + sumber terverifikasi + bukti angka (untuk laporan magang).
+2. `rancangan_ide/STATUS.md`: posisi project terbaru dan target sampai 31 Des.
+3. `rancangan_ide/LANDASAN_TEORI.md`: teori + sumber terverifikasi + bukti angka (untuk laporan magang).
 5. Skill project di `.agents/skills/` (agy membacanya otomatis): `rcis-lanjutan` untuk memulai, lalu skill sesuai tugas.
 
 Balas dalam Bahasa Indonesia sederhana (skill `rcis-jawaban-jelas`).
@@ -44,7 +43,7 @@ Tujuan: fitur D3 (piring menunggu di meja saji) bisa diuji dan dibuka.
 2. Salin video ke `data/videos/dapur/<nama_restoran>/` (gitignored). Jangan pernah memasukkannya ke git. Mac: salin kecil-kecil dan cek panas (`pmset -g therm`).
 3. Cek isi: apakah meja saji (pass) terlihat? Kalau tidak terlihat, D3 tidak bisa. Laporkan ke user sebelum lanjut.
 4. Ambil frame: `python scripts/sample_frames.py data/videos/dapur/<folder>` (frame mirip dilewati), hasilnya di `data/frames/<folder>/`.
-5. Unggah ke Roboflow privat `riskynotrisk/dapur-cctv` (kunci `ROBOFLOW_API_KEY`). Tunjukkan jumlah dan contoh ke user dulu, tunggu setuju. Tanpa dobel (cek `rancangan_ide/UNGGAH_ROBOFLOW.md`).
+5. Unggah ke Roboflow privat `riskynotrisk/dapur-cctv` (kunci `ROBOFLOW_API_KEY`). Tunjukkan jumlah dan contoh ke user dulu, tunggu setuju. Tanpa dobel (cek `rancangan_ide/DATA.md` bagian 3).
 6. Label `plate_food` (piring berisi) + `alat_masak` (wajan/panci/baskom). **Audit wajib**: 20+ frame acak, objek yang tidak dilabel = dataset belum layak.
 7. Buat versi dataset, lalu user men-training di Kaggle (`colab/train_kitchen_and_table_state_kaggle.ipynb`, `MODEL="dapur"`). Dilarang training di laptop.
 8. Pasang `models/kitchen_detector.pt`. Ekspor CoreML hanya di Mac (perintah di `CLAUDE.md`).
@@ -65,4 +64,4 @@ Minta contoh CSV pesanan POS dari kantor (nomor meja, jam pesan, jumlah tamu). U
 - Tablet layar staf: perlu atau tidak (`~/Documents/RANCANGAN_RCIS/RANCANGAN_DAPUR_POS.md` (arsip di luar repo, hanya di Mac Risky) bagian 5).
 
 ## Selesai kerja
-Commit kecil per perubahan, tanpa melewati hook. Push hanya bila user minta. Catat di `DOKUMENTATION.md`. Bila status besar berubah, perbarui `rancangan_ide/STATUS_PROJECT.md` dan file ini.
+Commit kecil per perubahan, tanpa melewati hook. Push hanya bila user minta. Catat di `DOKUMENTATION.md`. Bila status besar berubah, perbarui `rancangan_ide/STATUS.md` dan file ini.

@@ -30,4 +30,4 @@ Ubah skema = 3 tempat sekaligus: migrasi baru `dashboard/database/migrations/`, 
 - Jangan menjalankan demo/test berulang kalau user hanya bertanya.
 
 ## Setelah selesai
-Commit kecil per perubahan (pesan jelas, tanpa melewati hook); push hanya kalau user minta. Catat di `DOKUMENTATION.md`; kalau status besar berubah, perbarui `rancangan_ide/STATUS_PROJECT.md`.
+Commit kecil per perubahan (pesan jelas, tanpa melewati hook); push hanya kalau user minta. Catat di `DOKUMENTATION.md`; kalau status besar berubah, perbarui `rancangan_ide/STATUS.md`.

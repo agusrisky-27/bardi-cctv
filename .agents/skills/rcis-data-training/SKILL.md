@@ -14,7 +14,7 @@ Alur: video CCTV -> frame -> Roboflow (privat) -> label -> AUDIT -> versi datase
 - Training TIDAK PERNAH di laptop. Hanya notebook `colab/*.ipynb` di Kaggle/Colab, dijalankan user.
 - Rekaman Baba Bistro 12 Juli tidak pernah masuk training (data uji). Validasi restoran tetap Baba Bistro A5 15 Juli supaya model baru bisa dibandingkan.
 - Frame/video berwajah hanya Roboflow privat / Drive privat / lokal (`data/`, gitignored). Kunci API hanya dari `.env` (`ROBOFLOW_API_KEY` workspace `riskynotrisk` untuk training, `ROBOFLOW_API_KEY_TIM` workspace tim `rcis`), tidak pernah dicetak.
-- Sebelum mengunggah: cek `rancangan_ide/UNGGAH_ROBOFLOW.md` (yang sudah terunggah) supaya tidak dobel; tampilkan jumlah gambar dulu, tunggu persetujuan.
+- Sebelum mengunggah: cek `rancangan_ide/DATA.md` bagian 3 (yang sudah terunggah) supaya tidak dobel; tampilkan jumlah gambar dulu, tunggu persetujuan.
 
 ## 1. Ambil frame
 - Klip DVR (`chNN_YYYYMMDDhhmmss.mp4`): `python scripts/sample_frames.py FOLDER --per-clip 2 [--prelabel]` -> `data/frames/<folder>/` (frame mirip dibuang, label awal dari model restoran).
@@ -43,4 +43,4 @@ Label dari tebakan model melewatkan objek yang tidak pernah ditebak model -> dat
 1. `best.pt` -> simpan model lama ke `models/backup/<nama>_<tanggal>.*`.
 2. Bandingkan dengan model lama di data uji yang sama (klip 12 Juli / frame A5 15 Jul): meja dikenali, piring per objek berlabel, pelayan vs tamu. Pakai skill `rcis-uji-akurasi`.
 3. Pasang hanya kalau lebih baik. Mac: ekspor CoreML (perintah di `CLAUDE.md` bagian "Ekspor ulang CoreML", venv `/tmp/cml`). Windows: cukup `.pt`.
-4. Catat hasil + angka di `DOKUMENTATION.md` dan `rancangan_ide/STATUS_PROJECT.md`.
+4. Catat hasil + angka di `DOKUMENTATION.md` dan `rancangan_ide/STATUS.md`.

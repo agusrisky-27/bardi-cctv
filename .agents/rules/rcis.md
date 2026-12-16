@@ -1,6 +1,6 @@
 # Aturan project RCIS untuk agen (Antigravity / agy)
 
-Sumber kebenaran project: `CLAUDE.md` (aturan, struktur, logika, perintah), `rancangan_ide/STATUS_PROJECT.md` (posisi terbaru), dan `AGY.md` (tugas berikutnya). Bot Telegram: `rancangan_ide/PANDUAN_DASHBOARD.md` bagian 5. Rencana Desember: `rancangan_ide/TARGET_DESEMBER.md`. Teori + daftar pustaka laporan: `rancangan_ide/LANDASAN_TEORI.md`. **Hemat kuota:** di awal sesi cukup baca `AGY.md`. File lain (`CLAUDE.md` 41 KB, `STATUS_PROJECT.md`, `data/riwayat/ringkasan_agy.md`, rancangan) jangan dibaca utuh: cari dulu bagian yang dibutuhkan tugas (grep), lalu baca bagian itu saja. Jangan pernah membaca file riwayat `.jsonl`. Kalau dokumen dan kode berbeda, percayai kode lalu laporkan perbedaannya.
+Sumber kebenaran project: `CLAUDE.md` (aturan, struktur, logika, perintah), `rancangan_ide/STATUS.md` (posisi terbaru), dan `AGY.md` (tugas berikutnya). Bot Telegram: `rancangan_ide/PANDUAN_DASHBOARD.md` bagian 5. Rencana Desember: `rancangan_ide/STATUS.md`. Teori + daftar pustaka laporan: `rancangan_ide/LANDASAN_TEORI.md`. **Hemat kuota:** di awal sesi cukup baca `AGY.md`. File lain (`CLAUDE.md` 41 KB, `STATUS.md`, `data/riwayat/ringkasan_agy.md`, rancangan) jangan dibaca utuh: cari dulu bagian yang dibutuhkan tugas (grep), lalu baca bagian itu saja. Jangan pernah membaca file riwayat `.jsonl`. Kalau dokumen dan kode berbeda, percayai kode lalu laporkan perbedaannya.
 
 Wajib (ringkas dari `CLAUDE.md`):
 1. Jangan pernah training model di laptop (Mac maupun Windows tanpa GPU). Training hanya lewat notebook `colab/` di Kaggle/Colab.
@@ -16,5 +16,5 @@ Tim 4 orang (14 Des): A Risky (ruang makan + fondasi, `main`), B Ryan (dapur, `f
 
 Mulai sesi dengan skill `rcis-lanjutan`. Pilih skill project sesuai tugas: `rcis-kamera-cctv`, `rcis-data-training`, `rcis-riset`, `rcis-uji-akurasi`, `rcis-jalankan-dan-test`, dan selalu `rcis-jawaban-jelas` untuk cara menulis jawaban.
 
-File `.md` untuk dibaca manusia (user, mentor, tim) ditulis seperti `rancangan_ide/PANDUAN_DASHBOARD.md`: judul bagian bernomor, daftar bernomor 1, 2, 3, kalimat sederhana, tanpa tabel (keputusan user 3 Des). File untuk agent (CLAUDE.md, AGY.md, `.agents/`, `UNGGAH_ROBOFLOW.md`) boleh bertabel.
+File `.md` untuk dibaca manusia (user, mentor, tim) ditulis seperti `rancangan_ide/PANDUAN_DASHBOARD.md`: judul bagian bernomor, daftar bernomor 1, 2, 3, kalimat sederhana, tanpa tabel (keputusan user 3 Des). File untuk agent (CLAUDE.md, AGY.md, `.agents/`, `DATA.md` bagian 3) boleh bertabel.
 - Dashboard: Tailwind 4 + Alpine tanpa Vite. Setelah mengubah kelas di Blade jalankan `cd dashboard && npm run css` dan commit `public/css/app.css` (PC restoran tidak butuh Node).

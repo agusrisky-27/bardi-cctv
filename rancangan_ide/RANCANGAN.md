@@ -6,8 +6,8 @@ Dokumen terkait (semua di folder `rancangan_ide/`, kecuali CLAUDE.md):
 
 1. `FITUR.md`: satu-satunya daftar fitur: cara memilih fitur per CCTV, semua fitur per lokasi, dan statusnya.
 2. `DATA.md`: video dan data yang dicari tim data, dataset siap training (usia, parkiran), dan video YouTube untuk uji.
-3. `ALAT_DAN_BAHAN.md`: alat yang perlu dibeli, harga, dan perkiraan biaya.
-4. `PEMBAGIAN_TUGAS.md`: pembagian kerja 3 orang (2 build, 1 data).
+3. `PASANG_DI_RESTORAN.md`: alat yang perlu dibeli, harga, perkiraan biaya, dan langkah pasang di restoran.
+4. `PEMBAGIAN_TUGAS.md`: pembagian kerja 4 orang (ruang makan + model, dapur, parkiran, data).
 5. `CLAUDE.md` (folder utama): aturan wajib untuk AI agent.
 
 ---
@@ -180,7 +180,7 @@ Soal training per restoran:
 
 ## 13. Perangkat dan biaya
 
-Daftar kamera, mini PC, harga, dan perkiraan biaya ada di `ALAT_DAN_BAHAN.md`.
+Daftar kamera, mini PC, harga, dan perkiraan biaya ada di `PASANG_DI_RESTORAN.md`.
 
 ---
 

@@ -105,7 +105,7 @@ data/unduhan_deteksi/
 # Chat history saved by the PreCompact hook (scripts/simpan_riwayat.py): may hold pasted secrets
 data/riwayat/
 
-# catatan file yang sudah diunggah ke Roboflow (rancangan_ide/UNGGAH_ROBOFLOW.md)
+# catatan file yang sudah diunggah ke Roboflow (rancangan_ide/DATA.md bagian 3)
 data/unggahan_roboflow/
 
 # PEKERJAAN.md B9: gold set + detection recordings (guest positions), never in git

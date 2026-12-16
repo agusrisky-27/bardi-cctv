@@ -1,6 +1,6 @@
 # CLAUDE.md: konteks project RCIS untuk Claude
 
-Ringkas sengaja (12 Des: dari 49 KB, dibaca tiap pesan). Versi lengkap lama: `~/Documents/RANCANGAN_RCIS/CLAUDE_lengkap_2026-12-12.md` dan riwayat git. Riwayat harian: `DOKUMENTATION.md`. Posisi project + bukti angka: `rancangan_ide/STATUS_PROJECT.md`. Target sampai 31 Des: `rancangan_ide/TARGET_DESEMBER.md`. Baca dokumen lain hanya bila tugasnya menyentuh topik itu.
+Ringkas sengaja (12 Des: dari 49 KB, dibaca tiap pesan). Versi lengkap lama: `~/Documents/RANCANGAN_RCIS/CLAUDE_lengkap_2026-12-12.md` dan riwayat git. Riwayat harian: `DOKUMENTATION.md`. Posisi project + bukti angka + target sampai 31 Des: `rancangan_ide/STATUS.md`. Baca dokumen lain hanya bila tugasnya menyentuh topik itu.
 
 | Dokumen (`rancangan_ide/`) | Isi |
 |---|---|
@@ -8,9 +8,9 @@ Ringkas sengaja (12 Des: dari 49 KB, dibaca tiap pesan). Versi lengkap lama: `~/
 | `FITUR.md` | satu-satunya daftar fitur (kode R/D/P), status, tampil di mana |
 | `PARAMETER.md` | semua angka batas + parameter training |
 | `PEKERJAAN.md` | daftar kerja agen, alat ukur gold set |
-| `DATA.md` | data dicari tim, dataset, permintaan rekaman |
-| `PENANDA_PELAYAN.md` | rompi warna (`--staff-marker`), hasil uji |
-| `RESTORAN_BARU.md`, `MULAI_DI_LAPTOP_BARU.md`, `PANDUAN_DASHBOARD.md`, `UNGGAH_ROBOFLOW.md` (+ rekaman HDD 14 Des: folder, aturan label, set uji 20 Jul), `ALAT_DAN_BAHAN.md`, `PEMBAGIAN_TUGAS.md`, `LANDASAN_TEORI.md`, `ANALISIS_9_CASE.md` | pasang, setup, panduan pengguna/bot, Roboflow, biaya, tim, teori laporan magang, 9 case |
+| `DATA.md` | data dicari tim, dataset, permintaan rekaman; bagian 3 = Roboflow + rekaman HDD 14 Des (folder, aturan label, set uji 20 Jul) |
+| `PASANG_DI_RESTORAN.md` | pasang di restoran: alat + biaya, meja, pelayan, rompi warna (`--staff-marker`), ukur sebelum buka fitur |
+| `MULAI_DI_LAPTOP_BARU.md`, `PANDUAN_DASHBOARD.md`, `PEMBAGIAN_TUGAS.md`, `LANDASAN_TEORI.md` | setup, panduan pengguna/bot, tim, teori laporan magang |
 
 Folder utama hanya `README.md`, `CLAUDE.md`, `AGY.md`, `DOKUMENTATION.md`. `.md` baru boleh di `rancangan_ide/` (beri tahu user namanya). `.md` untuk manusia: gaya `PANDUAN_DASHBOARD.md` (bagian bernomor, daftar bernomor, kalimat sederhana, tanpa tabel). File agen (ini, `AGY.md`, `.agents/`) boleh bertabel. Agen Antigravity: `.agents/rules/rcis.md` + `.agents/skills/` (perbarui bersama bila aturan berubah).
 
@@ -120,7 +120,7 @@ Di zsh, panggil `mysql` lewat fungsi. macOS tidak punya `timeout`.
 
 ## Keputusan (jangan dibuka ulang tanpa alasan baru)
 
-1. Meja dari model hasil training (bukan COCO); area grid otomatis. Sejak 14 Des (rencana, belum dibangun): di restoran baru model memberi usulan meja yang dikonfirmasi teknisi di editor (`TARGET_DESEMBER.md` 5.4).
+1. Meja dari model hasil training (bukan COCO); area grid otomatis. Sejak 14 Des (rencana, belum dibangun): di restoran baru model memberi usulan meja yang dikonfirmasi teknisi di editor (`STATUS.md` 12.4).
 2. Jumlah orang per meja: 1 orang / 2 orang / 3 orang atau lebih (istilah "rombongan" tidak dipakai lagi sejak 14 Des); label hubungan ditolak.
 3. Pintu digambar sekali. Ruang makan demo: hanya rekaman asli Baba Bistro / Social Monkey.
 4. Model umum (orang, piring, meja) + model khusus per restoran (staf, file zona, ambang per CCTV).

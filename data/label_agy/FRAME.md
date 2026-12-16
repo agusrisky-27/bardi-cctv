@@ -116,7 +116,7 @@ Kotak P mengikuti benda (gelas sendiri, piring sendiri), bukan satu kotak besar 
 Label lama Roboflow tidak memberi kotak ke meja jauh. Akibatnya model belajar meja itu "bukan meja". Aturan:
 - Setiap meja yang permukaannya terlihat (ada tamu atau kosong) diberi kotak `T` lewat `add`, termasuk meja jauh. Kotak = permukaan meja saja, seperti kotak biru yang sudah ada.
 - Meja tertutup orang lebih dari separuh atau terlalu gelap untuk ditentukan tepinya → jangan diberi kotak.
-- **A5 (kamera ch05, "Floor2-Stair")**: wajib cek dua daerah: (1) ruang belakang yang terlihat lewat lengkungan pintu (kira-kira x 900–1230, y 80–340), (2) lorong kanan berlampu gantung di balik pilar (kira-kira x 1290–1600, y 80–650). Meja panjang di lorong biasanya dipakai tamu.
+- **A5 (kamera ch05, "Floor2-Stair")**: wajib cek dua daerah: (1) ruang belakang yang terlihat lewat lengkungan pintu (kira-kira x 900–1230, y 80–340), (2) lorong kanan berlampu gantung di balik pilar (kira-kira x 1290–1600, y 80–650). Meja panjang di lorong biasanya dipakai tamu. Posisi tetap (skala 1600×900, sesuaikan ke tepi yang terlihat): ruang belakang 985,188,1058,218 dan 964,205,1045,244; lorong dekat 1378,296,1468,410; lorong jauh 1344,224,1405,296.
 - Makanan/minuman di meja-meja itu ikut diberi `P` bila terlihat jelas (perbesar dengan `zoom.py`).
 
 ### 4.5 Tugas tambahan: lengkapi meja A5 (`tambah.py`, 62 frame Risky + Fajar)

@@ -65,6 +65,7 @@ Kotak meja (`table`, sumber `r`) tidak ditampilkan di daftar dan tidak perlu diu
 | `add` | kotak baru yang tidak ada kandidatnya: `["W"|"P"|"T", x1, y1, x2, y2]` skala 1600×900 |
 | `ragu` | `true` bila ada orang/benda yang tidak yakin (frame akan dicek manusia) |
 | `catatan` | opsional, teks singkat alasan ragu |
+| `buang` | diisi Claude saja: `true` = frame tidak dipakai training (mis. lensa tertutup). Daftar di `data/label_agy/buang.txt`. Skrip ekspor training wajib melewatinya |
 
 Contoh nyata (A5, 6 Juli 19:25):
 `'{"drop":[],"W":[9,10,11,12],"P":[24,30],"add":[["P",807,272,864,303]],"ragu":false}'`

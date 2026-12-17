@@ -128,7 +128,7 @@ class ModelsConfig(BaseModel):
     food_conf: float = Field(default=0.20, ge=0.0, le=1.0)  # plates only: on-table plates often score 0.15-0.35
     waiter_conf: float = Field(default=0.50, ge=0.0, le=1.0)  # waiters only: a dressed guest scored 0.38-0.46
     restaurant_every_n: int = Field(default=3, ge=1)  # run every Nth processed frame
-    food_classes: List[str] = Field(default_factory=lambda: ["plate_food"])
+    food_classes: List[str] = Field(default_factory=lambda: ["plate_food", "makanan", "minuman"])
     waiter_classes: List[str] = Field(default_factory=lambda: ["waiter"])
     table_classes: List[str] = Field(default_factory=lambda: ["table"])
     gender_path: str = "models/gender_classifier.mlpackage"
@@ -138,10 +138,10 @@ class ModelsConfig(BaseModel):
     gender_min_votes: int = Field(default=5, ge=1)
     gender_min_confidence: float = Field(default=0.65, ge=0.0, le=1.0)
     gender_max_history: int = Field(default=30, ge=1)
-    # Age group (anak / dewasa; the model's lansia is added to dewasa, gender.AGE_MERGE), colab/train_age_classifier.ipynb; voting uses the gender_* limits above
+    # Age group (anak / dewasa; the model's lansia is added to dewasa, gender.AGE_MERGE), training/colab/train_age_classifier.ipynb; voting uses the gender_* limits above
     age_path: str = "models/age_classifier.mlpackage"
     age_input_size: int = Field(default=128, ge=32)
-    # Staff vs guest per track (staf / tamu), colab/train_staff_classifier*.ipynb (PEKERJAAN.md T2.2). Missing = off,
+    # Staff vs guest per track (staf / tamu), training/*/train_staff_classifier*.ipynb (PEKERJAAN.md T2.2). Missing = off,
     # the waiter-box rules alone decide. Voting uses the gender_* limits above; thresholds in analytics.STAFF_VOTE_*
     staff_path: str = "models/staff_classifier.mlpackage"
     staff_input_size: int = Field(default=128, ge=32)

@@ -17,7 +17,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from rcis.config.settings import load_dotenv  # noqa: E402
 
-DATASETS = [  # same list as colab/train_restaurant_detector.ipynb
+DATASETS = [  # same list as training/colab/train_restaurant_detector.ipynb
     ("akash-tt3fk", "ramada-bytez"),
     ("insper-erh3j", "restaurant-tables-ymr9k"),
 ]

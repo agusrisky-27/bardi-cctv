@@ -20,7 +20,7 @@ Pembagian kerja RCIS. Diperbarui 16 Desember 2026 (Ryan ikut parkiran bersama At
 
 ## 1. Aturan kerja dan alur git
 
-1. Semua aturan `CLAUDE.md` berlaku: tidak ada training di Mac (training lewat notebook `colab/` di Colab/Kaggle), privasi, isi `.env` rahasia, logika baru wajib test dulu (TDD), ubah skema di 3 tempat, commit tanpa `Co-Authored-By` dan tanpa `--no-verify`.
+1. Semua aturan `CLAUDE.md` berlaku: tidak ada training di Mac (training lewat notebook `training/` di Colab/Kaggle), privasi, isi `.env` rahasia, logika baru wajib test dulu (TDD), ubah skema di 3 tempat, commit tanpa `Co-Authored-By` dan tanpa `--no-verify`.
 2. Repo: GitHub `agusrisky-27/bardi-cctv` (publik: jangan pernah commit video, frame, foto CCTV, atau data tamu).
    1. **A (Risky) bekerja di `main`.** `main` = versi yang sudah diperiksa.
    2. **B (Ryan) bekerja di branch `fitur/dapur`**, **D (Atha) di branch `fitur/parkiran`**. Buat dari `main` terbaru (`git switch main && git pull && git switch -c fitur/parkiran`), dan `git merge main` ke branch sebelum mulai tugas baru.
@@ -69,7 +69,7 @@ File milik A:
 2. `configs/detection.yaml` (bagian umum dan ruang makan), `configs/zones*.yaml`, `configs/demo_ruang_makan*.yaml`
 3. `tests/unit/` selain `test_kitchen.py`, `test_parking.py`, `test_passerby.py`; `tests/memdb.py`
 4. migrasi baru, `dashboard/database/rcis.sql`, Beranda bagian ruang makan, Laporan, kode `R*` dan `U*` di `dashboard/config/rcis.php`
-5. `colab/` selain bagian dapur dan parkir
+5. `training/` selain bagian dapur dan parkir
 6. `scripts/` (kecuali yang khusus dapur/parkiran)
 
 Dikerjakan sekarang:
@@ -88,7 +88,7 @@ File milik B:
 
 1. `src/rcis/kitchen.py`, `tests/unit/test_kitchen.py`
 2. bagian dapur di Beranda (`dashboard.blade.php`) dan kode `D*` di `dashboard/config/rcis.php`
-3. `colab/train_kitchen_and_table_state*.ipynb` bagian dapur
+3. `training/*/train_kitchen_and_table_state*.ipynb` bagian dapur
 
 Dikerjakan sekarang:
 
@@ -132,7 +132,7 @@ File milik D (dan B untuk bagian P10 yang disepakati):
 1. `src/rcis/parking.py`, `src/rcis/passerby.py`, `tests/unit/test_parking.py`, `tests/unit/test_passerby.py`
 2. `configs/demo_parkiran*.yaml`, bagian parkiran di `configs/detection.yaml`
 3. bagian parkiran di Beranda (`dashboard.blade.php`) dan kode `P*` di `dashboard/config/rcis.php`
-4. `colab/train_kitchen_and_table_state*.ipynb` bagian `MODEL = "parkir"`
+4. `training/*/train_kitchen_and_table_state*.ipynb` bagian `MODEL = "parkir"`
 
 Titik awal: CCTV parkiran jalan lewat `--camera N` (lokasi parkiran dipilih di dashboard) dan menulis `live_status` baris N. Demo: `bash scripts/uji.sh demo` (CCTV 4 = parkiran). Garis gerbang, slot, dan garis jalan (`jalan*`) digambar dengan `python scripts/draw_zones.py --source rtsp --camera N`. Kendaraan memakai YOLO COCO bawaan (mobil, motor, bus, truk; sepeda dibuang).
 

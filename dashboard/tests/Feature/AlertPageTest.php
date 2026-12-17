@@ -29,7 +29,7 @@ class AlertPageTest extends TestCase
         $staff = User::factory()->create(['role' => 'petugas']);
         $this->actingAs($staff)->get('/')->assertSee(route('alerts'), false);
         $this->actingAs($staff)->get('/peringatan')->assertOk()
-            ->assertSee($this->row('Makanan terlambat'), false)->assertSee('Meja 3')
+            ->assertSee($this->row('Pesanan terlambat'), false)->assertSee('Meja 3')
             ->assertDontSee($this->row('Di luar jam buka'), false);  // 3 days ago is outside "hari ini"
         $this->actingAs($staff)->get('/peringatan?range=7d')->assertSee($this->row('Di luar jam buka'), false)->assertSee('2 peringatan');
     }
@@ -40,8 +40,8 @@ class AlertPageTest extends TestCase
         $this->alert('kitchen_empty', null, $now, 2);
         $this->alert('food_late', 'meja_1', $now, 1);
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/peringatan?cam=2')->assertSee($this->row('Dapur kosong'), false)->assertDontSee($this->row('Makanan terlambat'), false);
-        $this->actingAs($user)->get('/peringatan?type=food_late')->assertSee($this->row('Makanan terlambat'), false)->assertDontSee($this->row('Dapur kosong'), false);
+        $this->actingAs($user)->get('/peringatan?cam=2')->assertSee($this->row('Dapur kosong'), false)->assertDontSee($this->row('Pesanan terlambat'), false);
+        $this->actingAs($user)->get('/peringatan?type=food_late')->assertSee($this->row('Pesanan terlambat'), false)->assertDontSee($this->row('Dapur kosong'), false);
         $this->actingAs($user)->get('/peringatan?range=yesterday')->assertSee('Tidak ada peringatan pada rentang ini');
     }
 

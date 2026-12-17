@@ -11,7 +11,7 @@ description: >-
 Alur: video CCTV -> frame -> Roboflow (privat) -> label -> AUDIT -> versi dataset -> notebook Kaggle (user) -> best.pt -> bandingkan dengan model lama -> pasang hanya kalau lebih baik.
 
 ## Aturan keras
-- Training TIDAK PERNAH di laptop. Hanya notebook `colab/*.ipynb` di Kaggle/Colab, dijalankan user.
+- Training TIDAK PERNAH di laptop. Hanya notebook `training/*/*.ipynb` di Kaggle/Colab, dijalankan user.
 - Rekaman Baba Bistro 12 Juli tidak pernah masuk training (data uji). Validasi restoran tetap Baba Bistro A5 15 Juli supaya model baru bisa dibandingkan.
 - Frame/video berwajah hanya Roboflow privat / Drive privat / lokal (`data/`, gitignored). Kunci API hanya dari `.env` (`ROBOFLOW_API_KEY` workspace `riskynotrisk` untuk training, `ROBOFLOW_API_KEY_TIM` workspace tim `rcis`), tidak pernah dicetak.
 - Sebelum mengunggah: cek `rancangan_ide/DATA.md` bagian 3 (yang sudah terunggah) supaya tidak dobel; tampilkan jumlah gambar dulu, tunggu persetujuan.
@@ -32,10 +32,10 @@ Label dari tebakan model melewatkan objek yang tidak pernah ditebak model -> dat
 
 ## 4. Roboflow
 - API: unggah `POST https://api.roboflow.com/dataset/<project>/upload` (param `name`, `split`, `batch`), label `POST .../annotate/<image_id>` berisi VOC XML (`overwrite=true` untuk menimpa), cari id `POST https://api.roboflow.com/<ws>/<project>/search` (`in_dataset` true DAN false), versi `POST https://api.roboflow.com/<ws>/<project>/generate` dengan pengaturan sama: auto-orient, flip horizontal, brightness ±20%, 3 salinan. Statistik project telat ±1 menit.
-- Setelah versi baru: kunci notebook `PIN = {"object-direction-4hzkg": N}` di `colab/train_restaurant_detector.ipynb` dan `_kaggle.ipynb`.
+- Setelah versi baru: kunci notebook `PIN = {"object-direction-4hzkg": N}` di `training/colab/train_restaurant_detector.ipynb` dan `_kaggle.ipynb`.
 
 ## 5. Training (user di Kaggle)
-- Notebook: restoran `colab/train_restaurant_detector_kaggle.ipynb`; dapur/meja/parkir/orang `colab/train_kitchen_and_table_state_kaggle.ipynb` (`MODEL = "dapur" | "meja" | "parkir" | "orang"`); usia `train_age_classifier_kaggle.ipynb`; makanan `train_food_detector_kaggle.ipynb`.
+- Notebook: restoran `training/kaggle/train_restaurant_detector_kaggle.ipynb`; dapur/meja/parkir/orang `training/kaggle/train_kitchen_and_table_state_kaggle.ipynb` (`MODEL = "dapur" | "meja" | "parkir" | "orang"`); usia `train_age_classifier_kaggle.ipynb`; makanan `train_food_detector_kaggle.ipynb`.
 - Kaggle: GPU on, Add-ons > Secrets: label `ROBOFLOW_API_KEY` (kunci workspace `riskynotrisk`), dicentang untuk notebook. Save Version (Run All). Cek log "versi N".
 - Training sekali dan tegas (960 px, epoch sesuai notebook); jangan berputar v1->v2->v3 tanpa data baru.
 

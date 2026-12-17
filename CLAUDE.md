@@ -22,7 +22,7 @@ Lokasi per CCTV (dipilih di dashboard): ruang makan (tamu duduk, meja, makanan, 
 
 ## Aturan wajib
 
-1. **Dilarang training model apa pun di Mac**, walau 1 epoch. Training hanya notebook `colab/` (Colab/Kaggle) yang dijalankan user. Ekspor CoreML boleh (venv `/tmp/cml`, lihat Perintah).
+1. **Dilarang training model apa pun di Mac**, walau 1 epoch. Training hanya notebook `training/` (Colab/Kaggle) yang dijalankan user. Ekspor CoreML boleh (venv `/tmp/cml`, lihat Perintah).
 2. **Privasi:** tanpa face recognition / identifikasi individu, crop orang tidak disimpan ke disk, foto alert diburamkan. Usia + jenis kelamin boleh per kunjungan/sesi meja (sejak 20 Nov). Jangan menebak hubungan (keluarga, pasangan).
 3. **Repo GitHub publik:** jangan pernah commit video, frame, potongan orang, rekaman `data/eval/`, atau zip data tamu (12 Des: agy pernah push foto CCTV asli di `pengujian/`). Cek `git status` sebelum commit; data tamu hanya lokal / Drive tim / Roboflow private.
 4. **Rahasia:** jangan tampilkan isi `.env` / `dashboard/.env`. Cek nilai sebagai `(terisi)`/`(KOSONG)`. `RCIS_RTSP_URL` berisi password: cetak host:port saja. Password ke `mysqldump` lewat env `MYSQL_PWD`.
@@ -50,7 +50,7 @@ Lokasi per CCTV (dipilih di dashboard): ruang makan (tamu duduk, meja, makanan, 
 | `configs/detection.yaml` | semua angka batas. Zona: `configs/zones.yaml` (CCTV 1), `zones_cctvN.yaml`; demo: `configs/demo_*.yaml` |
 | `scripts/` | `uji.sh` (demo/video/kamera), `demo.py`, `run_engine.sh`, `run_dashboard.sh`, `autostart.sh` (launchd), `bersihkan.sh`, `draw_zones.py`, `ambil_data.py`, `sample_frames.py`, `cari_kamera.py`, `inspect_camera.py`, `simpan_riwayat.py` (hook PreCompact) |
 | `dashboard/` | Laravel 13 (PHP 8.5 Homebrew). `StatsService` (agregasi), `DashboardController` (Beranda tab CCTV), `CameraController` (lokasi, fitur, meja), Laporan (`report.blade.php`, PDF, Excel), `AlertController` (Peringatan), `TelegramBot` + `php artisan rcis:bot`. Fitur di `config/rcis.php` (`ready`/`trial`). Beranda per lokasi `/beranda/{ruang-makan,dapur,parkiran}`. Tampilan: Tailwind 4 + Alpine tanpa Vite; ubah kelas di Blade → `cd dashboard && npm run css`, commit `public/css/app.css` (PC restoran tanpa Node) |
-| `colab/` | notebook training: restoran, orang (`train_person_detector*`), staf (`train_staff_classifier*`, `train_staff_dari_video`), umum restoran, meja, dapur/meja/parkir, gender, usia |
+| `training/` | notebook training (`colab/` untuk Google Colab, `kaggle/` untuk Kaggle): restoran, orang (`train_person_detector*`), staf (`train_staff_classifier*`, `train_staff_dari_video`), umum restoran, meja, dapur/meja/parkir, gender, usia |
 
 ## Logika inti (angka di `configs/detection.yaml`, lengkap di `PARAMETER.md`)
 

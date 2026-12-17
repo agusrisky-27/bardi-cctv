@@ -152,8 +152,8 @@ D3/D4/D5 (piring di meja saji) dihapus 6 Des (keputusan Risky): arsip `~/Documen
    2. Status: Opsional, bawaan tetap YOLO COCO
 8. **Klasifikasi staf (pelayan vs tamu)**: `models/staff_classifier.pt` + CoreML `models/staff_classifier.mlpackage` (128, FP16)
    1. Hasil: Training awal di Colab (40 epoch): akurasi validasi top-1 0,941. Uji CoreML vs `.pt` di 19 potongan orang A5 12 Jul (di memori): label sama 19/19, selisih P(staf) maks 0,007. Mesin memuat CoreML (opsional: tanpa file = aturan lama persis). Angka per restoran (Baba Bistro / Social Monkey) dan M1/M3 dengan gold set belum diukur.
-   2. Status: **Terpasang 6 Des** (siang). Notebook `colab/train_staff_classifier.ipynb` dan `colab/train_staff_classifier_kaggle.ipynb` juga diperbarui untuk potongan per restoran, tamu maksimal 2× staf per restoran, dan validasi kedua Social Monkey (kaos hitam, frame DVR 04:45–05:30 7 Nov dikeluarkan dari training).
-9. **Detektor orang khusus CCTV**: `person_detector` (`colab/train_person_detector.ipynb` + `_kaggle`)
+   2. Status: **Terpasang 6 Des** (siang). Notebook `training/colab/train_staff_classifier.ipynb` dan `training/kaggle/train_staff_classifier_kaggle.ipynb` juga diperbarui untuk potongan per restoran, tamu maksimal 2× staf per restoran, dan validasi kedua Social Monkey (kaos hitam, frame DVR 04:45–05:30 7 Nov dikeluarkan dari training).
+9. **Detektor orang khusus CCTV**: `person_detector` (`training/colab/train_person_detector.ipynb` + `_kaggle`)
    1. Hasil: Label guru YOLO11x 1280 + TTA di frame dataset sendiri (tanpa 12 Jul) + kotak `waiter`, murid YOLO11s 960 (`c984b6e`).
    2. Status: **Notebook selesai 6 Des**, menunggu hasil training user.
 10. **Alat ukur gold set**: `src/rcis/replay.py`, `scripts/rekam_deteksi.py`, `scripts/lembar_label.py`, `scripts/putar_ulang.py` (`0c52abd`)
@@ -206,7 +206,7 @@ PYTHONPATH=src .venv/bin/python -m pytest -p no:cacheprovider -o addopts="" -q
 cd dashboard && php artisan test
 ```
 
-Rekan Windows: `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` (`scripts/ambil_data.py` + `scripts/demo.py`). Dashboard http://localhost:8080. Training hanya lewat notebook `colab/` (Kaggle/Colab), tidak pernah di Mac.
+Rekan Windows: `rancangan_ide/MULAI_DI_LAPTOP_BARU.md` (`scripts/ambil_data.py` + `scripts/demo.py`). Dashboard http://localhost:8080. Training hanya lewat notebook `training/` (Kaggle/Colab), tidak pernah di Mac.
 
 ## 7. Masalah yang belum beres (issue GitHub)
 

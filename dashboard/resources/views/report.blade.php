@@ -50,7 +50,7 @@
     @endif
     @if ($on('R7'))<div><div class="v num" id="seated">-</div><div class="l" title="Dari duduk sampai meja ditinggal.">Rata-rata lama duduk</div></div>@endif
     <div><div class="v num" id="table_use">-</div><div class="l">Perputaran meja</div><div class="hint">Rata-rata tiap meja dipakai</div></div>
-    @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai makanan tiba di meja.">Rata-rata makanan datang</div></div>
+    @if ($on('R6'))<div><div class="v num" id="food_wait">-</div><div class="l" title="Dari tamu duduk sampai pesanan tiba di meja.">Rata-rata pesanan datang</div></div>
 @endif
     @if ($on('R14'))<div><div class="v num" id="cleaned">-</div><div class="l" title="Dari tamu pergi sampai piring sisa diangkat.">Rata-rata meja dibersihkan</div></div>@endif
   </section>
@@ -141,9 +141,9 @@
     </div>
     @elseif ($on('R6'))
     <div class="panel">
-      <div class="panelhead"><div><h2>Makanan</h2><p>Kecepatan penyajian dari tamu duduk sampai piring tiba.</p></div></div>
+      <div class="panelhead"><div><h2>Pesanan</h2><p>Kecepatan penyajian dari tamu duduk sampai makanan atau minuman tiba.</p></div></div>
       <div class="foodbox">
-        <div title="Meja yang makanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
+        <div title="Meja yang pesanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
         <div title="Masih menunggu, atau piring tertutup sehingga tidak terlihat kamera"><b id="food_not_seen">-</b><span>Belum terlihat</span></div>
         <div><b id="food_avg">-</b><span>Rata-rata tunggu</span></div>
         <div><b id="food_fast">-</b><span>Tercepat</span></div>
@@ -154,9 +154,9 @@
   </section>
   @if ($on('R28') && $on('R6'))
   <section class="panel">
-    <div class="panelhead"><div><h2>Makanan</h2><p>Kecepatan penyajian dari tamu duduk sampai piring tiba.</p></div></div>
+    <div class="panelhead"><div><h2>Pesanan</h2><p>Kecepatan penyajian dari tamu duduk sampai makanan atau minuman tiba.</p></div></div>
     <div class="foodbox">
-      <div title="Meja yang makanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
+      <div title="Meja yang pesanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
       <div title="Masih menunggu, atau piring tertutup sehingga tidak terlihat kamera"><b id="food_not_seen">-</b><span>Belum terlihat</span></div>
       <div><b id="food_avg">-</b><span>Rata-rata tunggu</span></div>
       <div><b id="food_fast">-</b><span>Tercepat</span></div>
@@ -195,9 +195,9 @@
 
   @if ($on('R6'))
   <section class="panel">
-    <div class="panelhead"><div><h2>Makanan</h2></div></div>
+    <div class="panelhead"><div><h2>Pesanan</h2></div></div>
     <div class="foodbox">
-      <div title="Meja yang makanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
+      <div title="Meja yang pesanannya sudah terlihat di meja"><b id="food_served">-</b><span>Sudah dapat</span></div>
       <div title="Masih menunggu, atau piring tertutup sehingga tidak terlihat kamera"><b id="food_not_seen">-</b><span>Belum terlihat</span></div>
       <div><b id="food_avg">-</b><span>Rata-rata tunggu</span></div>
       <div><b id="food_fast">-</b><span>Tercepat</span></div>
@@ -210,7 +210,7 @@
   <section class="panel">
     <div class="panelhead"><div><h2>Meja dan riwayatnya</h2><p>Klik meja untuk melihat riwayatnya.</p></div></div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th>@if ($on('R6'))<th>Rata-rata makanan datang</th>@endif</tr></thead>
+      <thead><tr><th>Meja</th><th>Dipakai</th><th>Rata-rata lama duduk</th>@if ($on('R6'))<th>Rata-rata pesanan datang</th>@endif</tr></thead>
       <tbody id="table_rows"><tr><td colspan="4" class="muted">Memuat…</td></tr></tbody>
     </table></div>
   </section>
@@ -610,7 +610,7 @@ async function loadHistory(table, quiet = false) {
       return `<div class="visit">
         <div class="step" style="--c: var(--blue); --k: ${quiet ? -99 : 0}"><time>${hm(v.seated_at)}</time><span>Duduk${v.party_size ? ` <em>${esc(v.party_size)} orang</em>` : ''}</span></div>
         ${FOOD ? `<div class="step" style="--c: var(--saffron); --k: ${quiet ? -99 : 1}"><time>${v.food_arrived_at ? hm(v.food_arrived_at) : '–'}</time><span>${v.food_arrived_at
-          ? `Makanan datang <em>setelah ${durText(v.wait_seconds)}</em>` : '<em>Makanan belum terlihat</em>'}</span></div>` : ''}
+          ? `Pesanan datang <em>setelah ${durText(v.wait_seconds)}</em>` : '<em>Pesanan belum terlihat</em>'}</span></div>` : ''}
         <div class="step" style="--c: var(--basil); --k: ${quiet ? -99 : 2}"><time>${v.left_at ? hm(v.left_at) : '–'}</time><span>${v.left_at
           ? `Pergi <em>lama duduk ${durText(seated)}</em>` : '<em>Masih duduk</em>'}</span></div>
       </div>`;

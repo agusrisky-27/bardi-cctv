@@ -75,8 +75,8 @@
     @if (in_array('R6', $f, true))
     <section class="rail-wrap">
       <div class="railhead">
-        <h2>Pemberitahuan meja &amp; makanan</h2>
-        <p>Menunggu makanan (kuning/merah ≥ <span data-live="late_min">20</span> mnt) dan meja yang sudah dapat makanan (biru).</p>
+        <h2>Pemberitahuan meja &amp; pesanan</h2>
+        <p>Menunggu pesanan (kuning/merah ≥ <span data-live="late_min">20</span> mnt) dan meja yang sudah dapat pesanan (biru).</p>
       </div>
       <div class="rail" data-live="tasks" aria-live="polite">
         <div class="slip calm">@include('icon', ['n' => 'check'])<div><b>Menunggu data kamera</b><span>Pemberitahuan meja muncul otomatis di sini.</span></div></div>
@@ -117,7 +117,7 @@
       @if (in_array('D1', $f, true))<div><div class="v num" data-live="people_now">-</div><div class="l">Pegawai di dapur</div></div>@endif
       @if (in_array('D2', $f, true))<div data-live="empty_cell"><div class="v num" data-live="kitchen_empty">-</div><div class="l">Menit dapur kosong</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--blue)"><div class="v num" data-live="tables_occupied">-</div><div class="l"><i></i>Meja terisi</div></div>@endif
-      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu makanan</div><div class="hint">Piring belum ada di meja.</div></div>@endif
+      @if (in_array('R6', $f, true))<div style="--c: var(--saffron)"><div class="v num" data-live="tables_waiting_food">-</div><div class="l"><i></i>Menunggu pesanan</div><div class="hint">Piring belum ada di meja.</div></div>@endif
       @if (in_array('R4', $f, true))<div style="--c: var(--basil)"><div class="v num" data-live="tables_free">-</div><div class="l"><i></i>Meja kosong</div><div class="hint">Siap untuk tamu baru.</div></div>@endif
     </section>
     @endif
@@ -247,7 +247,7 @@ const KITCHEN_EMPTY = @json((float) config('rcis.kitchen_empty_minutes'));
 const FOOD = @json($food);
 const statusOf = t => !FOOD ? (t.status === 'kosong' ? 'kosong' : 'terisi')
   : t.status === 'menunggu_makanan' && mins(t.seated_seconds) >= LATE ? 'terlambat' : t.status;
-const LABEL = {kosong: 'Kosong', menunggu_makanan: 'Menunggu makanan', terlambat: 'Terlambat', terisi: FOOD ? 'Sedang makan' : 'Terisi'};
+const LABEL = {kosong: 'Kosong', menunggu_makanan: 'Menunggu pesanan', terlambat: 'Terlambat', terisi: FOOD ? 'Sedang makan' : 'Terisi'};
 const SHORT = {kosong: 'Kosong', menunggu_makanan: 'Menunggu', terlambat: 'Terlambat', terisi: FOOD ? 'Makan' : 'Terisi'};
 
 function renderTasks(p, tables, on) {
@@ -258,7 +258,7 @@ function renderTasks(p, tables, on) {
   if (!on || (!waiting.length && !served.length)) {
     box.dataset.seen = '';
     box.innerHTML = `<div class="slip calm"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-      <div><b>${on ? 'Semua meja aman' : 'Belum ada data kamera'}</b><span>${on ? 'Belum ada meja yang menunggu atau baru mendapat makanan.' : 'Pemberitahuan muncul otomatis saat kamera aktif.'}</span></div></div>`;
+      <div><b>${on ? 'Semua meja aman' : 'Belum ada data kamera'}</b><span>${on ? 'Belum ada meja yang menunggu atau baru mendapat pesanan.' : 'Pemberitahuan muncul otomatis saat kamera aktif.'}</span></div></div>`;
     return;
   }
   const seen = new Set((box.dataset.seen || '').split('|'));
@@ -268,14 +268,14 @@ function renderTasks(p, tables, on) {
     const since = new Date(Date.now() - t.seated_seconds * 1000).toTimeString().slice(0, 5);
     return `<article class="slip${late ? ' late' : ''}${fresh ? ' new' : ''}">
       <div class="top"><span class="who">${tableName(t.name)}</span><b>${mins(t.seated_seconds)} mnt</b></div>
-      <div class="what">${late ? 'Makanan terlambat' : 'Menunggu makanan'}</div>
+      <div class="what">${late ? 'Pesanan terlambat' : 'Menunggu pesanan'}</div>
       <div class="time">duduk ${since}${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</div></article>`;
   });
   const servedCards = served.map(t => {
     const waitM = Math.max(1, mins(t.food_wait_seconds)), fresh = !seen.has(String(t.name));
     return `<article class="slip served${fresh ? ' new' : ''}">
       <div class="top"><span class="who">${tableName(t.name)}</span><b>${waitM} mnt</b></div>
-      <div class="what">Sudah dapat makanan</div>
+      <div class="what">Sudah dapat pesanan</div>
       <div class="time">tiba setelah ${waitM} mnt${t.guests ? ` · ${esc(t.guests)} tamu` : ''}</div></article>`;
   });
   box.innerHTML = [...waitCards, ...servedCards].join('');
@@ -311,7 +311,7 @@ function renderPlan(p, tables, on) {  // floor plan (where the tables are) + sta
   list.style.gridTemplateRows = `repeat(${Math.ceil(tables.length / 2)}, auto)`;
   list.innerHTML = tables.map(t => {
     const st = statusOf(t);
-    const full = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${LABEL[st]} · makanan ${Math.max(1, mins(t.food_wait_seconds))} mnt`
+    const full = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${LABEL[st]} · pesanan ${Math.max(1, mins(t.food_wait_seconds))} mnt`
       : `${LABEL[st]} · ${fmtSeat(t.seated_seconds)}`;
     const who = t.status !== 'kosong' && +t.guests ? `${+t.guests} org · ` : '';
     const brief = t.status === 'kosong' ? 'Kosong' : FOOD && t.food_wait_seconds != null ? `${SHORT[st]} · ${Math.max(1, mins(t.food_wait_seconds))} mnt`

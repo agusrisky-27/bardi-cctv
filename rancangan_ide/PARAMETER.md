@@ -1,6 +1,6 @@
 # Parameter RCIS
 
-Daftar nilai yang menentukan cara RCIS bekerja. Dicek dari kode pada 12 Desember 2026. Sumber angka: `configs/detection.yaml`, `src/rcis/analytics.py`, dan notebook di `colab/`. Kalau angka di sana berubah, perbarui file ini.
+Daftar nilai yang menentukan cara RCIS bekerja. Dicek dari kode pada 12 Desember 2026. Sumber angka: `configs/detection.yaml`, `src/rcis/analytics.py`, dan notebook di `training/`. Kalau angka di sana berubah, perbarui file ini.
 
 ## 1. Apa itu parameter
 

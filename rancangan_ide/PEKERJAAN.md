@@ -26,7 +26,7 @@ Jangan membaca seluruh repo. Baca file yang disebut di tugas saja (pakai offset/
 
 | No | Aturan |
 |---|---|
-| A1 | **Dilarang training model apa pun di Mac**, walau 1 epoch. Training hanya lewat notebook `colab/` (Colab/Kaggle) yang **dijalankan user**. Agen menyiapkan notebook + dataset, user menekan Run. Ekspor/konversi model (CoreML, OpenVINO) boleh di Mac. |
+| A1 | **Dilarang training model apa pun di Mac**, walau 1 epoch. Training hanya lewat notebook `training/` (Colab/Kaggle) yang **dijalankan user**. Agen menyiapkan notebook + dataset, user menekan Run. Ekspor/konversi model (CoreML, OpenVINO) boleh di Mac. |
 | A2 | Privasi: tanpa face recognition, tanpa identifikasi individu, crop orang **tidak disimpan ke disk Mac**, foto alert diburamkan. Video/frame berisi wajah tamu hanya di lokal (gitignored) + Roboflow **privat** + Drive privat. Jangan pernah ke git (repo PUBLIC). |
 | A3 | Rahasia: jangan tampilkan isi `.env` / `dashboard/.env`. Cek nilai dengan `(terisi)` / `(KOSONG)`. URL RTSP: cetak host:port saja. |
 | A4 | Test tidak boleh menulis ke MySQL `rcis` asli, `data/backups/`, `data/alerts/`, `data/exports/`. Unit test: `tests/memdb.py`. Uji nyata: MariaDB sementara port 3307 atau database `rcis_demo`. |
@@ -131,14 +131,14 @@ Syarat selesai bagian 3: gold set disetujui user, dua skrip jalan, angka M1–M8
 | T0.4 commit tertinggal | SELESAI | `b82cf96` |
 | Bagian 3 alat ukur | ALAT SELESAI | `0c52abd`: `src/rcis/replay.py`, `scripts/rekam_deteksi.py`, `scripts/lembar_label.py`, `scripts/putar_ulang.py`, `tests/unit/test_replay.py`. Tersisa: rekam klip 12 Jul penuh (cek suhu), user mengisi gold set, garis awal v7 |
 | T2.1 data detektor | MENUNGGU LABEL | labeling Roboflow untuk v8 |
-| T2.2 klasifikasi staf | KODE + NOTEBOOK SELESAI | `4f92f8d`, `441e3dd`: `colab/train_staff_classifier(.ipynb\|_kaggle.ipynb)`. Sejak 6 Des malam: potongan per restoran (`bb_`/`sm_`), tamu ≤ 2× staf per restoran, validasi kedua Social Monkey (kaos hitam) = frame DVR 04:45–05:30 7 Nov dikeluarkan dari training (termasuk klip demo CCTV 2), angka dilaporkan per restoran. Tersisa: user training, ekspor CoreML 128 ke `models/staff_classifier.mlpackage` (tanpa file = aturan lama) |
+| T2.2 klasifikasi staf | KODE + NOTEBOOK SELESAI | `4f92f8d`, `441e3dd`: `training/colab/train_staff_classifier.ipynb` / `training/kaggle/train_staff_classifier_kaggle.ipynb`. Sejak 6 Des malam: potongan per restoran (`bb_`/`sm_`), tamu ≤ 2× staf per restoran, validasi kedua Social Monkey (kaos hitam) = frame DVR 04:45–05:30 7 Nov dikeluarkan dari training (termasuk klip demo CCTV 2), angka dilaporkan per restoran. Tersisa: user training, ekspor CoreML 128 ke `models/staff_classifier.mlpackage` (tanpa file = aturan lama) |
 | T2.3 perilaku | TETAP | aturan lama dipakai di `staff_decision`; pintu `dapur` belum (belum ada garisnya) |
 | T2.4 aturan keputusan | KODE SELESAI | `staff_decision` + `tests/unit/test_staff_decision.py`. Tersisa: pilih ambang dengan replay setelah gold set + model staf ada |
 | T3.1 minuman | TIDAK DIKERJAKAN | keputusan user |
 | T3.2 data piring | MENUNGGU LABEL | v8 |
 | T3.3 piring di potongan meja | KODE SELESAI, MATI | `345158d`, `models.table_crop_max` 0. Tersisa: ukur panas + M4, lalu nyalakan (2) |
 | T3.4 v8 | MENUNGGU T2.1 + T3.2 | notebook restoran sudah ada (Colab + Kaggle), ganti `PIN` |
-| T4.1 detektor orang | NOTEBOOK SELESAI | `c984b6e`: `colab/train_person_detector(.ipynb\|_kaggle.ipynb)`. Tersisa: user training, ekspor CoreML, ukur M6 |
+| T4.1 detektor orang | NOTEBOOK SELESAI | `c984b6e`: `training/colab/train_person_detector.ipynb` / `training/kaggle/train_person_detector_kaggle.ipynb`. Tersisa: user training, ekspor CoreML, ukur M6 |
 | T4.2 setel tracker | MENUNGGU REKAMAN | `putar_ulang.py --set tracking.FIELD=...`; ReID butuh keputusan user |
 | T5.1 restoran baru | SELESAI | `rancangan_ide/PASANG_DI_RESTORAN.md` |
 | T5.2 gender/usia | MENUNGGU LABEL | 14 Des: user minta diselesaikan; label 28 Nov hilang → `rekam_deteksi.py --demografi` + `scripts/uji_gender.py` (sapu ambang vs label checklist `lembar_label.py`), rencana di `STATUS.md` 5.3 |
@@ -178,7 +178,7 @@ Kerjakan bagian 3 (gold set, rekam, putar ulang, garis awal v7).
 #### T2.2 Lapis 2: klasifikasi staf per track (model baru kecil)
 1. Model: klasifikasi gambar YOLO11n-cls, 2 kelas `staf` / `tamu`, input 128 (sama pola dengan `age_classifier`).
 2. Data: dibuat **di Colab** dari dataset Roboflow yang sudah dilabel lengkap (v7/v8): potongan kotak `waiter` = `staf`; potongan orang dari YOLO11s yang IoU < 0,3 dengan semua `waiter` = `tamu`. Potongan hanya ada di Colab (aturan A2). Buang potongan < 60 px tinggi. Seimbangkan kelas. Validasi = frame 15 Juli.
-3. Notebook baru `colab/train_staff_classifier.ipynb` (pola dari `colab/train_age_classifier_kaggle.ipynb`). User yang menjalankan.
+3. Notebook baru `training/colab/train_staff_classifier.ipynb` (pola dari `training/kaggle/train_age_classifier_kaggle.ipynb`). User yang menjalankan.
 4. Mesin: pakai ulang `GenderVoter(cfg, device, prefix="staff")` di `src/rcis/gender.py` (kelas ini sudah generik per prefix; tambah `staff_path` dan `staff_input_size` di `ModelsConfig`, `src/rcis/config/settings.py`). Ekspor CoreML seperti gender. Voting per track, hanya potongan dengan tinggi ≥ `gender_min_height_ratio`.
 5. Test: voter dengan model palsu → suara per track benar, track hilang → riwayat dibuang.
 
@@ -225,7 +225,7 @@ Piring jauh terlalu kecil di gambar 960 px. Solusi: setelah deteksi biasa, untuk
 #### T3.4 Dataset v8 + satu kali training
 1. v8 = v7 + contoh negatif tamu (T2.1) + pelayan terlewat (T2.1) + piring (T3.2). Tanpa kelas minuman (T3.1).
 2. Unggah ke Roboflow privat sesuai `DATA.md` bagian 3 (tanpa dobel, tanpa 12 Juli). Tunjukkan jumlah per kelas ke user sebelum membuat versi.
-3. Update `PIN` di `colab/train_restaurant_detector.ipynb`. Kalau ada kelas baru, cek semua tempat nama kelas dipakai (`src/rcis/restaurant.py`, `configs/detection.yaml`) dan buat mesin tetap jalan dengan model lama (kelas `drink` tidak ada = fitur minuman mati).
+3. Update `PIN` di `training/colab/train_restaurant_detector.ipynb`. Kalau ada kelas baru, cek semua tempat nama kelas dipakai (`src/rcis/restaurant.py`, `configs/detection.yaml`) dan buat mesin tetap jalan dengan model lama (kelas `drink` tidak ada = fitur minuman mati).
 4. User training di Kaggle. Bandingkan v8 vs v7 di 164 frame 15 Juli **dan** gold 12 Juli (B4). Ekspor CoreML 960 FP16 (perintah di `CLAUDE.md`).
 - **Selesai jika (fase 3):** M4 ≥ 80%, median M5 ≤ 60 dtk, atau angka sebelum/sesudah dilaporkan jujur kalau belum tercapai; issue #1 diberi komentar.
 
@@ -233,7 +233,7 @@ Piring jauh terlalu kecil di gambar 960 px. Solusi: setelah deteksi biasa, untuk
 
 #### T4.1 Detektor orang khusus CCTV
 YOLO bawaan COCO melewatkan orang gelap/di tepi (±30% frame) dan menggabungkan orang yang berdempetan.
-1. Notebook: `colab/train_person_detector.ipynb` (Colab) / `colab/train_person_detector_kaggle.ipynb` (Kaggle) → `person_detector.pt` (label guru YOLO11x 1280 + TTA, audit). `MODEL = "orang"` lama di `train_kitchen_and_table_state*` tidak dipakai lagi.
+1. Notebook: `training/colab/train_person_detector.ipynb` (Colab) / `training/kaggle/train_person_detector_kaggle.ipynb` (Kaggle) → `person_detector.pt` (label guru YOLO11x 1280 + TTA, audit). `MODEL = "orang"` lama di `train_kitchen_and_table_state*` tidak dipakai lagi.
 2. Data: frame Baba Bistro (bukan 12 Juli) + Social Monkey. Label orang dibuat dengan pre-label YOLO11x 1280 px di Colab, lalu **audit B6** khusus orang gelap, terpotong tepi, dan orang berdempetan (dua kotak terpisah).
 3. Pasang lewat `detection.model_path` (parkiran tetap YOLO bawaan lewat `camera.COCO_MODEL`).
 - **Selesai jika:** M6 turun dari garis awal dan M1 tidak turun.

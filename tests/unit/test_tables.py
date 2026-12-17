@@ -432,3 +432,41 @@ def test_tables_pushed_together_become_one_merged_table_with_one_alert(tmp_path)
     assert rows == [("table_merged", "meja_1+2")]
     _recalibrate(a, t, _tables((400, 500), (610, 500)))
     assert sorted(a.tables) == ["meja_1", "meja_2"]
+
+
+def test_flickering_plate_still_arrives(tmp_path):
+    # Demo 17 Des: the model loses the plate for a few seconds now and then; the continuous-60-s rule kept resetting.
+    a = _make(tmp_path, food_arrival_seconds=12)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 700, 700))
+    plate = _table(700, 640, 60, 40)
+    for i in range(16):  # seen 3 s, missed 3 s (longer than FOOD_GAP_SECONDS), over and over: 50 % of rounds
+        a.update(_people((1, 700, 700)), t + i, food=plate if i % 6 < 3 else sv.Detections.empty())
+    wait = _session(a)[2]
+    assert wait is not None and 30 <= wait <= 33
+
+
+def test_plate_seen_once_does_not_arrive(tmp_path):
+    a = _make(tmp_path, food_arrival_seconds=12)
+    t = _feed_tables(a, T0)
+    t = _stay(a, t, 31, (1, 700, 700))
+    plate = _table(700, 640, 60, 40)
+    for i in range(16):  # seen 1 round in 6: a false box, not food
+        a.update(_people((1, 700, 700)), t + i, food=plate if i % 6 == 0 else sv.Detections.empty())
+    assert _session(a)[2] is None
+
+
+def _glass(cls: str) -> sv.Detections:
+    d = _table(700, 640, 20, 50)  # tall box: a glass
+    d.data["class_name"] = np.array([cls])
+    return d
+
+
+def test_drink_counts_as_order_arrived_tall_plate_does_not(tmp_path):
+    for cls, arrived in (("minuman", True), ("plate_food", False)):
+        a = _make(tmp_path, food_min_aspect=1.2)
+        t = _feed_tables(a, T0)
+        t = _stay(a, t, 31, (1, 700, 700))
+        for i in range(1, 6):
+            a.update(_people((1, 700, 700)), t + i, food=_glass(cls))
+        assert (_session(a)[2] is not None) == arrived, cls

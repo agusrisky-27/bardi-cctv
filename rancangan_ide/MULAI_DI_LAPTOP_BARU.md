@@ -28,7 +28,7 @@ Jika database `rcis` + `rcis_demo` dan login web sudah jadi, dashboard masih kos
 
 1. Kerjakan langkah 1–9 berurutan (kalau user sudah bisa login web dan database sudah ada, langsung jalankan bagian **Mulai cepat** di atas: langkah 7, 8, dan 9). Perintah di bawah ditulis untuk **Windows PowerShell**; versi Mac/Linux ada di bawahnya bila berbeda.
 2. **Jangan menebak atau mengarang isi rahasia** (password MySQL, password admin, token Telegram, link Drive). Tanyakan ke pemilik laptop, lalu tulis hanya di `.env` dan `dashboard\.env`. Jangan pernah meng-commit `.env`, video, frame, atau model.
-3. **Jangan training model di laptop.** Training hanya lewat notebook `colab/` di Colab/Kaggle.
+3. **Jangan training model di laptop.** Training hanya lewat notebook `training/` di Colab/Kaggle.
 4. Jangan ubah `configs/detection.yaml` untuk laptop ini: mesin otomatis memakai file `.pt` bila `.mlpackage` (CoreML khusus Mac) tidak ada, dan otomatis memilih GPU NVIDIA (CUDA) bila tersedia atau CPU bila tidak ada.
 5. Selesai = langkah 8 lulus (`185` Python + `70` Laravel) dan langkah 9 menampilkan video + angka CCTV 1–4 di `http://localhost:8080`.
 

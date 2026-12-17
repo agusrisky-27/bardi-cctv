@@ -55,7 +55,7 @@ class ExportController extends Controller
                 $row(['Maks. orang bersamaan', $s['peak_people']]);
             }
             if ($on('R6')) {
-                $row(['Rata-rata tunggu makanan (menit)', $min($s['avg_food_wait_seconds'])]);
+                $row(['Rata-rata tunggu pesanan (menit)', $min($s['avg_food_wait_seconds'])]);
             }
             if ($on('R14')) {
                 $row(['Rata-rata meja dibersihkan (menit)', $min($s['avg_clean_seconds'])]);
@@ -94,14 +94,14 @@ class ExportController extends Controller
             }
             if ($on('R11')) {
                 $row([]);
-                $row(array_merge(['Jumlah orang per meja', 'Meja terlayani'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
+                $row(array_merge(['Jumlah orang per meja', 'Meja terlayani'], $on('R6') ? ['Rata-rata tunggu pesanan (menit)'] : []));
                 foreach (StatsService::GROUPS as $key => $label) {
                     $row(array_merge([$label, $s['groups'][$key]], $on('R6') ? [$min($s['wait_by_group'][$key])] : []));
                 }
             }
             if ($dining) {
                 $row([]);
-                $row(array_merge(['Area', 'Meja terlayani', 'Rata-rata lama duduk (menit)'], $on('R6') ? ['Rata-rata tunggu makanan (menit)'] : []));
+                $row(array_merge(['Area', 'Meja terlayani', 'Rata-rata lama duduk (menit)'], $on('R6') ? ['Rata-rata tunggu pesanan (menit)'] : []));
                 foreach ($s['areas'] as $a) {
                     $row(array_merge([$a['area'], $a['sessions'], $min($a['avg_seated_seconds'])], $on('R6') ? [$min($a['avg_wait_seconds'])] : []));
                 }

@@ -25,7 +25,7 @@ return [
     'alerts_dir' => env('RCIS_ALERTS_DIR', base_path('../data/alerts')),
     // Peringatan page: alert type -> label. Engine types (with photo) and Telegram bot types (TelegramBot::kept, no photo).
     'alert_types' => [
-        'food_late' => 'Makanan terlambat', 'restaurant_full' => 'Restoran penuh',
+        'food_late' => 'Pesanan terlambat', 'restaurant_full' => 'Restoran penuh',
         'no_staff' => 'Tanpa pelayan', 'engine_offline' => 'Mesin offline', 'engine_online' => 'Mesin online lagi',
         'restricted_zone' => 'Area terlarang', 'after_hours' => 'Di luar jam buka', 'loitering' => 'Berlama-lama di area',
         'kitchen_empty' => 'Dapur kosong', 'parking_full' => 'Parkiran penuh',
@@ -44,7 +44,7 @@ return [
         'ruang_makan' => [
             'R2' => ['label' => 'Orang di dalam sekarang', 'show' => 'beranda'],
             'R4' => ['label' => 'Status meja: kosong atau terisi', 'show' => 'beranda'],
-            'R6' => ['label' => 'Waktu tunggu makanan dan papan tugas', 'show' => 'beranda'],
+            'R6' => ['label' => 'Waktu tunggu pesanan dan papan tugas', 'show' => 'beranda'],
             'R18' => ['label' => 'Peringatan ruang makan penuh (per CCTV)', 'show' => 'telegram'],
             'R19' => ['label' => 'Peringatan ruang makan tanpa pelayan (per CCTV)', 'show' => 'telegram'],
             'R7' => ['label' => 'Lama duduk', 'show' => 'laporan'],

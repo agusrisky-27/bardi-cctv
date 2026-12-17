@@ -76,7 +76,7 @@ Harga di bawah adalah perkiraan dari marketplace, 20 November 2026. Cek ulang se
 2. Gambar zona `staff` untuk tempat yang hanya dimasuki pegawai (bar, kasir, pintu dapur). Orang yang masuk zona ini langsung dianggap pegawai.
 3. Kalau pelayan masih sering dikira tamu (atau sebaliknya):
    1. Tambahkan frame restoran itu ke dataset (label pelayan lengkap, tamu tidak dilabel).
-   2. Latih ulang model klasifikasi staf: `colab/train_staff_classifier.ipynb` (Colab) atau `colab/train_staff_classifier_kaggle.ipynb` (Kaggle).
+   2. Latih ulang model klasifikasi staf: `training/colab/train_staff_classifier.ipynb` (Colab) atau `training/kaggle/train_staff_classifier_kaggle.ipynb` (Kaggle).
 4. Kalau restoran setuju, pakai rompi warna mencolok sebagai penanda pelayan (bagian 6).
 
 ## 5. Ukur sebelum fitur dibuka

@@ -45,7 +45,7 @@ Tujuan: fitur D3 (piring menunggu di meja saji) bisa diuji dan dibuka.
 4. Ambil frame: `python scripts/sample_frames.py data/videos/dapur/<folder>` (frame mirip dilewati), hasilnya di `data/frames/<folder>/`.
 5. Unggah ke Roboflow privat `riskynotrisk/dapur-cctv` (kunci `ROBOFLOW_API_KEY`). Tunjukkan jumlah dan contoh ke user dulu, tunggu setuju. Tanpa dobel (cek `rancangan_ide/DATA.md` bagian 3).
 6. Label `plate_food` (piring berisi) + `alat_masak` (wajan/panci/baskom). **Audit wajib**: 20+ frame acak, objek yang tidak dilabel = dataset belum layak.
-7. Buat versi dataset, lalu user men-training di Kaggle (`colab/train_kitchen_and_table_state_kaggle.ipynb`, `MODEL="dapur"`). Dilarang training di laptop.
+7. Buat versi dataset, lalu user men-training di Kaggle (`training/kaggle/train_kitchen_and_table_state_kaggle.ipynb`, `MODEL="dapur"`). Dilarang training di laptop.
 8. Pasang `models/kitchen_detector.pt`. Ekspor CoreML hanya di Mac (perintah di `CLAUDE.md`).
 9. Gambar zona `pass`: `python scripts/draw_zones.py --camera 2`. Uji D3 dengan skill `rcis-uji-akurasi`. Buka `ready` hanya bila ≥ 80%.
 

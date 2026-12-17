@@ -25,17 +25,17 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 3. **Computer vision / AI**: YOLO11 (implementasi Ultralytics)
    1. Penemu (tahun): Jocher & Qiu (2024) ✓
    2. Dipakai di RCIS untuk: Model yang benar-benar dipakai (`yolo11s`, detektor restoran, `yolo11n-pose`)
-   3. File kode: `models/`, `colab/*.ipynb`
+   3. File kode: `models/`, `training/*/*.ipynb`
    4. Bukti: lihat bagian 5
 4. **Computer vision / AI**: Dataset COCO (bobot awal)
    1. Penemu (tahun): Lin dkk. (2014) ✓
    2. Dipakai di RCIS untuk: Model awal sebelum dilatih ulang dengan data restoran
-   3. File kode: `colab/train_restaurant_detector*.ipynb`
+   3. File kode: `training/*/train_restaurant_detector*.ipynb`
    4. Bukti: –
 5. **Machine learning**: Transfer learning
    1. Penemu (tahun): Yosinski dkk. (2014) ○
    2. Dipakai di RCIS untuk: Melatih ulang model COCO dengan frame Baba Bistro + Social Monkey
-   3. File kode: notebook `colab/`
+   3. File kode: notebook `training/`
    4. Bukti: v3–v7 dataset
 6. **Machine learning**: Augmentasi data
    1. Penemu (tahun): Shorten & Khoshgoftaar (2019) ○
@@ -90,7 +90,7 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 16. **Kalkulus**: Turunan, gradient descent, backpropagation
    1. Penemu (tahun): Rumelhart dkk. (1986) ○
    2. Dipakai di RCIS untuk: Proses training di Kaggle (dijalankan PyTorch/Ultralytics)
-   3. File kode: notebook `colab/`
+   3. File kode: notebook `training/`
    4. Bukti: grafik loss Kaggle
 17. **Manajemen restoran**: Restaurant Revenue Management (lama duduk)
    1. Penemu (tahun): Kimes dkk. (1998) ✓
@@ -130,7 +130,7 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 24. **Machine learning**: Pseudo-labeling / self-training (semi-supervised)
    1. Penemu (tahun): Scudder (1965) ✓ (ide self-training); Lee (2013) ✓ (nama "pseudo-label" untuk deep learning); dikembangkan Xie dkk. (2020) ✓ (Noisy Student, teacher-student)
    2. Dipakai di RCIS untuk: label manual sedikit → model → model melabel 5.700 frame → dicek → training berikutnya
-   3. File kode: `data/label_agy/alat/prelabel.py`, `tahap1.py`, `colab/train_rcis_label_tim_kaggle.ipynb`
+   3. File kode: `data/label_agy/alat/prelabel.py`, `tahap1.py`, `training/kaggle/train_rcis_label_tim_kaggle.ipynb`
    4. Bukti: 723 frame manual → mAP50 0,843 (17 Des); 5.700 frame dilabel otomatis oleh model itu
 25. **Machine learning**: Active learning (memilih data yang paling berguna untuk dilabel)
    1. Penemu (tahun): survei Settles (2009) ✓

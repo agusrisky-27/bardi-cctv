@@ -197,7 +197,7 @@ class DashboardTest extends TestCase
         $this->tableSession($at->format('Y-m-d H:i:s'), $at->addMinutes(45)->format('Y-m-d H:i:s'), 3, 'ruangan', 600, 'meja_4');
         $this->actingAs(User::factory()->create())->get('/laporan/pdf?range=today')->assertOk()
             ->assertSee('Laporan Ruang Makan')->assertSee('Ringkasan')->assertDontSee('Minggu lalu')
-            ->assertSee('Rata-rata makanan datang')
+            ->assertSee('Rata-rata pesanan datang')
             ->assertSee('Tabel per jam')->assertSee('12:00–13:00')->assertSee('Daftar meja terlayani')->assertSee('Meja 4')
             ->assertSee('Cara menghitung')->assertSee('window.print', false)
             ->assertDontSee('meja dibersihkan');  // ongoing feature stays out
@@ -355,7 +355,7 @@ class DashboardTest extends TestCase
         $this->assertStringContainsString('"Daftar meja terlayani: meja";Duduk;Pergi;Orang;"Lama (menit)"', $csv);
         $this->assertStringContainsString('meja_4;"'.$at->format('Y-m-d H:i:s').'";"'.$at->addMinutes(45)->format('Y-m-d H:i:s').'";3;45,0', $csv);
         $this->assertStringContainsString('Laki-laki;1', $csv);
-        $this->assertStringContainsString('"Rata-rata tunggu makanan (menit)";10,0', $csv);
+        $this->assertStringContainsString('"Rata-rata tunggu pesanan (menit)";10,0', $csv);
         $this->assertStringNotContainsString('meja dibersihkan', $csv);  // R14 ongoing
         $this->assertStringNotContainsString('Piring keluar', $csv);   // no kitchen CCTV
     }
@@ -454,7 +454,7 @@ class DashboardTest extends TestCase
             ->assertSee('Pemberitahuan meja')->assertSee('data-live="tables_waiting_food"', false)
             ->assertSee('data-today="visitors"', false)->assertDontSee('data-today="female"', false);
         $this->actingAs($user)->get('/laporan')->assertOk()
-            ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata makanan datang')->assertSee('Jumlah orang per meja')->assertSee('Meja dan riwayatnya')
+            ->assertSee('Rata-rata lama duduk')->assertSee('Rata-rata pesanan datang')->assertSee('Jumlah orang per meja')->assertSee('Meja dan riwayatnya')
             ->assertDontSee('Rata-rata meja dibersihkan')->assertDontSee('id="c_series"', false)
             ->assertDontSee('Jenis kelamin pengunjung')
             ->assertSee('Pengunjung datang')->assertSee('id="visitors"', false)  // R1 total in Laporan (user 2026-12-02), not its hourly door chart

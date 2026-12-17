@@ -12,7 +12,7 @@ Panduan pribadi untuk memahami dan memakai project ini. File lain: `DOKUMENTATIO
 
 RCIS (*Restaurant CCTV Intelligence System*) adalah project magang yang mengubah video CCTV menjadi **angka statistik untuk pemilik restoran**, tanpa mengenali siapa pun.
 
-1. **Ruang makan:** tamu yang duduk, meja kosong/terisi, lama duduk, jumlah orang per meja, waktu makanan datang, pelayan vs tamu
+1. **Ruang makan:** tamu yang duduk, meja kosong/terisi, lama duduk, jumlah orang per meja, waktu pesanan datang, pelayan vs tamu
 2. **Dapur:** jumlah pegawai, dapur kosong di jam buka, jam tersibuk, orang di luar jam buka, beban dapur per jam
 3. **Parkiran:** kendaraan masuk/keluar per jenis, kendaraan sekarang, jam teramai, kendaraan di luar jam buka, slot dan parkir penuh (uji coba), orang yang lewat di depan restoran (uji coba)
 
@@ -173,10 +173,10 @@ python scripts/draw_zones.py --source rtsp              # CCTV 1; CCTV lain: --c
 
 ## Lampiran D. Training di Google Colab (tidak pernah di Mac)
 
-1. Buka `colab/train_restaurant_detector.ipynb` di [colab.research.google.com](https://colab.research.google.com), lalu pilih Runtime → **T4 GPU**.
+1. Buka `training/colab/train_restaurant_detector.ipynb` di [colab.research.google.com](https://colab.research.google.com), lalu pilih Runtime → **T4 GPU**.
 2. Simpan `ROBOFLOW_API_KEY` di Colab Secrets (ikon kunci), lalu **Run all**. Kalau terputus, Run all lagi: training lanjut dari checkpoint.
 3. Unduh `MyDrive/cctv_resto/models/restaurant_detector.pt` ke folder `models/` di Mac.
-4. Model gender dilatih dengan cara yang sama dari `colab/train_gender_classifier.ipynb`.
+4. Model gender dilatih dengan cara yang sama dari `training/colab/train_gender_classifier.ipynb`.
 
 ## Lampiran E. Uji coba
 
@@ -191,8 +191,8 @@ Perintah ini menyalakan dashboard (port 8080), bot Telegram, dan mesin CCTV. Dat
 
 **Bot Telegram** (token dan chat id dari `.env`):
 
-1. **`/status`**: Orang di dalam, meja terisi, menunggu makanan, mesin online/offline
-2. **`/tugas`**: Meja yang menunggu makanan, yang paling lama di atas
+1. **`/status`**: Orang di dalam, meja terisi, menunggu pesanan, mesin online/offline
+2. **`/tugas`**: Meja yang menunggu pesanan, yang paling lama di atas
 3. **`/rekap`**: Rekap hari ini
 4. **`/meja 2`**: Riwayat meja 2 hari ini (duduk, makanan, pergi)
 5. **`/diam 30`**: Matikan peringatan 30 menit
@@ -247,7 +247,7 @@ Bot juga mengirim sendiri: makanan belum datang > 20 menit, mesin offline > 5 me
 2. **`configs/detection.yaml`**: Semua angka batas. `configs/zones.yaml` berisi pintu hasil gambar (tidak masuk git)
 3. **`dashboard/`**: Web Laravel. `database/rcis.sql` untuk impor phpMyAdmin
 4. **`scripts/`**: Menjalankan program, auto-start, gambar pintu, cek kamera, tes Telegram, cek dataset
-5. **`colab/`**: Notebook training (dijalankan di Colab)
+5. **`training/`**: Notebook training, `colab/` (Google Colab) dan `kaggle/` (Kaggle)
 6. **`models/`**: Model: `yolo11s.mlpackage` (dipakai), `yolo11s.pt` (cadangan), `gender_classifier.pt`, nanti `restaurant_detector.pt`
 7. **`data/`**: `backups/` (.sql), `alerts/` (foto terburam). Tidak masuk git
 8. **`tests/`**: Test otomatis (`PYTHONPATH=src pytest -q`, `cd dashboard && php artisan test`)

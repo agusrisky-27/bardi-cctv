@@ -10,8 +10,8 @@ CCTV (RTSP / rekaman)  →  mesin analitik Python (Mac)  →  MySQL rcis  →  d
 ```
 
 1. **Mesin analitik** membaca video. Setiap frame: cari orang (YOLO11), lacak orang yang sama dari frame ke frame (ByteTrack), cari meja, piring berisi makanan, dan pelayan (model restoran hasil training dengan rekaman Baba Bistro).
-2. Dari situ mesin menghitung: siapa tamu dan siapa pelayan, meja mana yang terisi, kapan makanan datang, berapa lama tamu duduk, kapan meja dibersihkan.
-3. **Yang disimpan hanya angka dan jam** (misalnya "meja_3 duduk 12:05, makanan datang 12:17"). Video tidak disimpan, tidak ada pengenalan wajah.
+2. Dari situ mesin menghitung: siapa tamu dan siapa pelayan, meja mana yang terisi, kapan pesanan (makanan atau minuman) datang, berapa lama tamu duduk, kapan meja dibersihkan.
+3. **Yang disimpan hanya angka dan jam** (misalnya "meja_3 duduk 12:05, pesanan datang 12:17"). Video tidak disimpan, tidak ada pengenalan wajah.
 4. **Dashboard** membaca angka itu: Beranda untuk kondisi sekarang, Laporan untuk rekap per hari/minggu/bulan.
 5. **Bot Telegram** mengirim peringatan saat ada masalah (makanan terlambat, ruang makan penuh, tanpa pelayan, dan lain-lain) dan rekap harian.
 
@@ -29,15 +29,15 @@ Di tiap lokasi ada **tombol CCTV** (misalnya CCTV 1 · Lantai utama). Tiap CCTV 
 
 Fitur lain berstatus **"Sedang dikembangkan"** (lihat bagian 4). Bagiannya di daftar bawah tetap dicatat, dan muncul lagi setelah fiturnya lolos uji.
 
-1. **Perlu ditangani sekarang (sedang dikembangkan)**: Kartu meja yang menunggu makanan. Merah = lewat 20 menit
+1. **Perlu ditangani sekarang (sedang dikembangkan)**: Kartu meja yang menunggu pesanan. Merah = lewat 20 menit
    1. Fitur: R6
-2. **Angka sekarang**: Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu makanan sedang dikembangkan); pegawai, dapur kosong (dapur); motor, mobil, slot terisi (parkiran)
+2. **Angka sekarang**: Orang di dalam, meja terisi, meja kosong (ruang makan; pelayan dan menunggu pesanan sedang dikembangkan); pegawai, dapur kosong (dapur); motor, mobil, slot terisi (parkiran)
    1. Fitur: R2, R4, R6, D1, D2, P2, P8
 3. **Hari ini (ruang makan)**: **Pelanggan duduk hari ini** (orang yang duduk di meja; orang bolak-balik tanpa duduk lagi tidak dihitung dua kali) dan **meja terlayani hari ini** (1 = satu kelompok tamu duduk sampai pergi). Tamu lewat pintu muncul setelah garis pintu digambar. Pria/wanita dan anak/dewasa hanya di Laporan
    1. Fitur: R11 (R1)
 4. **Kamera**: Video langsung dari mesin. Label di atas kotak orang: ungu **PELAYAN**, hijau **tamu**
    1. Fitur: –
-5. **Denah meja**: Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi. Kotak meja yang terisi menulis jumlah orang yang sedang duduk (misalnya "8 / 2 org"), kartu status menulis "Terisi · 2 org · 5 mnt". Kuning menunggu makanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja**
+5. **Denah meja**: Kanan kamera: denah posisi meja, di bawahnya status tiap meja (2 kolom, 1–4 kiri, 5–8 kanan). Sekarang hanya hijau kosong dan biru terisi. Kotak meja yang terisi menulis jumlah orang yang sedang duduk (misalnya "8 / 2 org"), kartu status menulis "Terisi · 2 org · 5 mnt". Kuning menunggu pesanan dan merah terlambat kembali setelah R6 siap. Admin punya tombol **Kenali ulang meja**
    1. Fitur: R4
 6. **Parkiran**: Kendaraan sekarang (motor, mobil, bus/truk) dan masuk/keluar hari ini per jenis, dihitung di garis gerbang. Slot dan peringatan penuh disembunyikan
    1. Fitur: P8, P1
@@ -153,28 +153,28 @@ Ada dua pengirim, keduanya memakai bot yang sama:
 1. `/status`: kondisi sekarang di CCTV 1 ruang makan.
    1. Jumlah orang di dalam.
    2. Meja terisi berapa dari berapa.
-   3. Jumlah meja yang menunggu makanan.
+   3. Jumlah meja yang menunggu pesanan.
    4. Mesin online atau offline (offline = tidak ada kabar dari mesin 5 menit).
-2. `/tugas`: daftar meja yang sedang menunggu makanan, yang paling lama di atas.
+2. `/tugas`: daftar meja yang sedang menunggu pesanan, yang paling lama di atas.
    1. 🟠 = menunggu, belum terlambat.
    2. 🔴 = sudah menunggu 20 menit atau lebih.
 3. `/rekap`: rekap hari ini sampai jam sekarang.
    1. Pengunjung hari ini dan hari yang sama minggu lalu, plus jam tersibuk.
    2. Pelanggan duduk (jumlah orang dan jumlah kunjungan meja).
    3. Berapa kali meja dipakai.
-   4. Rata-rata waktu tunggu makanan.
+   4. Rata-rata waktu tunggu pesanan.
    5. Meja yang paling sering dipakai.
-4. `/meja 2`: riwayat meja 2 hari ini (jam duduk, lama tunggu makanan, jam pergi, jumlah orang).
+4. `/meja 2`: riwayat meja 2 hari ini (jam duduk, lama tunggu pesanan, jam pergi, jumlah orang).
 5. `/bersih`: meja yang sudah terdeteksi dibersihkan hari ini (fitur R15, masih dikembangkan).
 6. `/diam 30`: matikan pesan peringatan selama 30 menit (bisa 1 sampai 720 menit). Rekap harian tetap dikirim.
 7. `/bantuan`: daftar perintah. Pesan yang tidak dikenal juga dijawab dengan daftar ini.
 
 ### 5.4 Pesan otomatis dari dashboard (teks)
 
-1. **Makanan terlambat** (fitur R6, ruang makan)
-   1. Dikirim saat sebuah meja sudah menunggu makanan **20 menit** (`RCIS_FOOD_LATE_MINUTES`).
-   2. Contoh: "⚠️ meja_3: menunggu makanan 21 menit."
-   3. Hanya **sekali per meja** selama meja itu masih menunggu. Kalau makanan datang lalu meja menunggu lagi, bisa dikirim lagi.
+1. **Pesanan terlambat** (fitur R6, ruang makan)
+   1. Dikirim saat sebuah meja sudah menunggu pesanan **20 menit** (`RCIS_FOOD_LATE_MINUTES`).
+   2. Contoh: "⚠️ meja_3: menunggu pesanan 21 menit."
+   3. Hanya **sekali per meja** selama meja itu masih menunggu. Kalau pesanan datang lalu meja menunggu lagi, bisa dikirim lagi.
 2. **Ruang makan penuh** (fitur R18, per CCTV ruang makan yang mencentang R18)
    1. Dikirim saat **semua meja terisi selama 2 menit** berturut-turut. Tamu yang berdiri sebentar tidak membuat ruangan dianggap tidak penuh.
    2. Contoh: "🈵 Floor A penuh: 8 dari 8 meja terisi."
@@ -254,7 +254,7 @@ Pesan ini diawali "ALERT:" dan diakhiri jam kejadian.
    1. Tampil di: Beranda (angka)
 2. **R4**: Status meja
    1. Tampil di: Beranda (denah + daftar meja)
-3. **R6**: Waktu tunggu makanan + papan tugas
+3. **R6**: Waktu tunggu pesanan + papan tugas
    1. Tampil di: Beranda (papan tugas, angka) + Laporan (Makanan)
 4. **R1**: Pengunjung hari ini (semua yang masuk, reset 00:00; "perkiraan" sampai garis pintu digambar)
    1. Tampil di: Beranda
@@ -287,7 +287,7 @@ Pesan ini diawali "ALERT:" dan diakhiri jam kejadian.
 
 1. Pelayan dikenali dari seragam (model hasil training). Tamu berbaju mirip seragam (gaun panjang, kaos putih) kadang masih dikira pelayan. Diuji 27 Nov di 20 klip 12 Juli: tamu bergaun dikira pelayan ±74% waktunya, karena model memberinya skor 0,9 dan detektor orang menggabungkan dia dengan pelayan di depannya. Mengubah aturan tidak cukup; perbaikannya lewat contoh negatif di training berikutnya (`DATA.md`).
 2. Piring yang sedang dibawa pelayan hampir tidak terdeteksi; waktu makanan dihitung saat piring sudah diam di meja ≥ 3 detik.
-3. Tamu yang hanya minum tetap berstatus "menunggu makanan", karena sistem tidak tahu pesanannya.
+3. Model sekarang belum membedakan minuman: gelas tidak dihitung pesanan datang. Setelah model baru (kelas makanan + minuman) dipasang, makanan atau minuman yang datang sama-sama dihitung pesanan datang.
 4. Usia dan jenis kelamin adalah tebakan kasar dari bentuk badan, terutama di cahaya malam.
 5. Dapur dan parkiran di demo memakai rekaman CCTV publik dari YouTube, sampai rekaman asli dari restoran tersedia.
 

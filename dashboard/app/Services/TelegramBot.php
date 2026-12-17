@@ -138,7 +138,7 @@ class TelegramBot
                 $key = "$n:{$t['name']}";  // meja_1 exists on every dining CCTV
                 $waiting[$key] = true;
                 if (! isset($this->lateFood[$key]) && ! $muted) {
-                    $out[] = $this->kept($now, 'food_late', $t['name'], "⚠️ {$t['name']} ($name): menunggu makanan {$t['minutes']} menit.", $n);
+                    $out[] = $this->kept($now, 'food_late', $t['name'], "⚠️ {$t['name']} ($name): menunggu pesanan {$t['minutes']} menit.", $n);
                 }
             }
             $isFull = $this->on('R18') && $c['ticks']('R18') && $all && ! array_filter($all, fn ($t) => $t['status'] === 'kosong');
@@ -227,7 +227,7 @@ class TelegramBot
         return "📍 CCTV $cam, sekarang ({$now->format('H:i')})\n"
             ."Orang di dalam: {$live->people_now}\n"
             ."Meja terisi: $busy dari ".count($tables)."\n"
-            .($this->on('R6') ? "Menunggu makanan: {$live->tables_waiting_food}\n" : '')
+            .($this->on('R6') ? "Menunggu pesanan: {$live->tables_waiting_food}\n" : '')
             ."Mesin: $engine";
     }
 
@@ -244,12 +244,12 @@ class TelegramBot
         }
         usort($rows, fn ($a, $b) => $b['minutes'] <=> $a['minutes']);
         if (! $rows) {
-            return '✅ Tidak ada meja yang menunggu makanan.';
+            return '✅ Tidak ada meja yang menunggu pesanan.';
         }
         $late = $this->cfg('food_late_minutes');
 
         return "Tugas sekarang:\n".implode("\n",
-            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']} ({$t['cam']}): menunggu makanan {$t['minutes']} mnt", $rows));
+            array_map(fn ($t) => ($t['minutes'] >= $late ? '🔴' : '🟠')." {$t['name']} ({$t['cam']}): menunggu pesanan {$t['minutes']} mnt", $rows));
     }
 
     /** $cam null = all CCTVs together (daily report), a number = that CCTV only (/rekap 2). */
@@ -268,7 +268,7 @@ class TelegramBot
             .($this->on('R1') ? "Pengunjung: {$s['visitors']} ({$day->translatedFormat('l')} lalu: {$last['visitors']})\nJam tersibuk: $busiest\n" : '')
             ."Pelanggan duduk: {$s['customers']} orang ({$s['parties']} meja terlayani)\n"
             .'Meja dipakai: '.collect($s['tables'])->sum('sessions')." kali\n"
-            .($this->on('R6') ? "Rata-rata tunggu makanan: $wait\n" : '')
+            .($this->on('R6') ? "Rata-rata tunggu pesanan: $wait\n" : '')
             .'Meja paling sering: '.($top ? "{$top['table']} ({$top['sessions']} kali)" : '-');
     }
 
@@ -287,7 +287,7 @@ class TelegramBot
         $cams = $rows->pluck('camera_id')->unique()->count() > 1;  // meja_1 on two CCTVs: say which one
 
         return "Riwayat $name hari ini:\n".$rows->map(fn ($r) => '• duduk '.$time($r->seated_at)
-            .' · makanan '.($r->wait_seconds === null ? 'belum' : round($r->wait_seconds / 60).' mnt')
+            .' · pesanan '.($r->wait_seconds === null ? 'belum' : round($r->wait_seconds / 60).' mnt')
             .' · '.($r->left_at ? 'pergi '.$time($r->left_at) : 'masih duduk')
             .($r->party_size ? " · {$r->party_size} orang" : '').($cams ? " · CCTV {$r->camera_id}" : ''))->implode("\n");
     }

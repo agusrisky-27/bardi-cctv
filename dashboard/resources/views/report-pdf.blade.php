@@ -74,7 +74,7 @@
       <tr><td>Rata-rata lama duduk</td><td class="n">{{ $dur($s['avg_seated_seconds']) }}</td></tr>
       @endif
       @if ($on('R6'))
-      <tr><td>Rata-rata makanan datang</td><td class="n">{{ $dur($s['avg_food_wait_seconds']) }}</td></tr>
+      <tr><td>Rata-rata pesanan datang</td><td class="n">{{ $dur($s['avg_food_wait_seconds']) }}</td></tr>
       @endif
       @if ($on('R4'))
       <tr><td>Perputaran meja (rata-rata tiap meja dipakai, kali)</td><td class="n">{{ $num($s['table_use'], 1) }}</td></tr>
@@ -133,7 +133,7 @@
 
   <h2>5. Per meja</h2>
   <table>
-    <thead><tr><th>Meja</th><th class="n">Dipakai</th><th class="n">Rata-rata lama duduk</th>@if ($on('R6'))<th class="n">Rata-rata makanan datang</th>@endif</tr></thead>
+    <thead><tr><th>Meja</th><th class="n">Dipakai</th><th class="n">Rata-rata lama duduk</th>@if ($on('R6'))<th class="n">Rata-rata pesanan datang</th>@endif</tr></thead>
     <tbody>
       @forelse ($s['tables'] as $t)
       <tr><td>{{ $table($t['table']) }}</td><td class="n">{{ $t['sessions'] }} kali</td><td class="n">{{ $dur($t['avg_seated_seconds']) }}</td>@if ($on('R6'))<td class="n">{{ $dur($t['avg_wait_seconds']) }}</td>@endif</tr>

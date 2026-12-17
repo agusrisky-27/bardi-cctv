@@ -35,6 +35,10 @@ STAFF_COLOR, GUEST_COLOR = (200, 120, 255), (80, 200, 80)  # BGR: waiter purple,
 GUEST_SAT_SECONDS = 60.0  # seated this long = a guest (has_sat); a waiter taking an order stands at a table < 1 min
 STAFF_HIDDEN_SECONDS = 10.0  # a waiter box on someone standing where staff vanished this recently = that staff's
 FOOD_GAP_SECONDS = 2.0  # a plate missed this briefly (arms, cutlery) is still there: the 3 s check goes on
+# Order arrival: the model loses a plate for seconds now and then (demo 17 Des). A plate/drink counts once it was
+# seen in >= FOOD_SEEN_SHARE of the rounds over food_arrival_seconds; unseen for FOOD_RESET_SECONDS = start over.
+FOOD_SEEN_SHARE = 0.5
+FOOD_RESET_SECONDS = 20.0
 CROWD_IOU = 0.3  # person box this much on top of another one: whose uniform the waiter box shows is unclear
 # Staff classifier votes per track (models/staff_classifier, PEKERJAAN.md T2.2/T2.4): mean probability of 'staf'
 STAFF_MIN_VOTES, STAFF_VOTE_ON, STAFF_VOTE_OFF, STAFF_VOTE_HOLD = 3, 0.75, 0.3, 0.5
@@ -259,6 +263,7 @@ class RestaurantAnalytics:
         self.staff_merge: Optional[Callable[[int, int], object]] = None  # staff GenderVoter.merge on _relink
         self._food_seen: Dict[str, float] = {}
         self._food_last: Dict[str, float] = {}  # table -> last round a plate was seen on it
+        self._food_rounds: Dict[str, List[int]] = {}  # table -> [rounds, rounds with a plate] since _food_seen
         self._plate_since: Dict[str, float] = {}  # table -> first round of the plate now on it (also before a session opens)
         self._staff_gone: List[Tuple[float, np.ndarray]] = []  # (last seen, box) of staff tracks that disappeared
         self._cleaning: Dict[str, dict] = {}  # table -> watch for leftover plates after the guests left (R14)
@@ -705,8 +710,10 @@ class RestaurantAnalytics:
         centers = [((x1 + x2) / 2, (y1 + y2) / 2) for x1, y1, x2, y2 in food.xyxy]
         self._update_cleaning(t, centers)  # cleaning: any leftover plate/glass
         conf = food.confidence if food.confidence is not None else np.ones(len(food))
-        centers = [((x1 + x2) / 2, (y1 + y2) / 2) for (x1, y1, x2, y2), c in zip(food.xyxy, conf)
-                   if c >= self.cfg.food_arrival_conf and x2 - x1 >= self.cfg.food_min_aspect * max(y2 - y1, 1.0)]
+        names = food.data.get("class_name", [""] * len(food))  # "minuman" (model tahap 1): a tall glass is an order too
+        centers = [((x1 + x2) / 2, (y1 + y2) / 2) for (x1, y1, x2, y2), c, n in zip(food.xyxy, conf, names)
+                   if c >= self.cfg.food_arrival_conf
+                   and (n == "minuman" or x2 - x1 >= self.cfg.food_min_aspect * max(y2 - y1, 1.0))]
         for z in self.zones:
             if z.kind != "table":
                 continue
@@ -719,21 +726,28 @@ class RestaurantAnalytics:
                 self._plate_since.pop(z.name, None)
             sess = self.table_sessions.get(z.name)
             if sess is None or sess["food_done"]:
-                self._food_seen.pop(z.name, None)
+                self._food_seen.pop(z.name, None); self._food_rounds.pop(z.name, None)
                 continue
             if sess["food_blocked"] is None:  # a plate already on the table before seating does not count;
                 # one served during sitting_min_seconds (before the session opened) does
                 sess["food_blocked"] = present and self._plate_since[z.name] <= sess["seated_at"]
-            if not present and t - self._food_last.get(z.name, -np.inf) > FOOD_GAP_SECONDS:  # really gone
+            gone = t - self._food_last.get(z.name, -np.inf)
+            if not present and gone > FOOD_GAP_SECONDS:  # the plate that was there before seating is gone
                 sess["food_blocked"] = False
-                self._food_seen.pop(z.name, None)
-            elif present and not sess["food_blocked"]:
-                first = self._food_seen.setdefault(z.name, self._plate_since.get(z.name, t))
-                if t - first >= self.cfg.food_arrival_seconds:  # arrived when first seen, counted once it stayed
-                    sess["food_done"] = True
-                    sess["food_wait"] = first - sess["seated_at"]
-                    self._food_seen.pop(z.name, None)
-                    self._store("set_food_arrived", z.name, sess["seated_at"], first, first - sess["seated_at"])
+            if sess["food_blocked"] or (not present and z.name not in self._food_seen):
+                continue
+            if not present and gone > FOOD_RESET_SECONDS:  # really gone: start over
+                self._food_seen.pop(z.name, None); self._food_rounds.pop(z.name, None)
+                continue
+            first = self._food_seen.setdefault(z.name, self._plate_since.get(z.name, t))
+            seen = self._food_rounds.setdefault(z.name, [0, 0])
+            seen[0] += 1; seen[1] += present
+            if t - first >= self.cfg.food_arrival_seconds and seen[1] >= FOOD_SEEN_SHARE * seen[0]:
+                # arrived when first seen, counted once it was seen often enough
+                sess["food_done"] = True
+                sess["food_wait"] = first - sess["seated_at"]
+                self._food_seen.pop(z.name, None); self._food_rounds.pop(z.name, None)
+                self._store("set_food_arrived", z.name, sess["seated_at"], first, first - sess["seated_at"])
 
     def food_regions(self, n: int) -> List[np.ndarray]:
         """Up to n table boxes (xyxy) whose guests still wait for food, taking turns between calls (T3.3)."""

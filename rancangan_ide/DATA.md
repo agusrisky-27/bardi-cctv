@@ -130,7 +130,7 @@ Daftar fitur dan statusnya ada di `FITUR.md`. Untuk tiap lokasi: benda yang haru
 3. Piring berisi makanan: sudah ada model. Video yang sama dipakai untuk uji.
 4. Pelayan: sudah ada model untuk pelayan berseragam. Pelayan tanpa seragam memakai zona area staf (tanpa data).
 5. Jenis kelamin: sudah ada model (akurasi 81%). Perlu video untuk uji di kamera.
-6. Kelompok usia (anak, dewasa, lansia): dataset sudah ditemukan (PA-100K lengkap + children-detector), notebook `colab/train_age_classifier.ipynb`. Detail di bagian 2. Lisensi PA-100K untuk produk dijual masih perlu dicek. Kelas "muda" tetap perlu label sendiri dari video restoran.
+6. Kelompok usia (anak, dewasa, lansia): dataset sudah ditemukan (PA-100K lengkap + children-detector), notebook `training/colab/train_age_classifier.ipynb`. Detail di bagian 2. Lisensi PA-100K untuk produk dijual masih perlu dicek. Kelas "muda" tetap perlu label sendiri dari video restoran.
 
 #### Dapur
 
@@ -348,7 +348,7 @@ Dicek lewat API Roboflow (jumlah gambar, kelas, lisensi) dan dengan melihat 2 co
 
 ### 1. Model yang siap di-training
 
-#### 1.1 Kelompok usia (R28): `colab/train_age_classifier.ipynb` (+ `_kaggle`)
+#### 1.1 Kelompok usia (R28): `training/colab/train_age_classifier.ipynb` (+ `_kaggle`)
 
 Hasil: `age_classifier.pt`, kelas `anak`, `dewasa`, `lansia`. Model melihat potongan badan orang, bukan wajah.
 
@@ -368,7 +368,7 @@ Hasil training pertama (20 Nov, test 1629 gambar): accuracy 0,743, F1 macro 0,56
 
 Catatan lama: struktur `annotation.mat` diambil dari format resmi HydraPlus-Net; kalau beda, cell 6 akan menampilkan daftar atribut dan berhenti.
 
-#### 1.2 Kendaraan parkiran (P1–P3): `colab/train_kitchen_and_table_state.ipynb`, `MODEL = "parkir"`
+#### 1.2 Kendaraan parkiran (P1–P3): `training/colab/train_kitchen_and_table_state.ipynb`, `MODEL = "parkir"`
 
 Hasil: `vehicle_detector.pt`, kelas `motor`, `mobil`, `truk`.
 
@@ -409,7 +409,7 @@ Catatan: dataset 1 dari satu kamera, jadi skor validasi terlalu bagus. Ukur ulan
 
 1. Meja kotor/bersih/terisi: `MODEL = "meja"` (sudah di-training, lemah di kamera kita).
 2. Piring meja saji dapur: `MODEL = "dapur"`. Tidak ada dataset baru yang cocok (lihat bagian 2).
-3. Gender: `colab/train_gender_classifier.ipynb` (sudah di-training, 81%).
+3. Gender: `training/colab/train_gender_classifier.ipynb` (sudah di-training, 81%).
 
 #### 1.5 Kandidat baru (21 Nov, dari pencarian web; isi dan label belum dicek)
 
@@ -576,7 +576,7 @@ Nama project di URL bisa mendapat akhiran dari Roboflow (misalnya `dapur-cctv-ab
 
 - Video, frame, atau kunci ke git / GitHub / Google Drive publik.
 - Project atau dataset Public.
-- Mulai training. Training hanya lewat notebook `colab/` yang dijalankan Risky.
+- Mulai training. Training hanya lewat notebook `training/` yang dijalankan Risky.
 
 
 ### 3.6 Rekaman HDD 14 Des 2026 (dikerjakan di Mac Risky)
@@ -665,7 +665,7 @@ Siapa melabel batch mana ditulis dulu di grup tim supaya tidak dobel.
 1. Setelah semua batch satu project selesai dilabel: Generate, buat versi baru.
 2. Preprocessing dan augmentasi: **samakan dengan versi 4 project yang sama** (dicek lewat API: preprocessing hanya Auto-Orient, **tanpa Resize**; augmentasi Brightness + Flip, ±3 gambar per frame). Jangan menambah Resize ke 640: training memakai 960 dan piring kecil hilang di 640.
 3. Catat nomor versi baru dan jumlah gambar train/valid. Catat.
-4. Yang dilakukan Risky + Claude setelah itu : menambah `("rcis", "baba-bistro", None)` ke `DATASETS` dan nomor versi ke `PIN` di `colab/train_restaurant_detector*.ipynb`, menjalankan training di Colab, ekspor CoreML di Mac, lalu menguji di folder 20 Juli.
+4. Yang dilakukan Risky + Claude setelah itu : menambah `("rcis", "baba-bistro", None)` ke `DATASETS` dan nomor versi ke `PIN` di `training/*/train_restaurant_detector*.ipynb`, menjalankan training di Colab, ekspor CoreML di Mac, lalu menguji di folder 20 Juli.
 
 #### 3.6.4 Folder uji 20 Juli
 

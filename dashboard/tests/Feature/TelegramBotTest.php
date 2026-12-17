@@ -75,10 +75,10 @@ class TelegramBotTest extends TestCase
         $this->live('2026-11-19 14:00:00', [$late], 5, ['staff_absent_seconds' => 900]);  // R6, R19 ready; R18 full needs 2 min
         $alerts = $bot->due($now);
         $this->assertCount(2, $alerts);
-        $this->assertStringContainsString('menunggu makanan', $alerts[0]);
+        $this->assertStringContainsString('menunggu pesanan', $alerts[0]);
         $this->assertStringContainsString('tanpa pelayan', $alerts[1]);
-        $this->assertStringContainsString('Menunggu makanan', $bot->reply('/status', $now));
-        $this->assertStringContainsString('tunggu makanan', $bot->report($now));
+        $this->assertStringContainsString('Menunggu pesanan', $bot->reply('/status', $now));
+        $this->assertStringContainsString('tunggu pesanan', $bot->report($now));
         $this->assertStringContainsString('Pelanggan duduk: 0 orang (0 meja terlayani)', $bot->report($now));
     }
 

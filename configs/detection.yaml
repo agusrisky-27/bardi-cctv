@@ -69,15 +69,15 @@ analytics:
   retention_event_days: 30             # delete zone/line events, table sessions, alerts and alert photos older than this (0 = keep forever)
   retention_visit_days: 365            # delete visits older than this (0 = keep forever)
 
-# Optional models trained in Colab (see colab/*.ipynb). Missing file = feature off, nothing crashes.
+# Optional models trained in Colab (see training/*/*.ipynb). Missing file = feature off, nothing crashes.
 models:
-  restaurant_path: "models/restaurant_detector.mlpackage"  # CoreML (Neural Engine): GPU 82% -> ~30% with 3 CCTVs (2026-11-21); missing = .pt  # table / plate_food / waiter, trained in colab/train_restaurant_detector.ipynb
+  restaurant_path: "models/restaurant_detector.mlpackage"  # CoreML (Neural Engine): GPU 82% -> ~30% with 3 CCTVs (2026-11-21); missing = .pt  # table / plate_food / waiter, trained in training/colab/train_restaurant_detector.ipynb
   restaurant_conf: 0.35
   food_conf: 0.20                      # plates only (tables keep restaurant_conf): A5 12 Jul, 220 of 898 on-table plates scored 0.15-0.35
   waiter_conf: 0.50                    # waiters only: A5 12 Jul, a guest in a long dress scored 0.38-0.46; real waiters < 0.5 in 7 of 889 rounds
   restaurant_every_n: 3                # run every 3rd processed frame
   table_crop_max: 2                    # crop-zoom up to 2 waiting tables per round so far/small plates are detected
-  food_classes: ["plate_food"]
+  food_classes: ["plate_food", "makanan", "minuman"]  # model tahap 1 (4 kelas): makanan or minuman = order arrived
   waiter_classes: ["waiter"]
   table_classes: ["table"]
   pose_path: "models/yolo11n-pose.mlpackage"  # R15 bersih meja: CoreML Neural Engine (missing = .pt), hanya jalan di jendela jadwal

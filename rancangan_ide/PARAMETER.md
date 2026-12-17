@@ -51,10 +51,12 @@ Dihitung dari file `.pt` di `models/` pada 12 Desember 2026.
 
 ## 7. Makanan
 
-1. Batas keyakinan piring: 0,20.
-2. Piring harus diam 3 detik di meja yang ada tamunya.
-3. Piring yang hilang paling lama 2 detik (tertutup tangan) dianggap masih ada.
-4. Paling banyak 2 meja di-zoom per putaran supaya piring yang jauh tetap terlihat.
+1. Batas keyakinan piring untuk deteksi dan bersih meja: 0,20.
+2. "Makanan datang" hanya dihitung bila kotak piring lebih lebar daripada tingginya (lebar ≥ 1,2 × tinggi), keyakinannya ≥ 0,35, dan diam 60 detik di meja yang ada tamunya (17 Des). Alasannya: kelas `plate_food` juga berisi gelas dan botol (tinggi-sempit), dan tangan atau serbet di meja terdeteksi dengan keyakinan 0,20–0,30. Jam datang = saat piring pertama terlihat, bukan setelah 60 detik.
+3. Uji 17 Des di klip A5 20 Jul 19:47–20:20 dengan model baru: makanan rombongan 2 tercatat 20:13:03 dan 20:15:21 (catatan Fajar 20:12:50 dan 20:15:29), rombongan 3 yang tidak makan di A5 tidak dicap makan, meja botol di gold 12 Jul tidak lagi dicap makan.
+4. Bersih meja (R14): piring sisa hilang 3 detik.
+5. Piring yang hilang paling lama 2 detik (tertutup tangan) dianggap masih ada.
+6. Paling banyak 2 meja di-zoom per putaran supaya piring yang jauh tetap terlihat.
 
 ## 8. Pelayan atau tamu
 

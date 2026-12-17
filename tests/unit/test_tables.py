@@ -33,7 +33,8 @@ def _people(*people) -> sv.Detections:
 
 def _make(tmp_path, **cfg) -> RestaurantAnalytics:
     base = dict(sitting_min_seconds=30, visit_timeout_seconds=3,
-                table_merge_gap_seconds=120, food_confirm_seconds=2)
+                table_merge_gap_seconds=120, food_confirm_seconds=2,
+                food_arrival_seconds=2, food_min_aspect=1.0)
     return RestaurantAnalytics(AnalyticsConfig(**{**base, **cfg}), (W, H), [], [], memory_storage())
 
 

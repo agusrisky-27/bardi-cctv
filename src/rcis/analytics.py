@@ -703,7 +703,10 @@ class RestaurantAnalytics:
             return
         self._last_food = food.xyxy
         centers = [((x1 + x2) / 2, (y1 + y2) / 2) for x1, y1, x2, y2 in food.xyxy]
-        self._update_cleaning(t, centers)
+        self._update_cleaning(t, centers)  # cleaning: any leftover plate/glass
+        conf = food.confidence if food.confidence is not None else np.ones(len(food))
+        centers = [((x1 + x2) / 2, (y1 + y2) / 2) for (x1, y1, x2, y2), c in zip(food.xyxy, conf)
+                   if c >= self.cfg.food_arrival_conf and x2 - x1 >= self.cfg.food_min_aspect * max(y2 - y1, 1.0)]
         for z in self.zones:
             if z.kind != "table":
                 continue
@@ -726,7 +729,7 @@ class RestaurantAnalytics:
                 self._food_seen.pop(z.name, None)
             elif present and not sess["food_blocked"]:
                 first = self._food_seen.setdefault(z.name, self._plate_since.get(z.name, t))
-                if t - first >= self.cfg.food_confirm_seconds:  # arrived when first seen, counted once it stayed
+                if t - first >= self.cfg.food_arrival_seconds:  # arrived when first seen, counted once it stayed
                     sess["food_done"] = True
                     sess["food_wait"] = first - sess["seated_at"]
                     self._food_seen.pop(z.name, None)

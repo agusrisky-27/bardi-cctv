@@ -101,7 +101,13 @@ class AnalyticsConfig(BaseModel):
     # P10 street funnel (rcis.passerby): pose rounds facing the camera = glanced; seconds below 40% of top speed = slowed
     passerby_glance_votes: int = Field(default=2, ge=1)
     passerby_slow_seconds: float = Field(default=1.0, gt=0.0)
-    food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # plate must stay this long in a table zone
+    food_confirm_seconds: float = Field(default=3.0, ge=0.0)  # R14 cleaning: leftover plates gone this long
+    # "Food arrived" (wait_seconds): plate_food also holds drinks, hands/napkins score 0.20-0.30 (20 Jul A5 clip, 17 Des).
+    # Counted only for a wide box (w/h >= food_min_aspect: glasses/bottles are tall), conf >= food_arrival_conf,
+    # staying food_arrival_seconds on a seated table.
+    food_arrival_seconds: float = Field(default=60.0, ge=0.0)
+    food_arrival_conf: float = Field(default=0.35, ge=0.0, le=1.0)
+    food_min_aspect: float = Field(default=1.2, ge=0.0)
     # Kitchen CCTV (rcis.kitchen): plates on the pass counter, empty kitchen in opening hours
     kitchen_empty_minutes: float = Field(default=5.0, ge=0.0)  # D2 alert: nobody in the kitchen this long while open (0 = off)
     # Parking CCTV (rcis.parking)

@@ -58,7 +58,13 @@ analytics:
                                        # Was 10 (~5 s): Baba Bistro waiters cross in 2-4 s and were never staff. Model 24 Nov on
                                        # 12 Jul test clips: waiter box on 98% of waiter frames, 14% of guest frames (2026-11-24)
   staff_waiter_ratio: 0.6              # ...and in >= 60% of detector rounds (guests got stray 'waiter' boxes, uji 2026-11-17)
-  food_confirm_seconds: 3              # plate must stay this long on a seated table = food arrived
+  food_confirm_seconds: 3              # R14 cleaning: leftover plates gone this long = table cleaned
+  # Food arrived (17 Des, 20 Jul A5 19:47-20:20 vs Fajar's log): plate_food also holds drinks, and hands/napkins scored 0.20-0.30.
+  # Count only a wide box (glasses/bottles are tall) with conf >= 0.35 that stays 60 s: party 2 food 20:13:03 (log 20:12:50),
+  # party 3 (ordered 20:07, ate elsewhere) no food; 12 Jul bottles-only table no longer "food arrived".
+  food_arrival_seconds: 60
+  food_arrival_conf: 0.35
+  food_min_aspect: 1.2
   backup_every_hours: 1                # mysqldump of the analytics tables to RCIS_BACKUP_DIR (.env) every hour + at shutdown
   retention_event_days: 30             # delete zone/line events, table sessions, alerts and alert photos older than this (0 = keep forever)
   retention_visit_days: 365            # delete visits older than this (0 = keep forever)

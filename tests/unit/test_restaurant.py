@@ -36,7 +36,7 @@ def _make(tmp_path, zones_extra: str = "") -> RestaurantAnalytics:
         "  - {name: meja_2, kind: table, polygon: [[0.0, 0.5], [0.4, 0.5], [0.4, 0.9], [0.0, 0.9]]}\n" + zones_extra
     )
     cfg = AnalyticsConfig(sitting_min_seconds=5, visit_timeout_seconds=3, table_merge_gap_seconds=4,
-                          food_confirm_seconds=2, staff_min_tables=2)
+                          food_confirm_seconds=2, food_arrival_seconds=2, food_min_aspect=1.0, staff_min_tables=2)
     zones, line = load_zones(y, W, H)
     return RestaurantAnalytics(cfg, (W, H), zones, line, memory_storage())
 
@@ -505,3 +505,50 @@ def test_staff_behind_the_bar_does_not_stop_the_no_staff_timer(tmp_path):
     for i in range(1, 7):  # the barista walks out to the tables: the timer stops
         a.update(sv.Detections.merge([_det(1, 700, 700), _det(2, 450, 700)]), t0 + 400 + i * 0.5)
     assert a.live_summary()["counts"]["staff_absent_seconds"] == 0
+
+
+def _food(cx: float, cy: float, w: float, h: float, conf: float) -> sv.Detections:
+    return sv.Detections(xyxy=np.array([[cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]], dtype=float),
+                         confidence=np.array([conf]), class_id=np.array([0]))
+
+
+def _make_arrival(tmp_path) -> RestaurantAnalytics:
+    """Production food-arrival rule (17 Des, 20 Jul A5 clip): wide box, conf >= 0.35, stays 60 s."""
+    y = tmp_path / "zones.yaml"
+    y.write_text("coordinate_format: normalized\nzones:\n"
+                 "  - {name: meja_1, kind: table, polygon: [[0.5, 0.5], [0.9, 0.5], [0.9, 0.9], [0.5, 0.9]]}\n")
+    cfg = AnalyticsConfig(sitting_min_seconds=5, visit_timeout_seconds=3, staff_min_tables=2)
+    zones, line = load_zones(y, W, H)
+    return RestaurantAnalytics(cfg, (W, H), zones, line, memory_storage())
+
+
+def _serve(a, t, food, seconds):
+    a.update(_det(1, 700, 700), t + 0.5, food=sv.Detections.empty())
+    for i in range(1, seconds + 1):
+        a.update(_det(1, 700, 700), t + i, food=food)
+
+
+def test_drink_glass_is_not_food(tmp_path):
+    # a tall-narrow box (glass / bottle) on the table for 2 minutes: no "food arrived"
+    a = _make_arrival(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    _serve(a, t, _food(700, 650, 20, 50, 0.9), 120)
+    assert _wait(a) is None
+
+
+def test_unsure_wide_box_is_not_food(tmp_path):
+    # hands / napkins scored 0.20-0.30 as plate_food on 20 Jul: below the arrival confidence
+    a = _make_arrival(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    _serve(a, t, _food(700, 650, 60, 30, 0.25), 120)
+    assert _wait(a) is None
+
+
+def test_wide_plate_counts_after_a_minute_from_first_seen(tmp_path):
+    a = _make_arrival(tmp_path)
+    t = _sit(a, 1_700_000_000.0)
+    _serve(a, t, _food(700, 650, 60, 30, 0.6), 30)
+    assert _wait(a) is None  # 30 s on the table: not yet
+    for i in range(31, 70):
+        a.update(_det(1, 700, 700), t + i, food=_food(700, 650, 60, 30, 0.6))
+    assert 8 <= _wait(a) <= 10  # arrival = when the plate was first seen (t+1), not when confirmed

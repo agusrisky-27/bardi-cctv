@@ -1,58 +1,60 @@
-# FRAME.md — tugas agen pelabel frame RCIS
+# FRAME.md — tugas agen pelabel frame RCIS (tahap 1, 4 kelas, 17 Des 2026)
 
-**Pembagian (740 frame, 185 per orang):** Risky, Ryan, Atha, Fajar. Daftar frame tiap orang ada di `data/label_agy/bagian_<nama>.txt`. Kerjakan **hanya bagianmu**.
+Untuk agen apa pun (agy/Antigravity, OpenCode, Claude Code, dll.). Syarat agen: **bisa menjalankan perintah terminal dan bisa MELIHAT gambar** (model vision). Model teks saja dilarang: labelnya buta.
 
-**Langkah pertama (sekali):** user menyebut namanya di prompt. Simpan nama itu: `.venv/bin/python data/label_agy/alat/lanjut.py saya <nama>` (nama: `risky`, `ryan`, `atha`, `fajar`). Lalu cek baris pertama keluaran `lanjut.py`: harus `<nama>: selesai X/185`.
+**Pembagian (2.500 frame, ±625 per orang):** Risky, Ryan, Atha, Fajar. Daftar frame tiap orang: `data/label_agy/tahap1/bagian_<nama>.txt`, urut dari yang terpenting. Kerjakan **hanya bagianmu**. Isinya:
+- ±440 frame **baru**: model sudah memberi kotak, kamu membetulkan dan melengkapi;
+- ±185 frame **label tim lama** (tertulis "label tim lama" setelah nama frame): kotak sudah dicek manusia, cukup betulkan makanan/minuman dan tambah yang terlewat.
 
-**Hasil kerja** tersimpan otomatis di folder `frame/` di akar repo `cctv` (sejajar `src/`, `data/`):
-- `frame_<nama>.jsonl`: semua keputusan label (satu baris per frame);
-- `progres_<nama>.txt`: angka selesai terakhir.
+**Langkah pertama (sekali):** `.venv/bin/python data/label_agy/alat/lanjut.py saya <nama>` (nama: `risky`, `ryan`, `atha`, `fajar`). Baris pertama keluaran harus `<nama>: selesai X/625` (kurang lebih).
 
-Folder `frame/` tidak pernah masuk git (sudah di `.gitignore`). Setelah bagianmu selesai, user mengunggah isi folder `frame/` secara manual ke link Drive yang diberikan Risky.
+**Hasil kerja** tersimpan otomatis di folder `frame/` di akar repo `cctv`:
+- `tahap1_<nama>.jsonl`: semua keputusan (satu baris per frame);
+- `progres_tahap1_<nama>.txt`: angka selesai terakhir.
 
-**Sebelum mulai:** baca bagian "Proteksi SSD" di `AGY.md` (cari dengan grep, baca bagian itu saja) dan patuhi. Cek `df -h /System/Volumes/Data | tail -1` bersama cek panas tiap 25 frame.
+Folder `frame/` tidak pernah masuk git. Setelah selesai, user mengunggah `frame/tahap1_<nama>.jsonl` secara manual ke link Drive dari Risky.
 
-Baca file ini sampai habis sebelum mulai. Ini satu-satunya instruksi yang kamu perlukan; jangan baca file lain di repo kecuali yang disebut di sini.
+Baca file ini sampai habis sebelum mulai. Ini satu-satunya instruksi yang kamu perlukan.
 
 ## 0. Larangan (wajib)
 
 | Larangan | Alasan |
 |---|---|
-| Jangan ubah/hapus `data/label_cek/keputusan.jsonl` | 209 frame hasil cek Claude, sudah disetujui user |
-| Jangan training, jangan unggah ke Roboflow, jangan `git add/commit/push` | Repo GitHub publik; frame berisi tamu restoran |
+| Jangan ubah/hapus file label lama (`frame/frame_*.jsonl`, `data/label_cek/`) | Label tahap sebelumnya |
+| Jangan training, jangan unggah ke mana pun, jangan `git add/commit/push` | Repo GitHub publik; frame berisi tamu restoran |
 | Jangan salin frame/potongan orang ke luar `data/label_agy/tmp/` | Privasi tamu |
 | Jangan buka `.env` | Rahasia |
 | Jangan ubah kode di `src/`, `scripts/`, `data/label_agy/alat/` | Di luar tugas |
 | Jangan menebak. Ragu → jangan diberi kotak + `"ragu": true` | Label salah lebih merusak daripada label kosong |
 
-Mac tanpa kipas: setiap 25 frame jalankan `pmset -g therm` (di Windows lewati). Bila ada "warning level" selain "No ... recorded" → berhenti 5 menit, catat di PROGRES.md.
+Mac tanpa kipas: setiap 25 frame jalankan `pmset -g therm` (Windows/Linux: lewati). Ada "warning level" selain "No ... recorded" → berhenti 5 menit.
 
-**Batas percakapan:** setiap 35 frame dalam satu percakapan, tulis baris progres lalu BERHENTI dan minta user membuka percakapan baru (gambar menumpuk; di atas ~24 MB agen error "inline media budget exceeded"). Label yang sudah disimpan tidak hilang.
+**Batas gambar per percakapan:** setiap ±35 frame, tulis baris progres lalu BERHENTI dan mulai percakapan baru (gambar menumpuk; agen bisa error "media budget exceeded"). Label yang sudah disimpan tidak hilang; `lanjut.py` otomatis lanjut dari frame berikutnya.
 
 ## 1. Alur kerja (ulang per frame)
 
-1. `.venv/bin/python data/label_agy/alat/lanjut.py` → menampilkan nama frame + daftar kandidat, gambar di `data/label_agy/tmp/v.jpg`.
-2. Lihat `data/label_agy/tmp/v.jpg`. Bila ada yang kecil/ragu, perbesar:
+1. `.venv/bin/python data/label_agy/alat/lanjut.py` → nama frame + daftar kandidat, gambar di `data/label_agy/tmp/v.jpg`.
+2. Lihat `data/label_agy/tmp/v.jpg`. Bila ada yang kecil/ragu, perbesar (paling banyak 1–2 kali per frame):
    `.venv/bin/python data/label_agy/alat/zoom.py CAM STEM x1,y1,x2,y2,f [x1,y1,x2,y2,f ...]` → `tmp/z1.jpg`, `z2.jpg`, ...
 3. Simpan keputusan sekaligus buka frame berikut:
-   `.venv/bin/python data/label_agy/alat/lanjut.py STEM '{"drop":[..],"W":[..],"P":[..],"add":[..],"ragu":false}'`
-4. Ulangi sampai tercetak `SEMUA SELESAI`.
+   `.venv/bin/python data/label_agy/alat/lanjut.py STEM '{"drop":[..],"W":[..],"M":[..],"N":[..],"add":[..],"ragu":false}'`
+4. Ulangi sampai tercetak `SEMUA SELESAI` atau `BATAS ... TERCAPAI`.
 
-Progres tersimpan otomatis tiap simpan (`frame/frame_<nama>.jsonl` + `frame/progres_<nama>.txt`; nama dari `data/label_agy/SAYA.txt`). Bila sesi putus/limit, cukup jalankan langkah 1 lagi: alat otomatis lanjut dari frame yang belum diputuskan.
-
-**Windows:** ganti `.venv/bin/python` dengan `.venv\Scripts\python` dan jalankan di PowerShell (tanda kutip tunggal `'...'` untuk JSON tetap sama).
+**Windows:** ganti `.venv/bin/python` dengan `.venv\Scripts\python` (PowerShell, tanda kutip tunggal `'...'` untuk JSON tetap sama).
 
 ## 2. Arti gambar `v.jpg` dan daftar kandidat
 
-Koordinat semua dalam skala gambar 1600×900. Kode kandidat: `<id><sumber><kelas>`, mis. `12rwai`, `30ccup`.
+Koordinat dalam skala gambar 1600×900. Kode kandidat: `<id><sumber><kelas 3 huruf>`, mis. `15rmak`, `29umin`, `40oper`.
 
-| Sumber | Arti | Aturan bawaan |
-|---|---|---|
-| `r` (kotak tebal) | label lama di Roboflow | **dipakai** kecuali id-nya ditulis di `drop` |
-| `o` | usulan model orang | **dibuang** kecuali id-nya ditulis di `W` |
-| `c`, `w` | usulan model benda (cup/bottle/bowl/plate/wine) | **dibuang** kecuali id-nya ditulis di `P` |
+| Sumber | Gambar | Arti | Aturan bawaan |
+|---|---|---|---|
+| `r` | kotak **tebal** | model yakin / label tim lama | **dipakai** kecuali id-nya ditulis di `drop` |
+| `u` | kotak tipis | usulan model yang ragu | **dibuang** kecuali id-nya ditulis di `W`, `M`, atau `N` |
+| `o` | kotak tipis hijau | orang (model orang) | **dibuang** kecuali id-nya ditulis di `W` (staf) |
 
-Kotak meja (`table`, sumber `r`) tidak ditampilkan di daftar dan tidak perlu diubah.
+Warna kelas: kuning = pelayan (`wai`), biru = makanan (`mak`), ungu = minuman (`min`), hijau = orang (`per`), merah tipis = meja (tidak tercetak di daftar).
+
+**Kelas piring ditebak dari bentuk kotak** (lebar = makanan, tinggi = minuman), jadi sering salah. Periksa SETIAP kotak `mak`/`min`: bila kelasnya salah, tulis id-nya di kelas yang benar (`M` atau `N`). Itu sekaligus mengganti kelas kotak `r` dan memakai kotak `u`.
 
 ## 3. Format JSON keputusan
 
@@ -60,18 +62,17 @@ Kotak meja (`table`, sumber `r`) tidak ditampilkan di daftar dan tidak perlu diu
 |---|---|
 | `drop` | id kandidat `r` yang salah (dibuang) |
 | `W` | id kandidat yang **pelayan/staf** |
-| `P` | id kandidat yang **makanan/minuman** (plate_food) |
+| `M` | id kandidat yang **makanan** |
+| `N` | id kandidat yang **minuman** |
 | `T` | id kandidat meja (jarang dipakai) |
-| `add` | kotak baru yang tidak ada kandidatnya: `["W"|"P"|"T", x1, y1, x2, y2]` skala 1600×900 |
-| `ragu` | `true` bila ada orang/benda yang tidak yakin (frame akan dicek manusia) |
+| `add` | kotak baru tanpa kandidat: `["W"\|"T"\|"M"\|"N", x1, y1, x2, y2]` skala 1600×900 |
+| `ragu` | `true` bila ada orang/benda yang tidak yakin |
 | `catatan` | opsional, teks singkat alasan ragu |
-| `buang` | diisi Claude saja: `true` = frame tidak dipakai training (mis. lensa tertutup). Daftar di `data/label_agy/buang.txt`. Skrip ekspor training wajib melewatinya |
 
-Contoh nyata (A5, 6 Juli 19:25):
-`'{"drop":[],"W":[9,10,11,12],"P":[24,30],"add":[["P",807,272,864,303]],"ragu":false}'`
-artinya kandidat 9–12 pelayan, 24 dan 30 makanan/minuman, ditambah satu kotak nampan minuman yang dibawa pelayan.
+Contoh: `'{"drop":[3],"W":[40],"M":[21],"N":[15],"add":[["N",807,272,834,303]],"ragu":false}'`
+artinya kotak 3 salah (pelayan dobel), orang 40 = pelayan, kotak 21 sebenarnya makanan, kotak 15 sebenarnya minuman, plus satu gelas yang tidak punya kandidat.
 
-Kotak `r` yang **benar** cukup dibiarkan (tidak ditulis di mana pun). Kotak `r` yang **kelasnya salah** (mis. label lama "waiter" padahal tamu): tulis di `drop`.
+Kotak `r` yang **benar** cukup dibiarkan (tidak ditulis di mana pun). Frame yang sudah benar semua: `'{}'` tetap wajib disimpan.
 
 ## 4. Aturan label (PALING PENTING)
 
@@ -88,47 +89,40 @@ Kotak `r` yang **benar** cukup dibiarkan (tidak ditulis di mana pun). Kotak `r` 
 - Petunjuk kuat staf: membawa nampan/piring/gelas kosong, membersihkan meja, mencatat pesanan sambil berdiri di samping meja tamu.
 
 ### 4.2 Tamu → TIDAK diberi kotak
-- Model tidak punya kelas tamu. Orang yang duduk makan, berjalan masuk/keluar dengan tas, menunggu di kasir untuk bayar = tamu → biarkan tanpa kotak, dan bila ada kotak `r` "waiter" di tamu → `drop`.
+- Model tidak punya kelas tamu. Orang yang duduk makan, berjalan masuk/keluar dengan tas, menunggu di kasir untuk bayar = tamu → biarkan tanpa kotak, dan bila ada kotak `r` pelayan (`wai`) di tamu → `drop`.
 - Orang buram/jauh/membelakangi yang tidak jelas staf atau tamu → jangan diberi kotak, `"ragu": true`, isi `catatan`.
 
-### 4.3 Makanan & minuman → `P` (plate_food)
-**Masuk P:** piring/mangkuk berisi makanan atau sisa makanan, papan pizza, gelas/cangkir/kaleng/botol minuman di meja tamu, minuman yang dipegang tamu (kopi, gelas), piring/gelas/nampan berisi minuman yang **dibawa pelayan**, piring kotor bersisa makanan.
+### 4.3 Makanan → `M`, minuman → `N`
+Gunanya: menandai **meja sudah dapat pesanan** (makanan ATAU minuman). Jadi yang penting setiap piring/gelas di meja tamu punya kotak, dan kelasnya benar.
 
-**BUKAN P (sering salah!):**
+**Makanan `M`:** piring/mangkuk berisi makanan atau sisa makanan, papan pizza/kayu saji, keranjang roti/kentang, piring kotor bersisa makanan, piring makanan yang **dibawa pelayan**.
+
+**Minuman `N`:** gelas, cangkir, mug, kaleng, botol minuman, gelas koktail/es, teko, gelas yang dipegang tamu, nampan berisi minuman yang dibawa pelayan.
+
+Satu kotak per benda (gelas sendiri, piring sendiri), bukan satu kotak besar untuk seluruh meja. Cangkir di atas tatakan = satu kotak `N`.
+
+**BUKAN M/N (sering salah!):**
 | Benda | Ciri |
 |---|---|
 | vas putih / vas botol putih | di tengah tiap meja, berisi tanaman/tangkai |
-| vas kaca bening berisi tangkai | mirip botol air — lihat ada batang tanaman keluar |
+| vas kaca bening berisi tangkai | mirip botol air: lihat ada batang tanaman keluar |
 | lilin / gelas lilin putih kecil | pendek, putih |
 | pot tanaman | di pinggir bar |
 | kotak/nampan tagihan kayu, map menu, buku menu terbuka | datar, persegi |
 | tisu / serbet / tumpukan tisu kusut | putih tak beraturan |
-| HP, struk/kertas, tangan/lengan | |
+| HP, struk/kertas, tangan/lengan, tas | |
 | tumpukan piring/gelas bersih di meja bar, botol di rak bar | bukan di meja tamu |
-| kelapa utuh (stok/hiasan) di meja bar Social Monkey | bulat hijau/krem, bertumpuk dekat vas bulu merak; kotak `r` di situ → `drop` |
+| kelapa utuh (stok/hiasan) di meja bar Social Monkey | bulat hijau/krem, bertumpuk dekat vas bulu merak |
 
-Ragu apakah gelas berisi minuman atau vas → perbesar dengan `zoom.py`. Tetap ragu → jangan diberi kotak.
+Kotak `r` di benda-benda itu → `drop`. Ragu gelas berisi minuman atau vas → perbesar dengan `zoom.py`. Tetap ragu → jangan diberi kotak.
 
-Kotak P mengikuti benda (gelas sendiri, piring sendiri), bukan satu kotak besar untuk seluruh meja.
+**Jangan sampai terlewat:** periksa SETIAP meja yang ada tamunya, termasuk meja jauh/kecil di belakang. Gelas/piring tanpa kandidat wajib ditambah lewat `add`. Kesalahan paling sering: gelas koktail/es dan piring di meja jauh tidak diberi kotak.
 
-**Jangan sampai terlewat:** periksa SETIAP meja yang ada tamunya, termasuk meja jauh/kecil di belakang. Gelas atau minuman yang tidak punya kandidat tetap wajib ditambah lewat `add`. Kesalahan paling sering sejauh ini: gelas koktail/es dan gelas di meja jauh tidak diberi kotak.
+### 4.4 Meja → `T`
+Meja sudah diisi model + posisi tetap (kotak merah tipis). Jangan diubah. Hanya bila ada meja yang permukaannya jelas terlihat tetapi TIDAK punya kotak merah sama sekali: tambah `["T", x1, y1, x2, y2]` (permukaan meja saja). Meja tertutup orang lebih dari separuh atau terlalu gelap → biarkan.
 
-### 4.4 Meja → `T` (tambahan 16 Des)
-Label lama Roboflow tidak memberi kotak ke meja jauh. Akibatnya model belajar meja itu "bukan meja". Aturan:
-- Setiap meja yang permukaannya terlihat (ada tamu atau kosong) diberi kotak `T` lewat `add`, termasuk meja jauh. Kotak = permukaan meja saja, seperti kotak biru yang sudah ada.
-- Meja tertutup orang lebih dari separuh atau terlalu gelap untuk ditentukan tepinya → jangan diberi kotak.
-- **A5 (kamera ch05, "Floor2-Stair")**: wajib cek dua daerah: (1) ruang belakang yang terlihat lewat lengkungan pintu (kira-kira x 900–1230, y 80–340), (2) lorong kanan berlampu gantung di balik pilar (kira-kira x 1290–1600, y 80–650). Meja panjang di lorong biasanya dipakai tamu. Posisi tetap (skala 1600×900, sesuaikan ke tepi yang terlihat): ruang belakang 985,188,1058,218 dan 964,205,1045,244; lorong dekat 1378,296,1468,410; lorong jauh 1344,224,1405,296.
-- **A16 (kamera ch16, "Floor2-Back")**: meja panjang di pinggir balkon kanan (tempat tamu duduk menghadap taman) = T, posisi tetap 1068,285,1599,575.
-- **Social Monkey ch01 ("Office")**: meja di tepi kanan bawah 1375,835,1530,900 = T. **ch12 ("Nikkei In")**: dua meja kecil di kiri 155,484,320,584 dan 40,634,195,794 = T.
-- Setelah label selesai, Claude menjalankan `data/label_agy/alat/meja_tetap.py NAMA` untuk menambah meja posisi tetap yang masih terlewat.
-- Makanan/minuman di meja-meja itu ikut diberi `P` bila terlihat jelas (perbesar dengan `zoom.py`).
-
-### 4.5 Tugas tambahan: lengkapi meja A5 (`tambah.py`, 62 frame Risky + Fajar)
-Frame ini SUDAH dilabel. Jangan ubah label lama; hanya tambah yang kurang.
-1. `.venv/bin/python data/label_agy/alat/tambah.py` → buka `data/label_agy/tmp/v.jpg`. Kotak berwarna = label sekarang (biru meja, hijau pelayan, ungu makanan). Kotak kuning tipis = daerah wajib cek.
-2. Di dalam kotak kuning: cari meja tanpa kotak biru dan makanan/minuman tanpa kotak ungu (aturan 4.3 dan 4.4). Perbesar: `zoom.py A5_.. STEM x1,y1,x2,y2,2`.
-3. Simpan: `.venv/bin/python data/label_agy/alat/tambah.py STEM '{"add":[["T",x1,y1,x2,y2],["P",...]],"ragu":false}'`. Tidak ada yang kurang → `'{"add":[]}'` (tetap wajib, supaya frame tercatat selesai).
-4. Ulangi sampai `SEMUA SELESAI`. Kesalahan lain yang kelihatan di luar kotak kuning (meja/gelas terlewat) boleh ikut ditambah; kotak lama yang salah cukup ditulis di `catatan`.
+### 4.5 Frame "label tim lama"
+Kotak pelayan dan meja sudah dicek manusia: jangan diubah kecuali jelas salah. Tugasmu: (1) betulkan kelas setiap kotak `mak`/`min` lewat `M`/`N`; (2) kotak `u` (usulan piring baru model) yang benar → masukkan ke `M`/`N`; (3) tambah piring/gelas yang masih terlewat.
 
 ## 5. Catatan laporan (wajib)
 
@@ -139,4 +133,4 @@ Tulis ke `data/label_agy/PROGRES.md` (tambah di bawah, jangan hapus isi lama):
 
 ## 6. Selesai
 
-Saat `lanjut.py` mencetak `SEMUA SELESAI`: tulis ringkasan di PROGRES.md (jumlah frame, jumlah ragu, masalah terbanyak), hapus isi `data/label_agy/tmp/`, lalu berhenti dan ingatkan user: "Unggah isi folder `frame/` (akar repo) ke link Drive dari Risky." Jangan unggah sendiri, jangan kirim gambar frame. Claude akan memeriksa hasilnya.
+Saat `lanjut.py` mencetak `SEMUA SELESAI`: tulis ringkasan di PROGRES.md (jumlah frame, jumlah ragu, masalah terbanyak), hapus isi `data/label_agy/tmp/`, lalu berhenti dan ingatkan user: "Unggah `frame/tahap1_<nama>.jsonl` ke link Drive dari Risky." Jangan unggah sendiri, jangan kirim gambar frame. Claude akan memeriksa hasilnya.

@@ -20,7 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CEK = ROOT / "data" / "label_cek"
 NAMES = ["waiter", "table", "plate_food"]
-CLS = {"W": 0, "T": 1, "P": 2, "waiter": 0, "table": 1, "plate_food": 2}
+# tahap 1 (17 Des): plate_food dipecah, makanan = kelas 2 lama, minuman = kelas 3 baru
+CLS = {"W": 0, "T": 1, "P": 2, "M": 2, "N": 3, "waiter": 0, "table": 1, "plate_food": 2, "makanan": 2, "minuman": 3}
 VIEW = (1600, 900)
 
 
@@ -134,18 +135,19 @@ def kandidat(cam):
     print("KANDIDAT SELESAI", cam, len(imgs), flush=True)
 
 
-COLOR = {"table": (0, 0, 255), "waiter": (0, 255, 255), "plate_food": (255, 128, 0), "person": (0, 255, 0)}
+COLOR = {"table": (0, 0, 255), "waiter": (0, 255, 255), "plate_food": (255, 128, 0), "person": (0, 255, 0),
+         "makanan": (255, 128, 0), "minuman": (255, 0, 255)}
 
 
-def gambar(cam, stem, out):
+def gambar(cam, stem, out, cek=CEK):
     import cv2
-    d = json.loads((CEK / cam / f"{stem}.json").read_text())
+    d = json.loads((Path(cek) / cam / f"{stem}.json").read_text())
     im = cv2.resize(cv2.imread(str(ROOT / "data/frames" / cam / "images" / f"{stem}.jpg")), VIEW)
     sx, sy = VIEW[0] / d["w"], VIEW[1] / d["h"]
     for c in d["cands"]:
         x1, y1, x2, y2 = (int(c["xyxy"][0] * sx), int(c["xyxy"][1] * sy), int(c["xyxy"][2] * sx), int(c["xyxy"][3] * sy))
         col = COLOR.get(c["cls"], (255, 0, 255))
-        thick = 1 if c["cls"] == "table" else 2
+        thick = 1 if c["cls"] == "table" else (3 if c["src"] == "r" else 1)  # tebal = dipakai, tipis = usulan
         cv2.rectangle(im, (x1, y1), (x2, y2), col, thick)
         cv2.putText(im, str(c["id"]), (x1 + 2, y1 + 16), 0, 0.55, (0, 0, 0), 4)
         cv2.putText(im, str(c["id"]), (x1 + 2, y1 + 16), 0, 0.55, col, 1)
@@ -183,7 +185,7 @@ if __name__ == "__main__":
         for cam in sys.argv[2:]:
             kandidat(cam)
     elif cmd == "gambar":
-        gambar(*sys.argv[2:5])
+        gambar(*sys.argv[2:6])
     elif cmd == "tulis":
         for cam in sys.argv[2:]:
             tulis(cam)

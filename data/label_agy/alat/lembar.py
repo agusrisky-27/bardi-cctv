@@ -1,24 +1,25 @@
 """Lembar periksa batch untuk Claude (tidak dipakai agy). Gambar label akhir beberapa frame jadi satu JPG.
   lembar.py bagian NAMA DARI SAMPAI OUT.jpg   -> frame ke-DARI..SAMPAI dari bagian_NAMA.txt, 4 per lembar (OUT_1.jpg, OUT_2.jpg, ...)
+  lembar.py tahap1 NAMA DARI SAMPAI OUT.jpg   -> sama, untuk tahap 1 (frame/tahap1_NAMA.jsonl, 4 kelas)
   lembar.py tambah DARI SAMPAI OUT.jpg        -> frame tambah_a5.txt, potongan daerah lorong/ruang belakang, kotak tambahan agy kuning
-Warna: hijau pelayan, biru meja, ungu makanan. Hasil berisi foto tamu: simpan di scratchpad, jangan di repo."""
+Warna: hijau pelayan, biru meja, ungu makanan, kuning minuman (tahap 1). Hasil berisi foto tamu: simpan di scratchpad, jangan di repo."""
 import json, sys
 from pathlib import Path
 import cv2, numpy as np
 R = Path(__file__).resolve().parents[3]; G = R / "data/label_agy"; C = R / "data/label_cek"; F = R / "frame"
 sys.path.insert(0, str(R / "scripts")); from cek_label import to_yolo
-WARNA = {"0": (0, 200, 0), "1": (255, 120, 0), "2": (255, 0, 255)}
+WARNA = {"0": (0, 200, 0), "1": (255, 120, 0), "2": (255, 0, 255), "3": (0, 255, 255)}
 
-def keputusan(nama):
+def keputusan(nama, berkas="frame"):
     akhir, sebelum = {}, {}
-    for l in (F / f"frame_{nama}.jsonl").read_text().splitlines():
+    for l in (F / f"{berkas}_{nama}.jsonl").read_text().splitlines():
         if l.strip():
             x = json.loads(l); akhir[x["f"]] = x
             if x.get("oleh") != "agy-tambah-a5": sebelum[x["f"]] = x
     return akhir, sebelum
 
-def gambar(f, dec, tebal=1):
-    cam, s = f.split("/"); c = json.loads((C / cam / f"{s}.json").read_text())
+def gambar(f, dec, tebal=1, cek=C):
+    cam, s = f.split("/"); c = json.loads((cek / cam / f"{s}.json").read_text())
     im = cv2.resize(cv2.imread(str(R / f"data/frames/{cam}/images/{s}.jpg")), (1600, 900))
     for line in to_yolo(c["cands"], dec, c["w"], c["h"]):
         k, a, b, w, h = line.split(); a, b, w, h = float(a) * 1600, float(b) * 900, float(w) * 1600, float(h) * 900
@@ -36,12 +37,14 @@ def simpan(tiles, out, per):
     print(n, "lembar ->", out.parent)
 
 mode = sys.argv[1]; tiles = []
-if mode == "bagian":
+if mode in ("bagian", "tahap1"):
     nama, dari, sampai, out = sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
-    akhir, _ = keputusan(nama); daftar = (G / f"bagian_{nama}.txt").read_text().split()
+    t1 = mode == "tahap1"
+    akhir, _ = keputusan(nama, "tahap1" if t1 else "frame")
+    daftar = (G / ("tahap1" if t1 else "") / f"bagian_{nama}.txt").read_text().split()
     for i, f in enumerate(daftar, 1):
         if dari <= i <= sampai and f in akhir:
-            d = akhir[f]; t = cv2.resize(gambar(f, d, 2), (800, 450))
+            d = akhir[f]; t = cv2.resize(gambar(f, d, 2, C / "tahap1" if t1 else C), (800, 450))
             cv2.putText(t, f"{i} {f}{' RAGU' if d.get('ragu') else ''}", (5, 440), 0, 0.45, (0, 255, 255), 1)
             tiles.append(t); print(i, f, "ragu" if d.get("ragu") else "", d.get("catatan", "")[:90])
     simpan(tiles, out, 4)

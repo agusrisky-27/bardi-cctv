@@ -10,7 +10,7 @@ log=data/label_agy/log_agy_$(date +%m%d_%H%M).txt
 # agy lain (tanpa layar atau interaktif) masih terbuka -> batal; tanpa jeda tunggu (keputusan user 16 Des)
 if pgrep -f '^agy( |$)' >/dev/null; then
   echo "agy lain masih terbuka: batal (dua agy sekaligus saling menimpa tmp/v.jpg). Tutup jendela agy dulu."; exit 2; fi
-cp frame/frame_*.jsonl ~/Documents/RANCANGAN_RCIS/backup_label/ 2>/dev/null
+cp frame/frame_*.jsonl frame/tahap1_*.jsonl ~/Documents/RANCANGAN_RCIS/backup_label/ 2>/dev/null
 echo "$batas" > data/label_agy/BATAS.txt
 caffeinate -i agy -p "$(cat "$prompt")" --model "$model" --dangerously-skip-permissions > "$log" 2>&1
 kode=$?

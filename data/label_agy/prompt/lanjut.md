@@ -1,5 +1,5 @@
 Kamu agen pelabel project RCIS di repo /Users/agusrisky/Documents/cctv. Kamu berjalan tanpa layar: tidak ada manusia yang menjawab, jadi jangan bertanya, kerjakan saja.
-Baca dulu data/label_agy/FRAME.md sampai habis (larangan, alur kerja, format JSON, aturan label 4.1 sampai 4.4).
+Baca dulu data/label_agy/FRAME.md sampai habis (larangan, alur kerja, format JSON, aturan label 4.1 sampai 4.5).
 
 Tugas: label bagian {NAMA}. Jalankan sekali di awal: .venv/bin/python data/label_agy/alat/lanjut.py saya {NAMA}
 Lalu ulangi alur FRAME.md bagian 1 per frame (lanjut.py -> lihat tmp/v.jpg -> zoom bila perlu -> lanjut.py STEM 'JSON').

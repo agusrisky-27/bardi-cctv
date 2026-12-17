@@ -35,3 +35,21 @@ def test_stacked_partial_waiter_boxes_become_one_full_body_box():
     waiters = [[100, 100, 150, 200], [100, 100, 150, 150], [300, 100, 350, 300]]
     persons = [[98, 98, 152, 300]]
     assert cek.rapikan_waiter(waiters, persons) == [[98, 98, 152, 300], [300, 100, 350, 300]]
+
+
+def test_tahap1_m_n_choose_and_reclass_plate_boxes():
+    cands = CANDS + [{"id": 5, "src": "r", "cls": "makanan", "xyxy": [700, 300, 720, 340]}]
+    dec = {"N": [4, 5], "M": []}  # pilih usulan 4 sebagai minuman, ubah makanan 5 jadi minuman
+    lines = cek.to_yolo(cands, dec, 1000, 500)
+    assert "3 0.160000 0.260000 0.020000 0.040000" in lines
+    assert "3 0.710000 0.640000 0.020000 0.080000" in lines
+    assert not any(l.startswith("2 ") for l in lines)
+
+
+def test_double_table_boxes_keep_first_other_classes_untouched():
+    lines = ["1 0.100000 0.500000 0.100000 0.100000",   # meja
+             "1 0.102000 0.500000 0.100000 0.100000",   # meja dobel (IoU > 0,6) -> dibuang
+             "1 0.300000 0.500000 0.100000 0.100000",   # meja lain -> tetap
+             "3 0.100000 0.500000 0.010000 0.020000",
+             "3 0.100000 0.500000 0.010000 0.020000"]   # dua gelas tumpuk tidak disentuh
+    assert cek.buang_meja_dobel(lines) == [lines[0], lines[2], lines[3], lines[4]]

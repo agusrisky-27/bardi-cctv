@@ -31,7 +31,7 @@ def to_yolo(cands, dec, w, h, view=VIEW):
     for c in cands:
         if c["src"] == "r":
             pick[c["id"]] = CLS[c["cls"]]
-    for k in ("W", "T", "P"):
+    for k in ("W", "T", "P", "M", "N"):
         for i in dec.get(k, []):
             pick[i] = CLS[k]
     for i in dec.get("drop", []):
@@ -41,6 +41,19 @@ def to_yolo(cands, dec, w, h, view=VIEW):
     boxes += [(CLS[k], x1 * sx, y1 * sy, x2 * sx, y2 * sy) for k, x1, y1, x2, y2 in dec.get("add", [])]
     return [f"{k} {(x1 + x2) / 2 / w:.6f} {(y1 + y2) / 2 / h:.6f} {(x2 - x1) / w:.6f} {(y2 - y1) / h:.6f}"
             for k, x1, y1, x2, y2 in boxes]
+
+
+def buang_meja_dobel(lines, batas=0.6):
+    """Meja (kelas 1) yang tumpuk IoU > batas dengan meja sebelumnya dibuang (kandidat model urut conf, yang pertama paling yakin)."""
+    def xyxy(l):
+        _, x, y, w, h = map(float, l.split()); return [x - w / 2, y - h / 2, x + w / 2, y + h / 2]
+    meja, out = [], []
+    for l in lines:
+        if l.split()[0] == "1":
+            if any(_iou(xyxy(l), m) > batas for m in meja): continue
+            meja.append(xyxy(l))
+        out.append(l)
+    return out
 
 
 def _iou(a, b):

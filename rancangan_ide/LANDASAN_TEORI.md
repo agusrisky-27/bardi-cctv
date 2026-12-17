@@ -5,7 +5,7 @@ Dokumen ini dipakai untuk menyusun laporan magang (Bab Landasan Teori, Metode, d
 Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 
 **Tanda sumber:**
-1. ✓ = judul, penulis, jurnal, dan DOI sudah dicocokkan di sumber online pada 2 Des 2026 (penerbit, arXiv, atau repositori universitas).
+1. ✓ = judul, penulis, jurnal, dan DOI sudah dicocokkan di sumber online pada 2 Des 2026 (penerbit, arXiv, atau repositori universitas); rujukan pelabelan (Scudder, Lee, Xie, Settles, Monarch) dicek 17 Des 2026.
 2. ○ = referensi standar yang belum dibuka pada sesi ini. Buka DOI-nya sekali sebelum dikutip di laporan.
 
 ---
@@ -127,6 +127,21 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
    2. Dipakai di RCIS untuk: Test dulu, lalu kode
    3. File kode: `tests/`, `dashboard/tests/`
    4. Bukti: 160 test Python + 65 test Laravel lulus
+24. **Machine learning**: Pseudo-labeling / self-training (semi-supervised)
+   1. Penemu (tahun): Scudder (1965) ✓ (ide self-training); Lee (2013) ✓ (nama "pseudo-label" untuk deep learning); dikembangkan Xie dkk. (2020) ✓ (Noisy Student, teacher-student)
+   2. Dipakai di RCIS untuk: label manual sedikit → model → model melabel 5.700 frame → dicek → training berikutnya
+   3. File kode: `data/label_agy/alat/prelabel.py`, `tahap1.py`, `colab/train_rcis_label_tim_kaggle.ipynb`
+   4. Bukti: 723 frame manual → mAP50 0,843 (17 Des); 5.700 frame dilabel otomatis oleh model itu
+25. **Machine learning**: Active learning (memilih data yang paling berguna untuk dilabel)
+   1. Penemu (tahun): survei Settles (2009) ✓
+   2. Dipakai di RCIS untuk: memilih 2.500 dari 5.700 frame (ramai, model ragu, beragam; frame kembar dibuang)
+   3. File kode: `data/label_agy/alat/tahap1.py`
+   4. Bukti: 584 frame kembar dibuang, 2.599 frame disimpan untuk tahap 2
+26. **Machine learning**: Human-in-the-loop / model-assisted labeling
+   1. Penemu (tahun): Monarch (2021) ✓ (buku acuan)
+   2. Dipakai di RCIS untuk: model memberi kotak awal, agen AI (agy) membetulkan, Claude dan Risky memeriksa sampel
+   3. File kode: `data/label_agy/alat/lanjut.py`, `lembar.py`, `data/label_agy/FRAME.md`
+   4. Bukti: lihat bagian 3.14
 
 ---
 
@@ -164,6 +179,7 @@ Dibuat 2 Desember 2026. Perbarui saat ada model atau hasil uji baru.
 2. **Pengambilan frame:** frame diambil dari klip (`scripts/sample_frames.py`). Frame yang mirip berurutan dilewati supaya data tidak dobel.
 3. **Pelabelan:** model memberi label awal, lalu manusia memeriksa. Peta meja digambar sekali per kamera karena kamera diam.
    1. Pelajaran 2 Des: label yang hanya diambil dari tebakan model **melewatkan objek yang tidak pernah ditebak model**. Karena itu setiap dataset diaudit sampel acak sebelum dipakai (v6 ditolak, v7 dipakai).
+   2. Sejak 16–17 Des: metode *pseudo-labeling* dengan verifikasi (*model-assisted labeling*, *human-in-the-loop*) dan pemilihan frame ala *active learning*. Rincian dan bukti di bagian 3.14.
 
 ### 2.3 Pembagian data (mencegah kebocoran)
 
@@ -357,6 +373,29 @@ Teori bagian ini **membenarkan pilihan fitur**. Teori ini tidak membuktikan bahw
 1. **Test-Driven Development** (Beck, 2003 ○): logika baru ditulis test-nya dulu. Status 2 Des: 160 test Python lulus (`pytest`) dan 65 test Laravel lulus.
 2. **Basis data relasional** (Codd, 1970 ○): MySQL, satu tabel per jenis kejadian (`visits`, `table_sessions`, `kitchen_plates`, `vehicle_crossings`, dan lain-lain), semua dengan `camera_id`.
 
+### 3.14 Pelabelan data: pseudo-labeling, active learning, human-in-the-loop
+
+**Sumber:**
+1. **Self-training** pertama kali dirumuskan oleh H. J. Scudder (1965) ✓: mesin pengenal pola yang "mengajari dirinya sendiri" memakai keluarannya sendiri sebagai pengganti guru. Di pengolahan bahasa, ide yang sama dipakai Yarowsky (1995) ○.
+2. **Pseudo-label** diperkenalkan untuk jaringan saraf dalam (deep learning) oleh Dong-Hyun Lee (2013) ✓, di Workshop *Challenges in Representation Learning*, ICML 2013. Langkahnya: latih model dengan data berlabel, model menebak label data tanpa label (label semu / *pseudo-label*), lalu model dilatih ulang dengan gabungan keduanya.
+3. **Noisy Student** oleh Qizhe Xie, Minh-Thang Luong, Eduard Hovy, dan Quoc V. Le (Google, CVPR 2020) ✓ mengembangkan pola *teacher–student*: model guru membuat label semu untuk 300 juta gambar, model murid dilatih dengan gabungan data dan diberi "gangguan" (augmentasi, dropout). Hasilnya 88,4% top-1 ImageNet.
+4. **Active learning** dirangkum oleh Burr Settles (2009) ✓: model tidak perlu semua data dilabel; pilih data yang paling memberi ilmu (model ragu, data beragam) untuk dilabel lebih dulu.
+5. **Human-in-the-loop machine learning** oleh Robert (Munro) Monarch (2021) ✓: manusia ikut di putaran kerja model, yaitu memilih data, memeriksa label, dan mengendalikan mutu anotasi. *Model-assisted labeling* (model memberi label awal, manusia membetulkan) adalah salah satu praktiknya.
+
+**Isi teori:** Label manual mahal dan lambat. Dengan sedikit label manual, model awal sudah bisa menebak sebagian besar objek. Tebakan itu dipakai sebagai label awal untuk data yang jauh lebih banyak. Risikonya: kesalahan model ikut dipelajari ulang (misalnya piring yang tidak terdeteksi dianggap "latar belakang"). Karena itu label semu diperiksa dulu sebelum dipakai training.
+
+**Di RCIS (urutan kerja):**
+1. **Label manual awal (16 Des):** 740 frame dibagi 4 orang (Risky, Ryan, Atha, Fajar) @185, diperiksa agen AI + Claude; 17 frame lensa tertutup dibuang → 723 frame.
+2. **Model guru (17 Des):** YOLO11s dilatih di Kaggle dari 723 frame itu. Hasil valid: mAP50 0,843 (pelayan 0,871, meja 0,980, makanan/minuman 0,677). Dipasang sebagai `models/restaurant_detector.mlpackage`.
+3. **Label semu (17 Des):** model guru + model orang melabel 5.700 frame Baba Bistro (6–8 Jul) dan Social Monkey (11–12 Nov) (`prelabel.py`). Hari uji 12 Jul dan 20 Jul tidak ikut.
+4. **Pemilihan frame (active learning):** `tahap1.py` membuang 584 frame yang hampir kembar, lalu memilih 1.777 frame baru (paling ramai, paling banyak kotak ragu, tersebar sepanjang hari) + 723 frame lama = 2.500 frame. Sisa 2.599 frame dicatat untuk tahap 2.
+5. **Verifikasi (human-in-the-loop):** 2.500 frame dibagi 4 (±625/orang). Kotak yakin dipakai otomatis, kotak ragu harus dipilih. Agen AI (agy, Gemini) membetulkan kelas makanan/minuman, membuang vas/HP/menu, menambah yang terlewat, membedakan pelayan dan tamu. Claude memeriksa lembar sampel tiap ±60 frame dan memperbaiki pola salah.
+6. **Model murid:** dilatih dari 2.500 frame terverifikasi, 4 kelas (pelayan, meja, makanan, minuman). Bila hasil kurang, frame tahap 2 ditingkatkan lalu training lagi (pola iteratif seperti Noisy Student, tanpa label semu yang tidak dicek).
+
+**Istilah untuk laporan:** "Pelabelan memakai *pseudo-labeling* (self-training) dengan verifikasi: model hasil label manual membuat label awal (*model-assisted labeling*), agen AI dan manusia memeriksa (*human-in-the-loop*), dan frame dipilih dengan pendekatan *active learning*."
+
+**Bukti:** angka di atas dari `data/label_agy/tahap1/` dan `frame/tahap1_*.jsonl` (17 Des 2026). Hasil model murid ditulis setelah training.
+
 ---
 
 ## 4. Alur sistem (untuk diagram di laporan)
@@ -475,6 +514,8 @@ Krawczyk, H., Bellare, M., & Canetti, R. (1997). *HMAC: Keyed-hashing for messag
 
 Kuhn, H. W. (1955). The Hungarian method for the assignment problem. *Naval Research Logistics Quarterly, 2*(1–2), 83–97. https://doi.org/10.1002/nav.3800020109 ○
 
+Lee, D.-H. (2013). Pseudo-label: The simple and efficient semi-supervised learning method for deep neural networks. *Workshop on Challenges in Representation Learning, ICML 2013*, 3. ✓ (dicek dari kutipan dan salinan draf, 17 Des; halaman prosiding resmi ○)
+
 Little, J. D. C. (1961). A proof for the queuing formula: L = λW. *Operations Research, 9*(3), 383–387. https://doi.org/10.1287/opre.9.3.383 ○ (dipakai di rancangan dapur D3–D5)
 
 LeCun, Y., Bottou, L., Bengio, Y., & Haffner, P. (1998). Gradient-based learning applied to document recognition. *Proceedings of the IEEE, 86*(11), 2278–2324. https://doi.org/10.1109/5.726791 ○
@@ -482,6 +523,8 @@ LeCun, Y., Bottou, L., Bengio, Y., & Haffner, P. (1998). Gradient-based learning
 Lin, T.-Y., Maire, M., Belongie, S., Hays, J., Perona, P., Ramanan, D., Dollár, P., & Zitnick, C. L. (2014). Microsoft COCO: Common objects in context. *Computer Vision – ECCV 2014*, LNCS 8693, 740–755. https://doi.org/10.1007/978-3-319-10602-1_48 ✓
 
 Liu, X., Zhao, H., Tian, M., Sheng, L., Shao, J., Yi, S., Yan, J., & Wang, X. (2017). HydraPlus-Net: Attentive deep features for pedestrian analysis. *2017 IEEE International Conference on Computer Vision (ICCV)*, 350–359. https://doi.org/10.1109/ICCV.2017.46 ✓ (sumber dataset PA-100K untuk model gender dan usia)
+
+Monarch, R. (Munro). (2021). *Human-in-the-loop machine learning: Active learning and annotation for human-centered AI*. Manning. ISBN 9781617296741 ✓
 
 Redmon, J., Divvala, S., Girshick, R., & Farhadi, A. (2016). You only look once: Unified, real-time object detection. *2016 IEEE Conference on Computer Vision and Pattern Recognition (CVPR)*, 779–788. https://doi.org/10.1109/CVPR.2016.91 ✓ (judul, halaman, IEEE Xplore 7780460, arXiv:1506.02640 dicek; DOI ○)
 
@@ -491,9 +534,17 @@ Rumelhart, D. E., Hinton, G. E., & Williams, R. J. (1986). Learning representati
 
 Schulzrinne, H., Rao, A., & Lanphier, R. (1998). *Real time streaming protocol (RTSP)* (RFC 2326). IETF. https://doi.org/10.17487/RFC2326 ○
 
+Scudder, H. J. (1965). Probability of error of some adaptive pattern-recognition machines. *IEEE Transactions on Information Theory, 11*(3), 363–371. https://doi.org/10.1109/TIT.1965.1053799 ✓
+
+Settles, B. (2009). *Active learning literature survey* (Computer Sciences Technical Report 1648). University of Wisconsin–Madison. https://research.cs.wisc.edu/techreports/2009/TR1648.pdf ✓
+
 Shorten, C., & Khoshgoftaar, T. M. (2019). A survey on image data augmentation for deep learning. *Journal of Big Data, 6*, 60. https://doi.org/10.1186/s40537-019-0197-0 ○
 
 Wilson, E. B. (1927). Probable inference, the law of succession, and statistical inference. *Journal of the American Statistical Association, 22*(158), 209–212. https://doi.org/10.1080/01621459.1927.10502953 ✓ (judul, jurnal, dan halaman dicek; DOI ○)
+
+Xie, Q., Luong, M.-T., Hovy, E., & Le, Q. V. (2020). Self-training with Noisy Student improves ImageNet classification. *2020 IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)*. arXiv:1911.04252 ✓ (halaman dan DOI ○)
+
+Yarowsky, D. (1995). Unsupervised word sense disambiguation rivaling supervised methods. *Proceedings of the 33rd Annual Meeting of the Association for Computational Linguistics (ACL)*, 189–196. ○
 
 Yosinski, J., Clune, J., Bengio, Y., & Lipson, H. (2014). How transferable are features in deep neural networks? *Advances in Neural Information Processing Systems 27 (NIPS 2014)*, 3320–3328. ○
 

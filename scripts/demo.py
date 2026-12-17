@@ -21,15 +21,17 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 RUN = ROOT / "data" / "run"
 # Same videos and zones as scripts/uji.sh demo (rancangan_ide/MULAI_DI_LAPTOP_BARU.md, Drive folder 'deteksi')
-# 4 CCTVs (user 2026-12-03): 1 dining Baba Bistro (12 Jul test day), 2 dining Social Monkey (ch14 entrance, 7 Nov;
-# downloaded by hand from the team Drive, skipped until it is there), 3 kitchen, 4 parking. scripts/uji.sh reads these too.
-VIDEOS = [ROOT / "data/videos/bababistro/Floor_utama_A5_12", ROOT / "data/videos/socialmonkey_ch14",
+# 4 CCTVs (user 2026-12-03, clips changed 17 Des): 1 dining Baba Bistro A5 20 Jul 19:47-20:44 (food arrives 20:13/20:15,
+# Fajar's log; whole clip, a cut mid-meal counts plates already on the table as new), 2 dining Social Monkey ch03
+# "Hubud Kantin" 7 Nov 11:20-12:14 (guests seated, food from ~11:38; cut from ch03_20261107031023, DVR +7 h), 3 kitchen,
+# 4 parking. Both dining days were not in the training labels. scripts/uji.sh reads these too.
+VIDEOS = [ROOT / "data/videos/bababistro/demo_20jul_a5", ROOT / "data/videos/socialmonkey_ch03_demo",
           ROOT / "data/videos/dapur_demo", ROOT / "data/videos/parkir_demo"]
 OPTIONAL = {2}  # demo still starts without the Social Monkey clips
 # CCTV 3 + 4 = clips made by scripts/buat_klip_demo.py (simulated hours): kitchen quiet/busy hours (D11), parking 07/12/18 + 22:30 night (P9, P7)
-ZONES = [None, ROOT / "configs/demo_ruang_makan_sm.yaml", None, ROOT / "configs/demo_parkiran_mobil.yaml"]  # None = per caller
+ZONES = [None, None, None, ROOT / "configs/demo_parkiran_mobil.yaml"]  # None = per caller (CCTV 2 ch03: no door drawn)
 DINING = ["R1", "R2", "R4", "R6", "R7", "R11", "R14", "R18", "R19", "R28"]
-# CCTV 2 = entrance + front tables (user 2026-12-03): door line counts R1; no R19, waiters are rarely in view there
+# CCTV 2 = ch03 terrace tables: no R19, waiters are rarely in view there
 CAMERAS = ((1, "ruang_makan", DINING), (2, "ruang_makan", [c for c in DINING if c != "R19"]),
            (3, "dapur", ["D1", "D2", "D11", "D12", "D13"]), (4, "parkiran", ["P1", "P2", "P3", "P7", "P8", "P9"]))
 

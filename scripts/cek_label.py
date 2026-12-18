@@ -11,6 +11,7 @@
 4. tulis KAMERA : keputusan -> data/frames/KAMERA/labels_cek/*.txt (format YOLO).
 Hanya menjalankan model (bukan training). Panas: jeda tiap frame + berhenti 5 menit bila ada peringatan suhu.
 """
+import re
 import json
 import subprocess
 import sys
@@ -41,6 +42,12 @@ def to_yolo(cands, dec, w, h, view=VIEW):
     boxes += [(CLS[k], x1 * sx, y1 * sy, x2 * sx, y2 * sy) for k, x1, y1, x2, y2 in dec.get("add", [])]
     return [f"{k} {(x1 + x2) / 2 / w:.6f} {(y1 + y2) / 2 / h:.6f} {(x2 - x1) / w:.6f} {(y2 - y1) / h:.6f}"
             for k, x1, y1, x2, y2 in boxes]
+
+
+def ragu_orang(d):
+    """Frame ragu soal orang (pelayan/tamu tidak jelas): dibuang saat ekspor, karena orang tanpa kotak W mengajari model
+    hal yang salah. Ragu soal benda kecil di meja gelap tetap dipakai (keputusan Risky 18 Des)."""
+    return bool(d.get("ragu")) and re.search(r"staf|tamu|pelayan|waiter|orang", d.get("catatan", "").lower()) is not None
 
 
 def buang_meja_dobel(lines, batas=0.6):

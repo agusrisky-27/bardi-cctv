@@ -2,13 +2,13 @@
 Pakai: .venv/bin/python data/label_agy/alat/ekspor.py [OUT_DIR]   (bawaan ~/Documents/RANCANGAN_RCIS/dataset_rcis)
        .venv/bin/python data/label_agy/alat/ekspor.py tahap1 [OUT_DIR]   -> frame/tahap1_*.jsonl, 4 kelas, rcis_tahap1.zip
 Hasil: OUT_DIR/rcis_label.zip berisi train/ dan valid/ (images + labels), data.yaml, RINGKASAN.txt.
-- Frame "buang": true dilewati. Tahap 1: frame "ragu": true juga dilewati, meja dobel (IoU > 0,6) disisakan satu. Baris terakhir per frame yang berlaku.
+- Frame "buang": true dilewati. Tahap 1: frame ragu soal orang (pelayan/tamu) juga dilewati, ragu lain dipakai; meja dobel (IoU > 0,6) disisakan satu. Baris terakhir per frame yang berlaku.
 - Split per klip video (frame satu klip tidak terbelah ke train dan valid), ~15% klip ke valid, tetap sama tiap ekspor.
 - Berisi foto tamu: JANGAN taruh di repo / folder publik."""
 import hashlib, json, shutil, sys, zipfile
 from pathlib import Path
 R = Path(__file__).resolve().parents[3]; C = R / "data/label_cek"; F = R / "frame"
-sys.path.insert(0, str(R / "scripts")); from cek_label import to_yolo, buang_meja_dobel
+sys.path.insert(0, str(R / "scripts")); from cek_label import to_yolo, buang_meja_dobel, ragu_orang
 T1 = sys.argv[1:2] == ["tahap1"]; ARG = sys.argv[2:] if T1 else sys.argv[1:]
 NAMES = ["waiter", "table", "makanan", "minuman"] if T1 else ["waiter", "table", "plate_food"]
 PRE, NAMA_ZIP = ("tahap1_", "rcis_tahap1") if T1 else ("frame_", "rcis_label")
@@ -26,7 +26,7 @@ for k in sorted(F.glob(f"{PRE}*.jsonl")):
 tmp = OUT / NAMA_ZIP; shutil.rmtree(tmp, ignore_errors=True)
 hit = {"train": [0] * 5, "valid": [0] * 5}; orang = {}; buang = 0
 for f, (nama, d) in sorted(akhir.items()):
-    if d.get("buang") or (T1 and d.get("ragu")): buang += 1; continue
+    if d.get("buang") or (T1 and ragu_orang(d)): buang += 1; continue
     cam, s = f.split("/"); c = json.loads((C / cam / f"{s}.json").read_text())
     sp = "valid" if valid(f) else "train"; nm = f"{cam}__{s}"
     for sub in ("images", "labels"): (tmp / sp / sub).mkdir(parents=True, exist_ok=True)

@@ -53,3 +53,10 @@ def test_double_table_boxes_keep_first_other_classes_untouched():
              "3 0.100000 0.500000 0.010000 0.020000",
              "3 0.100000 0.500000 0.010000 0.020000"]   # dua gelas tumpuk tidak disentuh
     assert cek.buang_meja_dobel(lines) == [lines[0], lines[2], lines[3], lines[4]]
+
+
+def test_only_doubtful_frames_about_people_are_left_out():
+    assert cek.ragu_orang({"ragu": True, "catatan": "orang 38 di lorong mungkin staf"})
+    assert cek.ragu_orang({"ragu": True, "catatan": "Pelayan atau tamu tidak jelas"})
+    assert not cek.ragu_orang({"ragu": True, "catatan": "meja belakang gelap, gelas tidak jelas"})
+    assert not cek.ragu_orang({"catatan": "orang lewat"})  # tanpa ragu: dipakai
